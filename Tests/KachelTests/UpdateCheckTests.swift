@@ -26,7 +26,7 @@ final class UpdateCheckTests: XCTestCase {
         let e = expectation(description: "answer")
         var out: UpdateCheck.Outcome?
         u.checkNow { out = $0; e.fulfill() }
-        wait(for: [e], timeout: 2)
+        wait(for: [e], timeout: 10)   // the answer is immediate; slow CI runners need the room
         return out
     }
 
