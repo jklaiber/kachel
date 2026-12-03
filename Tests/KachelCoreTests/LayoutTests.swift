@@ -190,4 +190,13 @@ final class NativeTabsTests: XCTestCase {
         ss.replace(9, with: 2)
         XCTAssertEqual(ss.workspaces[0].windows, before)
     }
+
+    func testRestingFrameIsCentredCascadedAndInside() {
+        let area = CGRect(x: 0, y: 25, width: 1000, height: 700)
+        let first = Layout.restingFrame(index: 0, in: area)
+        XCTAssertEqual(first.size, CGSize(width: 700, height: 490))
+        XCTAssertNotEqual(first, Layout.restingFrame(index: 1, in: area))
+        XCTAssertEqual(first, Layout.restingFrame(index: 8, in: area))
+        for i in 0..<8 { XCTAssertTrue(area.contains(Layout.restingFrame(index: i, in: area)), "\(i)") }
+    }
 }

@@ -88,6 +88,11 @@ them again (for ten minutes after it starts):
 
 Layouts and sizes come back too. Titles are stored only as hashes, never as text.
 
+When you quit Kachel, the windows of workspaces that aren't showing come back
+on the display their workspace was last on, at a normal size (about 70 % of
+the display, slightly cascaded); floating windows where they floated. Windows
+in sight stay where they are.
+
 ## Fullscreen
 
 There are two kinds:

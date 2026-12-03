@@ -13,6 +13,7 @@ extension WindowManager {
         if notification == kAXWindowMovedNotification {
             // A drag with the mouse (title bar): swap on drop, see applyMouseMove.
             if NSEvent.pressedMouseButtons & 1 != 0, let id = axWindowID(element), windows[id] != nil {
+                if mouseMoved != id, movedByKachel(id) { return }
                 mouseMoved = id
                 waitForMouseUp()
             } else if let id = axWindowID(element) {
@@ -38,6 +39,14 @@ extension WindowManager {
             systemFocusChanged()
         }
         scheduleRefresh()
+    }
+
+    /// The window moved while the mouse button is down, but it's where Kachel
+    /// just sent it (parked, or tiled): Kachel moved it, not you.
+    func movedByKachel(_ id: WindowID) -> Bool {
+        if hidden.contains(id) { return true }
+        guard let e = expected[id], let f = windows[id]?.frame else { return false }
+        return abs(f.minX - e.minX) < 2 && abs(f.minY - e.minY) < 2
     }
 
     /// An app moved or resized one of its tiled windows by itself, e.g. iTerm
@@ -68,10 +77,40 @@ extension WindowManager {
     /// window server's cheap list changed, or every 10 s (a window that
     /// appears without showing, a title for a rule).
     func pollRefresh() {
-        let now = system.onScreenSignature()
-        if now == lastOnScreen, clock.now.timeIntervalSince(lastFullRefresh) < 10 { return }
-        lastOnScreen = now
-        refresh()
+        let frames = system.onScreenFrames()
+        var h = Hasher()
+        for (id, f) in frames.sorted(by: { $0.key < $1.key }) {
+            h.combine(id); h.combine(f.minX); h.combine(f.minY); h.combine(f.width); h.combine(f.height)
+        }
+        let now = h.finalize()
+        if now != lastOnScreen || clock.now.timeIntervalSince(lastFullRefresh) >= 10 {
+            lastOnScreen = now
+            refresh()
+        }
+        parkStrays(frames)
+    }
+
+    /// Windows that should be parked but are in sight: the move got lost
+    /// (the app was busy, the Mac was waking up, the screen was locked).
+    /// Park them again, but give up on a window that keeps coming back.
+    func parkStrays(_ frames: [WindowID: CGRect]) {
+        guard managing, !asleep, !locked, !hidden.isEmpty else { strayTries = [:]; return }
+        strayTries = strayTries.filter { hidden.contains($0.key) }
+        let strays = hidden.filter { id in
+            guard let f = frames[id], !isOffscreen(f), minimizedByUs[id] == nil else { return false }
+            return strayTries[id, default: 0] < 3
+        }
+        guard !strays.isEmpty else { return }
+        for id in strays {
+            strayTries[id, default: 0] += 1
+            if strayTries[id] == 3 {
+                Log.info("window \(id) keeps coming back in sight: parking it a last time")
+            }
+            expected[id] = nil
+        }
+        Log.info("\(strays.count) window(s) meant to be out of sight are in sight: parking them again")
+        hidden.subtract(strays)
+        render(refocus: false)
     }
 
     /// Reconcile our model with the windows that actually exist.

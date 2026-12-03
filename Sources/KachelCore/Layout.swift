@@ -18,6 +18,19 @@ public enum Layout {
     /// - minSizes: window i's known minimum size (learned from windows that
     ///   refused to get smaller); groups give those windows at least that.
     /// - weights: window i's share in its group, 1 = normal (ResizableTall).
+    /// Where the `index`-th window goes when Kachel quits: a normal window,
+    /// 70 % of the area, centred and cascaded a little per window (back to the
+    /// centre after eight).
+    public static func restingFrame(index: Int, in area: CGRect) -> CGRect {
+        let step: CGFloat = 28
+        let size = CGSize(width: (area.width * 0.7).rounded(), height: (area.height * 0.7).rounded())
+        let shift = CGFloat(index % 8) * step - 3.5 * step
+        var origin = CGPoint(x: area.midX - size.width / 2 + shift, y: area.midY - size.height / 2 + shift)
+        origin.x = min(max(origin.x, area.minX), area.maxX - size.width)
+        origin.y = min(max(origin.y, area.minY), area.maxY - size.height)
+        return CGRect(origin: origin, size: size).integral
+    }
+
     public static func tile(_ kind: LayoutKind, count n: Int, in rect: CGRect,
                             nMaster: Int, ratio: Double, gap: CGFloat,
                             minSizes: [CGSize?] = [], weights: [Double] = []) -> [CGRect] {

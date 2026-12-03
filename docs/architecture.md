@@ -129,7 +129,9 @@ or floats if it's a dialog. Then `render()`.
 Apps don't always send notifications, so a poll every 2 seconds is the safety
 net. To keep it cheap it first asks the window server, which answers for
 all windows at once, whether anything on screen changed, and only then asks
-every app (and in any case every 10 seconds).
+every app (and in any case every 10 seconds). The same answer shows a window
+that should be parked but is in sight (its move got lost): it's parked again,
+at most three times.
 
 ### …macOS doesn't do what Kachel asked
 

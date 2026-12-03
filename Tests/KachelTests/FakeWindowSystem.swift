@@ -112,13 +112,8 @@ final class FakeWindowSystem: WindowSystem {
         return all.filter { !$0.value.minimized && !$0.value.fullscreen && !axHidden.contains($0.key) }.mapValues { $0 as AppWindow }
     }
     func windowServerIDs() -> Set<WindowID> { Set(all.keys) }
-    func onScreenSignature() -> Int {
-        var h = Hasher()
-        for (id, w) in all.sorted(by: { $0.key < $1.key }) where !w.minimized && !w.fullscreen {
-            h.combine(id)
-            h.combine(w.frame.map { [$0.minX, $0.minY, $0.width, $0.height] })
-        }
-        return h.finalize()
+    func onScreenFrames() -> [WindowID: CGRect] {
+        all.filter { !$0.value.minimized && !$0.value.fullscreen }.compactMapValues(\.frame)
     }
     func focusedWindow() -> WindowID? { focused }
     func appQuit(_ pid: pid_t) {}

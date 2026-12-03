@@ -78,6 +78,37 @@ extension WindowManager {
         AppResponsiveness.shared.flush(timeout: 1.0)
     }
 
+    /// Quitting for good: windows of workspaces that aren't showing come back
+    /// on the display their workspace was last on (or the main one), at a
+    /// normal size, as if no tiling had been going on; floating ones where they
+    /// floated. Windows in sight stay where they are.
+    func arrangeForQuit() {
+        for (_, m) in minimizedByUs { m.window.setMinimized(false) }
+        minimizedByUs.removeAll()
+        guard !screens.isEmpty else { restoreAllWindows(); return }
+        let keys = Self.displayKeys(screens)
+        let main = screens.firstIndex(where: \.main) ?? 0
+        var count: [Int: Int] = [:]
+        for (wsIndex, ws) in ss.workspaces.enumerated() {
+            let s = lastDisplayOfWorkspace[wsIndex].flatMap { keys.firstIndex(of: $0) } ?? main
+            let v = screens[s].visible
+            for id in ws.windows where hidden.contains(id) {
+                guard let w = windows[id] else { continue }
+                if floatsNow(id), let rel = floatRel[id] {
+                    var f = rel.offsetBy(dx: v.minX, dy: v.minY)
+                    f.origin.x = min(max(f.minX, v.minX), v.maxX - min(f.width, v.width))
+                    f.origin.y = min(max(f.minY, v.minY), v.maxY - min(f.height, v.height))
+                    w.setFrame(f)
+                } else {
+                    w.setFrame(Layout.restingFrame(index: count[s, default: 0], in: v))
+                    count[s, default: 0] += 1
+                }
+                hidden.remove(id)
+            }
+        }
+        restoreAllWindows()                         // anything else still out of sight
+    }
+
     /// Never leave windows stranded in a corner when we exit.
     func restoreAllWindows() {
         for (_, m) in minimizedByUs { m.window.setMinimized(false) }

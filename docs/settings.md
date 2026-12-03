@@ -22,7 +22,9 @@ Shortcuts, App Rules, Scratchpads and About.
 - **About**: the version, whether there's a newer one (**Check Now**), links
   to these docs, the changelog and to report a problem, and where your config
   and log are.
-- **⌘Z / ⇧⌘Z** undo and redo.
+- **⌘Z / ⇧⌘Z** undo and redo changes made in the Settings window. Once the
+  file is changed elsewhere (in an editor, from the bar's menu), Settings
+  forgets them, so an undo never brings back an old file over your edit.
 - A change that wouldn't load is rolled back and shown at the top of the window.
 
 ## Editing the file

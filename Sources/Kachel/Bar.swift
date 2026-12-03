@@ -791,9 +791,20 @@ private final class BarView: NSView {
 
     // MARK: clicks
 
+    /// What the button went down on. A click acts when the button comes up
+    /// (on the same thing), like a button: while it's still down, windows
+    /// Kachel moves would look like windows you drag.
+    private var pressed: (rect: CGRect, action: Segment.Action)?
+
     override func mouseDown(with event: NSEvent) {
         let p = convert(event.locationInWindow, from: nil)
-        guard let hit = hits.first(where: { $0.rect.contains(p) }) else { return }
+        pressed = hits.first(where: { $0.rect.contains(p) })
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        let p = convert(event.locationInWindow, from: nil)
+        defer { pressed = nil }
+        guard let hit = pressed, hit.rect.contains(p) else { return }
         switch hit.action {
         case .workspace(let i):
             Log.info("bar click: workspace \(i + 1) on screen \(index)")

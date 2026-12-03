@@ -149,6 +149,8 @@ final class WindowManager {
     var eventsWanted: () -> Bool = { true }
     /// The poll's last look: what was on screen, and when it last asked every app.
     var lastOnScreen: Int?
+    /// How often a window that should be parked was found in sight and parked again.
+    var strayTries: [WindowID: Int] = [:]
     var lastFullRefresh = Date.distantPast
 
     /// The workspace each display showed when it was last connected, by
@@ -470,7 +472,7 @@ final class WindowManager {
 
     func quit() {
         if managing { rememberWindows(); saveSnapshot() }
-        restoreAllWindows()
+        arrangeForQuit()
         // Moving windows back happens on each app's queue: let it finish
         // (a hung app gets 1.5 s; the watchdog file still lists its windows).
         AppResponsiveness.shared.flush(timeout: 1.5)

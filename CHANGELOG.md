@@ -7,6 +7,26 @@ taken from its section here.
 
 ## [Unreleased]
 
+### Changed
+- Quitting Kachel puts the windows of hidden workspaces back on the display
+  their workspace was last on, at a normal size, instead of piling them up
+  on the first display at their tiled size
+  ([#18](https://github.com/jklaiber/kachel/issues/18)).
+
+### Fixed
+- Undo in the Settings window no longer brings back an old `config.yaml`
+  over changes made in an editor: Settings forgets its undo history when the
+  file changes elsewhere ([#19](https://github.com/jklaiber/kachel/issues/19)).
+- The first window of an app that's just starting is no longer missed when
+  the app doesn't answer for a moment
+  ([#20](https://github.com/jklaiber/kachel/issues/20)).
+- A window that should be out of sight but isn't (the move got lost while
+  the Mac was waking up or the screen was locked) is parked again within a
+  few seconds ([#21](https://github.com/jklaiber/kachel/issues/21)).
+- Clicking a workspace in the bar no longer swaps windows: bar clicks act
+  when the button comes up, and Kachel's own moves aren't taken for a drag
+  ([#22](https://github.com/jklaiber/kachel/issues/22)).
+
 ## [0.1.29] - 2026-11-28
 
 Safer crash recovery, and fixes from a code review.

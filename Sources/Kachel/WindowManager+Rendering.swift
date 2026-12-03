@@ -70,9 +70,12 @@ extension WindowManager {
 
     /// An app that didn't answer does again. What Kachel asked of it in the
     /// meantime (park this window, tile that one) may have been lost: put its
-    /// windows in place once more.
+    /// windows in place once more. And look for windows it opened meanwhile:
+    /// an app that's just starting often doesn't answer for a moment, and its
+    /// first window would be missed.
     func appAnswersAgain(_ pid: pid_t) {
         guard managing, !asleep, !locked else { return }
+        scheduleRefresh()
         let ids = windows.filter { $0.value.pid == pid }.map(\.key)
         guard !ids.isEmpty else { return }
         // Meant to be parked but still in sight: the move got lost. Park

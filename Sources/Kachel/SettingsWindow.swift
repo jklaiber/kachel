@@ -43,6 +43,7 @@ final class SettingsModel: ObservableObject {
 
     init() {
         observer = NotificationCenter.default.addObserver(forName: Config.didLoad, object: nil, queue: .main) { [weak self] _ in
+            self?.forgetIfChangedElsewhere()
             self?.reload()
         }
     }
@@ -58,6 +59,9 @@ final class SettingsModel: ObservableObject {
     @Published var canRedo = false
     private var undoStack: [String] = []
     private var redoStack: [String] = []
+    /// The file as Settings last left it. If it's different now, the file was
+    /// changed elsewhere, and undo would throw that change away.
+    private var lastWritten: String?
 
     private func fileText() -> String? { try? String(contentsOf: Config.url, encoding: .utf8) }
 
@@ -66,6 +70,7 @@ final class SettingsModel: ObservableObject {
     func edit(_ transform: (String) -> String) {
         let before = fileText()
         lastSaveError = Config.edit(transform)
+        Log.info("settings: changed config.yaml")
         remember(before)
         reload()
     }
@@ -74,12 +79,18 @@ final class SettingsModel: ObservableObject {
     func editExternally(_ change: () -> Void) {
         let before = fileText()
         change()
+        Log.info("settings: changed config.yaml")
         remember(before)
         reload()
     }
 
     private func remember(_ before: String?) {
-        guard lastSaveError == nil, let before, fileText() != before else { return }
+        guard lastSaveError == nil, let before else { return }
+        let now = fileText()
+        guard now != before else { return }
+        // Versions from before an edit made elsewhere would undo that edit too.
+        if lastWritten != nil, before != lastWritten { undoStack.removeAll() }
+        lastWritten = now
         undoStack.append(before)
         if undoStack.count > 50 { undoStack.removeFirst() }
         redoStack.removeAll()
@@ -87,19 +98,33 @@ final class SettingsModel: ObservableObject {
     }
 
     func undo() {
-        guard let prev = undoStack.popLast(), let now = fileText() else { return }
+        guard !forgetIfChangedElsewhere(), let prev = undoStack.popLast(), let now = fileText() else { return }
         redoStack.append(now)
-        restore(prev)
+        restore(prev, "undo")
     }
 
     func redo() {
-        guard let next = redoStack.popLast(), let now = fileText() else { return }
+        guard !forgetIfChangedElsewhere(), let next = redoStack.popLast(), let now = fileText() else { return }
         undoStack.append(now)
-        restore(next)
+        restore(next, "redo")
     }
 
-    private func restore(_ text: String) {
+    /// config.yaml was changed outside Settings (an editor, the bar's menu):
+    /// the saved versions would bring back the old file, so forget them.
+    @discardableResult
+    func forgetIfChangedElsewhere() -> Bool {
+        guard let lastWritten, !undoStack.isEmpty || !redoStack.isEmpty, fileText() != lastWritten else { return false }
+        Log.info("settings: config.yaml was changed elsewhere: forgetting undo and redo")
+        undoStack.removeAll(); redoStack.removeAll()
+        self.lastWritten = nil
+        canUndo = false; canRedo = false
+        return true
+    }
+
+    private func restore(_ text: String, _ why: String) {
         try? text.write(to: Config.url, atomically: true, encoding: .utf8)
+        lastWritten = fileText()
+        Log.info("settings: \(why) rewrote config.yaml")
         WindowManager.shared.reload()
         canUndo = !undoStack.isEmpty; canRedo = !redoStack.isEmpty
         lastSaveError = nil
