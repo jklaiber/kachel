@@ -7,6 +7,11 @@ taken from its section here.
 
 ## [Unreleased]
 
+## [0.1.30] - 2026-12-03
+
+Fixes for windows left in sight after waking, missed new windows, bar clicks
+taken as drags and Settings undo; and tidier windows when you quit.
+
 ### Changed
 - Quitting Kachel puts the windows of hidden workspaces back on the display
   their workspace was last on, at a normal size, instead of piling them up
@@ -670,7 +675,8 @@ First release.
 - Configuration in `~/.config/kachel/config.yaml`, applied on save.
 - Homebrew: `brew install --cask jklaiber/tap/kachel`.
 
-[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.29...HEAD
+[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.30...HEAD
+[0.1.30]: https://github.com/jklaiber/kachel/compare/v0.1.29...v0.1.30
 [0.1.29]: https://github.com/jklaiber/kachel/compare/v0.1.28...v0.1.29
 [0.1.28]: https://github.com/jklaiber/kachel/compare/v0.1.27...v0.1.28
 [0.1.27]: https://github.com/jklaiber/kachel/compare/v0.1.26...v0.1.27
