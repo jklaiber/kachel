@@ -131,7 +131,9 @@ swift test
 ```
 
 More in [Development](https://jklaiber.github.io/kachel/development/); how the
-code fits together is in [Architecture](https://jklaiber.github.io/kachel/architecture/).
+code fits together is in [Architecture](https://jklaiber.github.io/kachel/architecture/),
+and how it's tested against a made-up macOS in
+[Testing](https://jklaiber.github.io/kachel/testing/).
 Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Contributing

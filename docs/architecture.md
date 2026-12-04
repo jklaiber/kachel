@@ -203,7 +203,9 @@ The tests are the reason the split above exists:
   pixel by pixel with reference images.
 
 A bug from real use is best fixed by first writing it down as a test in
-`Tests/KachelTests`; most of the existing tests started that way.
+`Tests/KachelTests`; most of the existing tests started that way. What the
+fake can do, what a test looks like and how a bug becomes one:
+[Testing](/kachel/testing/).
 
 ## Adding things
 

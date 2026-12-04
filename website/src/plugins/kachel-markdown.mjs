@@ -4,8 +4,27 @@
 // - Shortcuts in inline code (`mod-shift-1…9`) become keycaps.
 // - The layouts table (first column "Layout") becomes a gallery of cards,
 //   each with a little picture of the layout.
+// - Counts marked data-stat are filled in from the code (see STATS).
 
+import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { layoutShapes } from '../layout-pictures.mjs';
+
+// Numbers on the pages that come from the code, so they never go stale:
+// <b data-stat="tests">330+</b> shows the real count on the website
+// (and its fallback text on GitHub).
+const TESTS_DIR = fileURLToPath(new URL('../../../Tests/', import.meta.url));
+function countTests() {
+  try {
+    return readdirSync(TESTS_DIR, { recursive: true })
+      .filter((f) => String(f).endsWith('.swift'))
+      .map((f) => readFileSync(TESTS_DIR + f, 'utf8').match(/\bfunc test\w*\s*\(/g)?.length ?? 0)
+      .reduce((a, b) => a + b, 0);
+  } catch {
+    return null;
+  }
+}
+const STATS = { tests: countTests() };
 
 const KEY = /^(mod|ctrl|alt|cmd|shift)-\S+$/;
 
@@ -56,6 +75,13 @@ function gallery(table) {
 /** For Sätteri, Astro's Markdown processor (see astro.config.mjs). */
 export default {
   name: 'kachel',
+  // HTML written in the Markdown arrives as raw text.
+  raw(node, ctx) {
+    if (!node.value.includes('data-stat=')) return;
+    const value = node.value.replace(/(<b data-stat="(\w+)">)[^<]*(<\/b>)/g,
+      (all, open, name, close) => (STATS[name] ? `${open}${STATS[name]}${close}` : all));
+    if (value !== node.value) ctx.replaceNode(node, { type: 'raw', value });
+  },
   element: [
     {
       filter: ['table'],

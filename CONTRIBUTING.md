@@ -39,6 +39,12 @@ model and the window manager, what happens on a key press or a new window, how
 it's tested, and every place a new command, setting, layout or bar widget
 touches.
 
+## Tests
+
+Kachel's window manager is tested against a made-up macOS: fake windows,
+displays, apps and time, so nothing moves on your screen. How that works and
+how to write a test: [Testing](https://jklaiber.github.io/kachel/testing/).
+
 ## Pull requests
 
 - Keep a pull request to one change, and open an issue or discussion first for

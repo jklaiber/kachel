@@ -52,9 +52,15 @@ export default defineConfig({
           label: 'Help',
           items: [
             { label: 'Troubleshooting', slug: 'troubleshooting' },
-            { label: 'Development', slug: 'development' },
-            { label: 'Architecture', slug: 'architecture' },
             { label: 'Changelog', link: 'https://github.com/jklaiber/kachel/blob/main/CHANGELOG.md' },
+          ],
+        },
+        {
+          label: 'Contribute',
+          items: [
+            { label: 'Start here', slug: 'development' },
+            { label: 'Architecture', slug: 'architecture' },
+            { label: 'Testing', slug: 'testing' },
           ],
         },
       ],

@@ -2,13 +2,23 @@
 title: "Development"
 ---
 
-Requires macOS 26+ and Xcode 26 (or its Command Line Tools) (`xcode-select --install`).
+Kachel is a Swift package: one app, one library with the model, and tests for
+both. You need macOS 26 or newer and Xcode 26, or just its Command Line Tools
+(`xcode-select --install`).
 
-```bash
-swift test                    # the model, and the window manager against made-up windows and displays
-./scripts/bundle.sh           # build/Kachel.app
-open build/Kachel.app
-```
+<ol class="kc-steps kc-quick not-content">
+<li><b>Get the code</b><code>git clone https://github.com/jklaiber/kachel && cd kachel</code></li>
+<li><b>Run the tests</b><code>swift test</code><span>About 20 seconds. Nothing moves on your screen: the window manager runs against a made-up macOS.</span></li>
+<li><b>Build and start the app</b><code>./scripts/bundle.sh && open build/Kachel.app</code><span>Quit your installed Kachel first, so only one runs.</span></li>
+</ol>
+
+<div class="kc-links not-content">
+<a class="kc-link" href="/kachel/architecture/"><b>Architecture</b><span>How the model, the window manager and macOS fit together, and every place a new command, setting or layout touches.</span></a>
+<a class="kc-link" href="/kachel/testing/"><b>Testing</b><span>The made-up macOS the tests run against, and how a bug becomes a test.</span></a>
+<a class="kc-link" href="#releasing"><b>Releasing</b><span>From the changelog to a signed app and an updated Homebrew cask.</span></a>
+</div>
+
+## Signing your builds
 
 macOS ties the Accessibility permission to the app's signature. Releases are
 signed with the project's own self-signed "Kachel Signing" certificate, so
@@ -40,43 +50,16 @@ layout or bar widget: [Architecture](/kachel/architecture/).
 swift test
 ```
 
-- `Tests/KachelCoreTests`: the model, layouts, config parsing and editing.
-- `Tests/KachelTests`: the real `WindowManager` driven by a fake window system
-  (`FakeWindowSystem.swift`): windows open, close, switch tabs, get new handles,
-  vanish while the screen is locked; workspaces switch on one or two displays;
-  made-up displays (any name, size and arrangement) are plugged in and out.
-  Time is made up too (`FakeClock`): `clock.advance(by: 61)` is a minute later
-  at once, and work Kachel schedules (the checks 0.3 s after tiling) runs on
-  the way, in order.
-  It runs headless: no windows of its own, nothing moved on your screen, nothing
-  written to your log or saved state. A scenario that broke in real use belongs here.
-- `Tests/KachelTests/UITests.swift`: Kachel's own UI (the bar, Settings, the
-  welcome window, window search, alerts) drawn with made-up content and compared
-  pixel by pixel with references in `__Snapshots__/macOS-<version>/`. Rendering is
-  exactly reproducible on one macOS version, so any change shows: the test writes
-  `….actual.png` and a `….diff.png` with the changes in red next to the reference.
-  After an intended change, record new references and look at them before
-  committing:
+The model is tested on its own; the window manager runs against fake windows,
+displays, apps and time; Kachel's own views are compared pixel by pixel with
+reference pictures. All of it is on its own page: [Testing](/kachel/testing/).
 
-  ```bash
-  KACHEL_RECORD_SNAPSHOTS=1 swift test --filter UITests
-  ```
-
-  On a macOS version without references, the first run records them. Pictures
-  are compared on your Mac only: another Mac (CI's virtual one) smooths text a
-  little differently, so pixels never match across machines. CI still runs the
-  checks that hold everywhere: the pictures aren't blank, the crash alert's
-  text isn't cut off, the config warnings show.
-
-Kachel supports macOS 26 and newer: it's built around Liquid Glass. CI runs on
-GitHub's macOS 26 machines, Apple Silicon and Intel. GitHub's Intel Macs are
-virtual without usable graphics, so the UI tests and the app start run on Apple
-Silicon only; Intel builds and runs everything else. On Apple Silicon CI runs:
-the build (an API newer than Kachel's minimum macOS fails it), `swift test`, and
+CI runs on GitHub's macOS 26 machines, Apple Silicon and Intel: the build (an
+API newer than Kachel's minimum macOS fails it), `swift test`, and
 `scripts/smoke-test.sh`, which starts the built app and checks that it runs,
-answers the `kachel` command, opens Settings, quits cleanly and draws the
-documentation images. Accessibility can't be granted there, so moving real
-windows is covered by the fake window system, not by CI.
+answers the `kachel` command, opens Settings and quits cleanly. GitHub's Intel
+Macs have no usable graphics, so the picture tests and the app start run on
+Apple Silicon only.
 
 After changing the default config:
 
