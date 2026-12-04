@@ -43,7 +43,8 @@ final class Bar {
     var onToggleWidget: ((BarWidget) -> Void)?
     var onToggleMenuBarIcon: (() -> Void)?
     var menuBarIconShown = false
-    var menuActions: [(title: String, action: () -> Void)] = []
+    /// Kachel's menu, asked for each time it opens.
+    var menuActions: () -> [MenuBarItem.Entry] = { [] }
 
     let stats = Stats()
     let battery: Battery
@@ -366,9 +367,10 @@ final class Bar {
         menu.addItem(showItem)
         menu.addItem(.separator())
 
-        for item in menuActions {
+        for item in menuActions() {
             if item.title == "-" { menu.addItem(.separator()); continue }
             let mi = NSMenuItem(title: item.title, action: #selector(MenuTarget.fire(_:)), keyEquivalent: "")
+            mi.state = item.checked ? .on : .off
             mi.tag = target.add(item.action)
             mi.target = target
             menu.addItem(mi)
@@ -419,7 +421,10 @@ private final class BarPanel: NSPanel {
         hidesOnDeactivate = false
         isMovable = false
         acceptsMouseMovedEvents = true
-        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
+        // On every Space, but like the menu bar not in Mission Control
+        // (transient: Mission Control hides it) and not on a fullscreen
+        // app's Space (no fullScreenAuxiliary).
+        collectionBehavior = [.canJoinAllSpaces, .transient, .ignoresCycle, .fullScreenNone]
 
         effect.material = .menu
         effect.blendingMode = .behindWindow

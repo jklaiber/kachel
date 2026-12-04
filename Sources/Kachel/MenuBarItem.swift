@@ -3,7 +3,7 @@ import KachelCore
 
 /// Kachel's icon in the top menu bar: restart, reload, quit and friends.
 /// `menubar-icon: workspace` shows the workspace you're in instead of the
-/// stove, and its menu starts with every workspace and a Pause Tiling switch.
+/// stove, and its menu starts with every workspace.
 final class MenuBarItem: NSObject, NSMenuDelegate {
     struct Entry {
         var title: String
@@ -25,8 +25,8 @@ final class MenuBarItem: NSObject, NSMenuDelegate {
     private(set) var style = KSettings.MenubarIconStyle.kachel
     private var badge = Badge(workspace: "1")
     /// Built fresh each time the menu opens.
-    var entries: () -> [(title: String, action: () -> Void)] = { [] }
-    /// Above `entries`, in the workspace style: the workspaces and Pause Tiling.
+    var entries: () -> [Entry] = { [] }
+    /// Above `entries`, in the workspace style: every workspace.
     var workspaceEntries: () -> [Entry] = { [] }
 
     func setVisible(_ visible: Bool, style: KSettings.MenubarIconStyle = .kachel) {
@@ -73,7 +73,7 @@ final class MenuBarItem: NSObject, NSMenuDelegate {
             all += top
             if !top.isEmpty { all.append(.separator) }
         }
-        all += entries().map { Entry(title: $0.title, action: $0.action) }
+        all += entries()
         for e in all {
             if e.title == "-" { menu.addItem(.separator()); continue }
             let mi = NSMenuItem(title: e.title, action: #selector(fire(_:)), keyEquivalent: "")

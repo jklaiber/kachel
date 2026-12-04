@@ -3,8 +3,8 @@ import XCTest
 @testable import Kachel
 @testable import KachelCore
 
-/// The menu bar icon's workspace style: its menu lists every workspace and
-/// can pause tiling.
+/// Kachel's menu (the bar and the menu bar icon): it can pause tiling, and in
+/// the icon's workspace style it lists every workspace.
 final class MenuBarTests: WindowManagerTestCase {
     func testTheMenuListsEveryWorkspaceWithItsWindows() throws {
         try start()
@@ -12,9 +12,8 @@ final class MenuBarTests: WindowManagerTestCase {
         _ = sys.open("test.kachel.b", pid: 5001)
         refresh()
         let entries = wm.workspaceMenuEntries()
-        XCTAssertEqual(entries.count, 9 + 2)
+        XCTAssertEqual(entries.count, 9)
         XCTAssertEqual(entries.prefix(2).map(\.title), ["Workspace 1", "Workspace 2"])
-        XCTAssertEqual(entries.suffix(2).map(\.title), ["-", "Pause Tiling"])
         XCTAssertEqual(entries.prefix(2).map(\.subtitle), ["2 windows", "Empty"])
         XCTAssertEqual(entries.prefix(3).map(\.checked), [true, false, false])
     }
@@ -28,7 +27,7 @@ final class MenuBarTests: WindowManagerTestCase {
 
     func testPauseTilingIsACheckbox() throws {
         try start()
-        let pause = { self.wm.workspaceMenuEntries().first { $0.title == "Pause Tiling" }! }
+        let pause = { self.wm.menuEntries().first { $0.title == "Pause Tiling" }! }
         XCTAssertFalse(pause().checked)
         pause().action()
         XCTAssertTrue(wm.tilingPaused)

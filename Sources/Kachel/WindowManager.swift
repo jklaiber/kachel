@@ -211,10 +211,9 @@ final class WindowManager {
             Config.toggleWidget(w)
             self.reload()
         }
-        bar.menuActions = menuEntries()
+        bar.menuActions = { [unowned self] in self.menuEntries() }
         menuBarItem.entries = { [unowned self] in self.menuEntries() }
         menuBarItem.workspaceEntries = { [unowned self] in self.workspaceMenuEntries() }
-        UpdateCheck.shared.onChange = { [unowned self] in self.bar.menuActions = self.menuEntries() }
         switcher.onGo = { [unowned self] id in self.goToWindow(id) }
         switcher.onBring = { [unowned self] id in self.bringWindow(id) }
         switcher.onCancel = { [unowned self] in self.focusCurrent() }
@@ -252,36 +251,42 @@ final class WindowManager {
     }
 
     /// Shared by the menu bar icon and the bar's right-click menu.
-    func menuEntries() -> [(title: String, action: () -> Void)] {
-        let update: [(title: String, action: () -> Void)] = UpdateCheck.shared.available.map {
-            [("Update Available: Kachel \($0.version)…", { UpdateCheck.shared.showDetails() }), ("-", {})]
+    /// Kachel's menu: right-click the bar, or the icon in the menu bar.
+    /// Built each time it opens, so the checkmarks are current.
+    func menuEntries() -> [MenuBarItem.Entry] {
+        let update: [MenuBarItem.Entry] = UpdateCheck.shared.available.map {
+            [.init(title: "Update Available: Kachel \($0.version)…") { UpdateCheck.shared.showDetails() }, .separator]
         } ?? []
         return update + [
-            ("About Kachel", { [unowned self] in self.settingsWindow.show(.about) }),
-            ("Check for Updates…", { UpdateCheck.shared.checkFromMenu() }),
-            ("Settings…", { [unowned self] in self.settingsWindow.show() }),
-            ("Keyboard Shortcuts", { [unowned self] in self.showOverview(hint: "Press any key to close") }),
-            ("Welcome and Setup Check…", { [unowned self] in self.welcomeWindow.show() }),
-            ("-", {}),
-            ("Restart Kachel", { [unowned self] in self.restart() }),
-            (Config.current.startAtLogin ? "Start at Login ✓" : "Start at Login", {
+            .init(title: "About Kachel") { [unowned self] in self.settingsWindow.show(.about) },
+            .init(title: "Check for Updates…") { UpdateCheck.shared.checkFromMenu() },
+            .init(title: "Settings…") { [unowned self] in self.settingsWindow.show() },
+            .init(title: "Keyboard Shortcuts") { [unowned self] in self.showOverview(hint: "Press any key to close") },
+            .init(title: "Welcome and Setup Check…") { [unowned self] in self.welcomeWindow.show() },
+            .separator,
+            .init(title: "Pause Tiling", checked: tilingPaused) { [unowned self] in
+                guard self.managing else { return }
+                self.perform(.toggleTiling)
+            },
+            .init(title: "Re-tile") { [unowned self] in self.refreshNow() },
+            .separator,
+            .init(title: "Restart Kachel") { [unowned self] in self.restart() },
+            .init(title: "Start at Login", checked: Config.current.startAtLogin) {
                 Config.setTopLevel(key: "start-at-login", value: Config.current.startAtLogin ? "false" : "true")
-            }),
-            ("Reload Config", { [unowned self] in self.reload() }),
-            ("Edit Config…", { Config.openInEditor() }),
-            ("Show Log", { NSWorkspace.shared.open(Log.url) }),
-            ("-", {}),
-            ("Re-tile", { [unowned self] in self.refreshNow() }),
-            ("Open Accessibility Settings…", { WindowManager.openAccessibilitySettings() }),
-            ("-", {}),
-            ("Quit Kachel", { [unowned self] in self.quit() }),
+            },
+            .init(title: "Reload Config") { [unowned self] in self.reload() },
+            .init(title: "Edit Config…") { Config.openInEditor() },
+            .init(title: "Show Log") { NSWorkspace.shared.open(Log.url) },
+            .init(title: "Open Accessibility Settings…") { WindowManager.openAccessibilitySettings() },
+            .separator,
+            .init(title: "Quit Kachel") { [unowned self] in self.quit() },
         ]
     }
 
     /// The top of the menu bar icon's menu in the workspace style: every
-    /// workspace (a click shows it) and Pause Tiling.
+    /// workspace (a click shows it).
     func workspaceMenuEntries() -> [MenuBarItem.Entry] {
-        var list: [MenuBarItem.Entry] = ss.workspaces.enumerated().map { i, ws in
+        let list: [MenuBarItem.Entry] = ss.workspaces.enumerated().map { i, ws in
             let n = ws.windows.filter { windows[$0] != nil && !scratchParked.contains($0) }.count
             var about = n == 0 ? "Empty" : n == 1 ? "1 window" : "\(n) windows"
             if i != ss.currentWorkspaceIndex, ss.isVisible(workspace: i) { about += ", on another display" }
@@ -290,8 +295,6 @@ final class WindowManager {
                 self.greedyView(i)
             }
         }
-        list.append(.separator)
-        list.append(.init(title: "Pause Tiling", checked: tilingPaused) { [unowned self] in self.perform(.toggleTiling) })
         return list
     }
 

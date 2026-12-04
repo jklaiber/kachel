@@ -47,7 +47,8 @@ Add the **Open URLs** action and give it a link, e.g.
 
 To get information back, use **Run Shell Script** with the
 [`kachel` command](/kachel/command-line/) instead, e.g.
-`/opt/homebrew/bin/kachel query focused`, and **Get Dictionary from Input**
+`/opt/homebrew/bin/kachel query focused` (`/usr/local/bin/kachel` on an
+Intel Mac; Shortcuts needs the full path), and **Get Dictionary from Input**
 to read its JSON.
 
 ### When a Focus turns on

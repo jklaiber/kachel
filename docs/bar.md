@@ -138,16 +138,17 @@ order with their options beneath them. Drag a widget by its grip to reorder it,
 also to the other side, or right-click it.
 
 Right-click the bar for **Show in Bar** (switch widgets on and off), Settings,
-the shortcut overview, the welcome window, Reload Config, Edit Config, Show
-Log, Re-tile and Quit.
+the shortcut overview, the welcome window, **Pause Tiling** (checked while
+paused; windows stay where they are), Re-tile, Reload Config, Edit Config,
+Show Log and Quit.
 
 Problems (no Accessibility permission, a config error, a hotkey another app
 has taken) show up in the bar in orange.
 
 `menubar-icon: true` adds the same menu as an icon to the top menu bar.
 `menubar-icon: workspace` shows the workspace you're in there instead (just
-its outline while tiling is paused), and its menu starts with every workspace
-and its windows, and a Pause Tiling switch. Also in Settings → General.
+its outline while tiling is paused). Its menu starts with every workspace and
+how many windows it has (click one to go there). Also in Settings → General.
 
 ```yaml
 menubar-icon: workspace   # true: the Kachel icon; workspace: the workspace you're in; false: none

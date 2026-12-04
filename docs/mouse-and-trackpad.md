@@ -15,9 +15,10 @@ title: "Mouse and trackpad"
   workspace in the bar. You stay where you are, unless `follow-moved-windows`
   is on.
 
-While you hold the window, Kachel shows where it would go: the window it
-would swap with or the display it would move to gets a box in your accent
-colour, and a workspace in the bar lights up.
+While you hold a tiled window, Kachel shows where it would go: every
+workspace in the bar stands out, the one under the pointer in your accent
+colour, and the window it would swap with or the display it would move to
+gets a box in your accent colour.
 
 ```yaml
 focus-follows-mouse: false    # true: the window under the pointer gets focus when the pointer rests

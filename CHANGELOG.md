@@ -7,6 +7,12 @@ taken from its section here.
 
 ## [Unreleased]
 
+### Changed
+- Pause Tiling is in Kachel's menu (right-click the bar, or the menu bar
+  icon in either style), checked while tiling is paused.
+- The bar leaves Mission Control like the menu bar does, instead of staying
+  on top of the overview.
+
 ## [0.1.31] - 2026-12-04
 
 Run Kachel from Shortcuts, launchers and links; VoiceOver support; drag
@@ -31,8 +37,8 @@ windows onto workspaces in the bar; and the workspace in the menu bar.
   Kachel shows where the window would go: the window it would swap with, the
   display it would move to, or the workspace in the bar.
 - `menubar-icon: workspace` shows the workspace you're in in the top menu
-  bar, and its menu lists every workspace with its windows and has a Pause
-  Tiling switch. `menubar-icon: true` keeps the Kachel icon.
+  bar, and its menu lists every workspace with how many windows it has, and
+  a Pause Tiling switch. `menubar-icon: true` keeps the Kachel icon.
 
 ## [0.1.30] - 2026-12-03
 
