@@ -37,13 +37,18 @@ final class FakeWindow: AppWindow {
         self.frame = frame
     }
 
+    /// The app isn't answering: what Kachel asks of it gets lost.
+    private var appBusy: Bool { system?.busy.contains(pid) == true }
+
     func setFrame(_ r: CGRect) {
         writes += 1
+        guard !appBusy else { return }
         let r = r.integral
         frame = CGRect(origin: r.origin, size: CGSize(width: max(r.width, minSize.width), height: max(r.height, minSize.height)))
     }
     func move(to p: CGPoint) {
         writes += 1
+        guard !appBusy else { return }
         frame?.origin = p
         if let s = system, !s.displays.contains(where: { $0.frame.insetBy(dx: 2, dy: 2).contains(frame!) }) { timesParked += 1 }
     }
@@ -110,10 +115,18 @@ final class FakeWindowSystem: WindowSystem {
     /// How often Kachel asked every app for its windows (the expensive look).
     private(set) var windowListings = 0
 
+    /// Apps that don't answer (hung, busy, just starting). Like the real
+    /// one: their windows are kept as Kachel knew them, new ones aren't seen,
+    /// and moves sent to them are lost.
+    var busy: Set<pid_t> = []
+
     func windows(known: [WindowID: AppWindow]) -> [WindowID: AppWindow] {
         windowListings += 1
         // Like Accessibility: minimized windows aren't manageable.
-        return all.filter { !$0.value.minimized && !$0.value.fullscreen && !axHidden.contains($0.key) }.mapValues { $0 as AppWindow }
+        var found = all.filter { !$0.value.minimized && !$0.value.fullscreen && !axHidden.contains($0.key) && !busy.contains($0.value.pid) }
+            .mapValues { $0 as AppWindow }
+        for (id, w) in known where busy.contains(w.pid) { found[id] = w }
+        return found
     }
     func windowServerIDs() -> Set<WindowID> { Set(all.keys) }
     /// Front to back: the order windows were last raised or focused, newest first.

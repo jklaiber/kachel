@@ -93,3 +93,85 @@ final class HungAppTests: WindowManagerTestCase {
         XCTAssertTrue(wm.movedByKachel(b.id), "parked by Kachel")
     }
 }
+
+/// Apps that don't answer for a while, with the fake's `busy`: what Kachel
+/// asks of them meanwhile is lost, and it catches up when they answer.
+final class BusyAppTests: WindowManagerTestCase {
+    private func answers(_ pid: pid_t) {
+        sys.busy.remove(pid)
+        wm.appAnswersAgain(pid)
+        clock.advance(by: 0.1)
+    }
+
+    /// A busy app keeps its windows on their workspaces.
+    func testBusyAppKeepsItsWindows() throws {
+        try start()
+        let a = sys.open("test.kachel.busy", pid: 8000)
+        refresh()
+        try run("shift 4")
+        sys.busy.insert(8000)
+        refresh()
+        clock.advance(by: 15)
+        XCTAssertEqual(workspace(of: a), "4")
+        answers(8000)
+        XCTAssertEqual(workspace(of: a), "4")
+    }
+
+    /// Switching workspaces while it's busy: its window can't be parked, and
+    /// is once it answers.
+    func testParkingCatchesUpWhenTheAppAnswers() throws {
+        try start()
+        let a = sys.open("test.kachel.busy", pid: 8001)
+        refresh()
+        let tiled = a.frame
+        sys.busy.insert(8001)
+        try run("workspace 2")
+        XCTAssertEqual(a.frame, tiled, "the move was lost")
+        answers(8001)
+        XCTAssertFalse(Self.screen1.contains(CGPoint(x: a.frame!.midX, y: a.frame!.midY)))
+    }
+
+    /// Tiling sent while it was busy (another window opened) is sent again.
+    func testTilingCatchesUpWhenTheAppAnswers() throws {
+        try start()
+        let a = sys.open("test.kachel.busy", pid: 8002)
+        refresh()
+        let alone = try XCTUnwrap(a.frame)
+        sys.busy.insert(8002)
+        let b = sys.open("test.kachel.other", pid: 8003)
+        refresh()
+        XCTAssertEqual(a.frame, alone, "a didn't get its new size")
+        XCTAssertLessThan(b.frame!.width, alone.width, "the other app is tiled meanwhile")
+        answers(8002)
+        XCTAssertEqual(a.frame!.width + b.frame!.width, alone.width, accuracy: 1)
+    }
+
+    /// A window an app opened while busy (just starting) is found when it
+    /// answers (#20).
+    func testWindowOpenedWhileBusyIsFound() throws {
+        try start()
+        sys.busy.insert(8004)
+        let a = sys.open("test.kachel.starting", pid: 8004)
+        refresh()
+        XCTAssertNil(workspace(of: a))
+        answers(8004)
+        XCTAssertEqual(workspace(of: a), "1")
+    }
+
+    /// One busy app holds up nobody else.
+    func testOtherAppsCarryOn() throws {
+        try start()
+        let a = sys.open("test.kachel.busy", pid: 8005)
+        refresh()
+        sys.busy.insert(8005)
+        let b = sys.open("test.kachel.other", pid: 8006)
+        refresh()
+        try run("workspace 2")
+        let c = sys.open("test.kachel.third", pid: 8007)
+        refresh()
+        XCTAssertEqual(workspace(of: b), "1")
+        XCTAssertEqual(workspace(of: c), "2")
+        XCTAssertTrue(isParked(b))
+        XCTAssertEqual(workspace(of: a), "1")
+    }
+}

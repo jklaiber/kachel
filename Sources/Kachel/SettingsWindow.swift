@@ -125,7 +125,7 @@ final class SettingsModel: ObservableObject {
         try? text.write(to: Config.url, atomically: true, encoding: .utf8)
         lastWritten = fileText()
         Log.info("settings: \(why) rewrote config.yaml")
-        WindowManager.shared.reload()
+        Config.reload()
         canUndo = !undoStack.isEmpty; canRedo = !redoStack.isEmpty
         lastSaveError = nil
         reload()

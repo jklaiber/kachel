@@ -15,11 +15,15 @@ enum Config {
         error = nil
     }
 
-    static let url: URL = {
+    static let defaultURL: URL = {
         let base = ProcessInfo.processInfo.environment["XDG_CONFIG_HOME"].map(URL.init(fileURLWithPath:))
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config")
         return base.appendingPathComponent("kachel/config.yaml")
     }()
+    /// The config file. Tests point it at a file of their own.
+    static var url = defaultURL
+    /// Load the file again and apply it. Tests leave the window manager out.
+    static var reload: () -> Void = { WindowManager.shared.reload() }
 
     private static var lastModified: Date?
     private static var migrated = false
@@ -143,11 +147,11 @@ enum Config {
         let new = transform(old)
         guard new != old else { return nil }
         do { try new.write(to: url, atomically: true, encoding: .utf8) } catch { return "\(error)" }
-        WindowManager.shared.reload()
+        reload()
         if let e = error {
             Log.info("settings: change rejected, restoring the previous config: \(e)")
             try? old.write(to: url, atomically: true, encoding: .utf8)
-            WindowManager.shared.reload()
+            reload()
             return e
         }
         return nil

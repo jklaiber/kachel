@@ -296,44 +296,18 @@ final class WindowManager {
             self.scheduleRefresh()
         }
         for n in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification] {
-            ws.addObserver(forName: n, object: nil, queue: .main) { [unowned self] _ in
-                if !self.asleep {
-                    Log.info("sleeping: pausing window tracking")
-                    self.rememberWindows()
-                    self.saveSnapshot()
-                }
-                self.asleep = true
-            }
+            ws.addObserver(forName: n, object: nil, queue: .main) { [unowned self] _ in self.willSleep() }
         }
         for n in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification] {
-            ws.addObserver(forName: n, object: nil, queue: .main) { [unowned self] _ in
-                // Give displays and apps a moment to come back, then re-check everything.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [unowned self] in
-                    guard self.asleep else { return }
-                    self.asleep = false
-                    Log.info("awake: re-checking screens and windows")
-                    self.screensChanged()
-                    self.restoreFocusIfLost(reason: "wake")
-                }
-            }
+            ws.addObserver(forName: n, object: nil, queue: .main) { [unowned self] _ in self.didWake() }
         }
         // The lock screen takes focus and macOS doesn't always give it back.
         let dnc = DistributedNotificationCenter.default()
         dnc.addObserver(forName: .init("com.apple.screenIsLocked"), object: nil, queue: .main) { [unowned self] _ in
-            Log.info("screen locked: pausing window tracking")
-            if self.managing { self.rememberWindows(); self.saveSnapshot() }
-            self.locked = true
+            self.screenLocked()
         }
         dnc.addObserver(forName: .init("com.apple.screenIsUnlocked"), object: nil, queue: .main) { [unowned self] _ in
-            Log.info("screen unlocked")
-            self.locked = false
-            // The lock screen lets go a moment after the notification; try
-            // again a little later in case it still had focus the first time.
-            for delay in [0.5, 1.5] {
-                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [unowned self] in
-                    self.restoreFocusIfLost(reason: "unlock", force: true)
-                }
-            }
+            self.screenUnlocked()
         }
 
         adoptExistingWindows()
@@ -505,4 +479,49 @@ final class WindowManager {
         exit(0)
     }
 
+
+    // MARK: - sleep, wake, lock
+
+    /// The Mac (or its displays) goes to sleep: remember where everything is,
+    /// and stop tracking; the display list and windows mean nothing meanwhile.
+    func willSleep() {
+        if !asleep {
+            Log.info("sleeping: pausing window tracking")
+            rememberWindows()
+            saveSnapshot()
+        }
+        asleep = true
+    }
+
+    /// Awake again: give displays and apps a moment to come back, then
+    /// re-check everything.
+    func didWake() {
+        clock.after(3) { [unowned self] in
+            guard self.asleep else { return }
+            self.asleep = false
+            Log.info("awake: re-checking screens and windows")
+            self.screensChanged()
+            self.restoreFocusIfLost(reason: "wake")
+        }
+    }
+
+    /// While the screen is locked, Accessibility hides every window: tracking
+    /// pauses, so they aren't taken for closed.
+    func screenLocked() {
+        Log.info("screen locked: pausing window tracking")
+        if managing { rememberWindows(); saveSnapshot() }
+        locked = true
+    }
+
+    func screenUnlocked() {
+        Log.info("screen unlocked")
+        locked = false
+        // The lock screen lets go a moment after the notification; try
+        // again a little later in case it still had focus the first time.
+        for delay in [0.5, 1.5] {
+            clock.after(delay) { [unowned self] in
+                self.restoreFocusIfLost(reason: "unlock", force: true)
+            }
+        }
+    }
 }
