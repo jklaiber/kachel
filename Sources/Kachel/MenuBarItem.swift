@@ -1,16 +1,37 @@
 import AppKit
+import KachelCore
 
 /// Kachel's icon in the top menu bar: restart, reload, quit and friends.
+/// `menubar-icon: workspace` shows the workspace you're in instead of the
+/// stove, and its menu starts with every workspace and a Pause Tiling switch.
 final class MenuBarItem: NSObject, NSMenuDelegate {
+    struct Entry {
+        var title: String
+        /// Grey second line (macOS draws it under the title).
+        var subtitle: String? = nil
+        var checked = false
+        var action: () -> Void = {}
+        static let separator = Entry(title: "-")
+    }
+
+    /// What the icon says in the workspace style.
+    struct Badge: Equatable {
+        var workspace: String
+        var paused = false
+    }
+
     private var item: NSStatusItem?
     private var actions: [() -> Void] = []
+    private(set) var style = KSettings.MenubarIconStyle.kachel
+    private var badge = Badge(workspace: "1")
     /// Built fresh each time the menu opens.
     var entries: () -> [(title: String, action: () -> Void)] = { [] }
+    /// Above `entries`, in the workspace style: the workspaces and Pause Tiling.
+    var workspaceEntries: () -> [Entry] = { [] }
 
-    func setVisible(_ visible: Bool) {
+    func setVisible(_ visible: Bool, style: KSettings.MenubarIconStyle = .kachel) {
         if visible, item == nil {
-            let it = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-            it.button?.image = MenuBarItem.stoveGlyph()
+            let it = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
             it.button?.toolTip = "Kachel"
             let menu = NSMenu()
             menu.delegate = self
@@ -20,16 +41,46 @@ final class MenuBarItem: NSObject, NSMenuDelegate {
             NSStatusBar.system.removeStatusItem(it)
             item = nil
         }
+        self.style = style
+        drawIcon()
+    }
+
+    /// The workspace you're in, after every change; draws only when it's different.
+    func show(_ b: Badge) {
+        guard b != badge else { return }
+        badge = b
+        if style == .workspace { drawIcon() }
+    }
+
+    private func drawIcon() {
+        guard let button = item?.button else { return }
+        switch style {
+        case .kachel:
+            button.image = Self.stoveGlyph()
+            button.setAccessibilityLabel("Kachel")
+        case .workspace:
+            button.image = Self.workspaceGlyph(badge.workspace, paused: badge.paused)
+            button.setAccessibilityLabel("Kachel, workspace \(badge.workspace)\(badge.paused ? ", tiling paused" : "")")
+        }
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         actions = []
-        for e in entries() {
+        var all: [Entry] = []
+        if style == .workspace {
+            let top = workspaceEntries()
+            all += top
+            if !top.isEmpty { all.append(.separator) }
+        }
+        all += entries().map { Entry(title: $0.title, action: $0.action) }
+        for e in all {
             if e.title == "-" { menu.addItem(.separator()); continue }
             let mi = NSMenuItem(title: e.title, action: #selector(fire(_:)), keyEquivalent: "")
             mi.target = self
             mi.tag = actions.count
+            mi.subtitle = e.subtitle
+            mi.state = e.checked ? .on : .off
             actions.append(e.action)
             menu.addItem(mi)
         }
@@ -84,6 +135,36 @@ extension MenuBarItem {
         }
         img.isTemplate = true
         img.accessibilityDescription = "Kachel"
+        return img
+    }
+
+    /// The workspace's name in a rounded box, cut out like the bar's current
+    /// workspace; just the outline while tiling is paused. A template image,
+    /// so the menu bar tints it.
+    static func workspaceGlyph(_ name: String, paused: Bool) -> NSImage {
+        let font = NSFont.monospacedDigitSystemFont(ofSize: 11.5, weight: .semibold)
+        let text = name as NSString
+        let size = text.size(withAttributes: [.font: font])
+        let h: CGFloat = 16
+        let w = max(h + 2, ceil(size.width) + 10)
+        let img = NSImage(size: NSSize(width: w, height: h), flipped: false) { rect in
+            let box = rect.insetBy(dx: 0.75, dy: 0.75)
+            let path = NSBezierPath(roundedRect: box, xRadius: 4, yRadius: 4)
+            let at = NSPoint(x: (w - size.width) / 2, y: (h - size.height) / 2 + 0.5)
+            if paused {
+                path.lineWidth = 1.5
+                NSColor.black.setStroke(); path.stroke()
+                text.draw(at: at, withAttributes: [.font: font, .foregroundColor: NSColor.black])
+            } else {
+                NSColor.black.setFill(); path.fill()
+                // The text is a hole: the menu bar shows through it.
+                NSGraphicsContext.current?.compositingOperation = .destinationOut
+                text.draw(at: at, withAttributes: [.font: font, .foregroundColor: NSColor.black])
+            }
+            return true
+        }
+        img.isTemplate = true
+        img.accessibilityDescription = "Workspace \(name)"
         return img
     }
 }

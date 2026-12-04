@@ -84,6 +84,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         WindowManager.shared.quit()      // exits
         return .terminateNow
     }
+
+    /// kachel://workspace/3 and friends (see KachelLink).
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls { WindowManager.shared.openLink(url) }
+    }
 }
 let appDelegate = AppDelegate()
 app.delegate = appDelegate

@@ -46,6 +46,16 @@ final class RulePicker: NSObject, NSWindowDelegate {
         NSApp.comeForward()
         panel.makeKeyAndOrderFront(nil)
         panel.makeFirstResponder(view)
+        Access.announce(Self.spoken(app: app, tags: tags, current: current, floats: floats, hasRule: hasRule))
+    }
+
+    /// What VoiceOver says when the picker opens: the picture shows the keys.
+    static func spoken(app: String, tags: [String], current: Int?, floats: Bool, hasRule: Bool) -> String {
+        var s = "Rule for \(app)"
+        if floats { s += ", floats" } else if let c = current, tags.indices.contains(c) { s += ", opens on workspace \(tags[c])" }
+        s += ". Press 1 to \(min(9, tags.count)) for a workspace, F to \(floats ? "stop floating" : "float")"
+        if hasRule { s += ", Delete to remove the rule" }
+        return s + ", Escape to cancel."
     }
 
     func close(cancelled: Bool) {

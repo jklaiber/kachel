@@ -456,7 +456,13 @@ struct GeneralPane: View {
             }
             Section("Kachel") {
                 Toggle("Start at login", isOn: m.binding({ $0.startAtLogin }, { m.top("start-at-login", SettingsModel.yaml($0)) }))
-                Toggle("Icon in the menu bar", isOn: m.binding({ $0.menubarIcon }, { m.top("menubar-icon", SettingsModel.yaml($0)) }))
+                Picker("Icon in the menu bar", selection: m.binding({ $0.menubarIcon ? $0.menubarIconStyle.rawValue : "off" }, { v in
+                    m.top("menubar-icon", v == "off" ? "false" : v == "kachel" ? "true" : v)
+                })) {
+                    Text("None").tag("off")
+                    Text("Kachel icon").tag("kachel")
+                    Text("Workspace number").tag("workspace")
+                }
                 TextField(text: $terminalText) {
                     explained("Terminal command", "What the Terminal command starts (give it a key under Shortcuts), e.g. open -na Ghostty.")
                 }.commitOnLeave {

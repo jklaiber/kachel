@@ -80,7 +80,7 @@ reason about.
 | `+Rendering` | `render()`: tiling, parking, floating windows, displays coming and going, the bar's content |
 | `+Actions` | `perform(_ command:)`: one function per command |
 | `+Focus` | keeping focus where you expect it, also when apps or macOS move it |
-| `+Mouse` | drag to swap, resizing with the mouse, focus follows mouse, trackpad swipes |
+| `+Mouse` | drag to swap or onto the bar (with `DropPreview`), resizing with the mouse, focus follows mouse, trackpad swipes |
 | `+Scratchpads`, `+Search` | scratchpads, window search, app rules from the picker |
 | `+State` | saving and restoring the workspaces, putting windows back |
 | `+Command`, `+Events` | the `kachel` command: commands, queries, `subscribe` |
@@ -93,11 +93,14 @@ Around it:
   `AXWindow` are the real ones, using Accessibility and the window server.
   The tests swap in `FakeWindowSystem`.
 - **Input**: `HotKeys` (shortcuts), `Gestures` (trackpad), `Ctl` (the
-  `kachel` command's socket), and the settings window. They all end up as a
-  `Command` passed to `perform`.
+  `kachel` command's socket), `kachel://` links (`KachelLink`, opened by the
+  app delegate) and the settings window. They all end up as a `Command` passed to `perform`.
 - **Output**: `Bar`, `FocusBorder`, `WindowSwitcher` (window search),
   `RulePicker`, `ShortcutOverview`, `SettingsWindow`, `WelcomeWindow`.
 - **Safety**: `Watchdog`, `CrashPrompt`, `UpdateCheck`, `Log`.
+- **Accessibility**: `Access` reads macOS's display settings and speaks
+  through VoiceOver; the bar's drawing becomes one VoiceOver element per item.
+
 
 ## What happens when…
 
@@ -221,8 +224,8 @@ The usual changes, and every place they touch.
 4. A default key, if it deserves one, in `Settings.defaultYAML`.
 5. A test, and its row in [Keys → All commands](/kachel/keys/#all-commands).
 
-It then works from keys and from the `kachel` command, because both parse
-the same text.
+It then works from keys, the `kachel` command and `kachel://` links, because
+all of them parse the same text.
 
 ### A setting
 
@@ -252,7 +255,9 @@ the same text.
 3. If it needs data that changes, a timer in `Bar.place`; call `redraw()`
    when it changed. The bar redraws only when what it shows changes, so keep
    it that way.
-4. Its row in [The bar](/kachel/bar/), and a look at the snapshot tests.
+4. What VoiceOver says for it (`spoken:` in `segments`), if its text alone
+   doesn't say enough.
+5. Its row in [The bar](/kachel/bar/), and a look at the snapshot tests.
 
 ## Rules of thumb
 

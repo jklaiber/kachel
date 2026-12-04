@@ -34,6 +34,7 @@ extension WindowManager {
             if mouseMoved != id, movedByKachel(id) { return }
             mouseMoved = id
             waitForMouseUp()
+            if mouseResized == nil { previewDrop(id) }
         } else {
             correctAppMove(id)
         }

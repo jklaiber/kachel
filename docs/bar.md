@@ -145,3 +145,29 @@ Problems (no Accessibility permission, a config error, a hotkey another app
 has taken) show up in the bar in orange.
 
 `menubar-icon: true` adds the same menu as an icon to the top menu bar.
+`menubar-icon: workspace` shows the workspace you're in there instead (just
+its outline while tiling is paused), and its menu starts with every workspace
+and its windows, and a Pause Tiling switch. Also in Settings → General.
+
+```yaml
+menubar-icon: workspace   # true: the Kachel icon; workspace: the workspace you're in; false: none
+```
+
+Drag a window by its title bar onto a workspace in the bar to send it there.
+
+## VoiceOver and display settings
+
+Kachel follows System Settings → Accessibility:
+
+- **VoiceOver** reads the bar item by item: each workspace (current, on
+  another display, how many windows), the layout, the title and every widget.
+  Workspaces, window tabs and widgets that open something are buttons. A
+  workspace switch or a new layout moves windows but not VoiceOver's cursor,
+  so Kachel says it: *"Workspace 2, 3 windows"*, *"Layout Full"*. Window
+  search reads out the selected window as you move through the list, and the
+  app-rule picker says which keys do what.
+- **Reduce Transparency** makes the bar solid, in light or dark mode, like
+  the menu bar.
+- **Increase Contrast** uses macOS's high-contrast colours in the bar.
+- **Reduce Motion**: the bar and the shortcut overview appear and disappear
+  without fading.

@@ -31,7 +31,14 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundlePackageType</key>     <string>APPL</string>
     <key>CFBundleShortVersionString</key> <string>$VERSION</string>
     <key>CFBundleVersion</key>         <string>$VERSION</string>
-    <key>LSMinimumSystemVersion</key>  <string>13.0</string>
+    <key>LSMinimumSystemVersion</key>  <string>26.0</string>
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>     <string>io.github.jklaiber.kachel</string>
+            <key>CFBundleURLSchemes</key>  <array><string>kachel</string></array>
+        </dict>
+    </array>
     <key>LSUIElement</key>             <true/>
 </dict>
 </plist>

@@ -327,6 +327,7 @@ extension WindowManager {
 
     func updateBar() {
         publishEvents()
+        speakChanges()
         guard !headless else { return }
         var warning: String?
         if !managing {
@@ -345,6 +346,24 @@ extension WindowManager {
             warning = "config: \(w)" + (more > 0 ? " (+\(more) more, see Settings)" : "")
         }
         bar.update(barContents(), warning: warning)
+        menuBarItem.show(.init(workspace: ss.current.tag, paused: tilingPaused))
+    }
+
+    /// A workspace switch or a new layout moves windows but not VoiceOver's
+    /// focus, so VoiceOver wouldn't notice: say it.
+    func speakChanges() {
+        guard managing else { return }
+        let now = (workspace: ss.currentWorkspaceIndex,
+                   layout: tilingPaused ? "Tiling paused" : ss.current.effectiveLayout.rawValue)
+        defer { lastSpoken = now }
+        guard let before = lastSpoken else { return }
+        if now.workspace != before.workspace {
+            let n = ss.current.windows.count
+            announce("Workspace \(ss.current.tag), \(n == 0 ? "empty" : n == 1 ? "1 window" : "\(n) windows")")
+        } else if now.layout != before.layout {
+            announce(tilingPaused ? now.layout
+                     : before.layout == "Tiling paused" ? "Tiling resumed, layout \(now.layout)" : "Layout \(now.layout)")
+        }
     }
 
     /// What each display's bar shows, left to right.

@@ -184,7 +184,7 @@ final class TopLevelEditTests: XCTestCase {
     func testToggleMenubarIcon() throws {
         let on = Settings.setTopLevel(Settings.defaultYAML, key: "menubar-icon", value: "true")
         XCTAssertTrue(try Settings.parse(on).menubarIcon)
-        XCTAssertTrue(on.contains("menubar-icon: true") && on.contains("# Kachel icon in the top menu bar"))
+        XCTAssertTrue(on.contains("menubar-icon: true") && on.contains("# icon in the top menu bar"))
         let off = Settings.setTopLevel(on, key: "menubar-icon", value: "false")
         XCTAssertFalse(try Settings.parse(off).menubarIcon)
         XCTAssertEqual(try Settings.parse(off).keys.count, 52)

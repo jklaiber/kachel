@@ -233,6 +233,9 @@ public struct Settings {
     public var terminal = "open -na Terminal"
     public var layouts: [LayoutKind] = [.tall, .mirrorTall, .threeColumn, .column, .full]
     public var menubarIcon = false
+    /// What the menu bar icon shows: Kachel's stove, or the workspace you're in.
+    public enum MenubarIconStyle: String { case kachel, workspace }
+    public var menubarIconStyle = MenubarIconStyle.kachel
     public var rules: [Rule] = []
     public var gestures = GestureSettings()
     /// Windows without a fullscreen button are dialogs: float them (AeroSpace's heuristic).
@@ -456,7 +459,14 @@ public struct Settings {
             }
         }
         if let v = dict["rules"] { s.rules = try parseRules(v, workspaces: s.workspaces) }
-        if let v = dict["menubar-icon"] { s.menubarIcon = try bool(v, "menubar-icon") }
+        if let v = dict["menubar-icon"] {
+            // true: the Kachel icon; workspace: the workspace number instead.
+            if let b = v as? Bool { s.menubarIcon = b }
+            else if let t = v as? String, let style = MenubarIconStyle(rawValue: t) {
+                s.menubarIcon = true
+                s.menubarIconStyle = style
+            } else { throw SettingsError("menubar-icon must be true, false or workspace") }
+        }
         if let v = dict["bar"] {
             guard let b = v as? [String: Any] else { throw SettingsError("bar must be a mapping") }
             var sides: [(String, Any)] = []          // left / right: once all widgets are known
@@ -903,7 +913,7 @@ workspace-screens: {}
 workspace-layouts: {}
 #   "1": full
 #   "9": three-column
-menubar-icon: false       # Kachel icon in the top menu bar (same menu as right-clicking the bar)
+menubar-icon: false       # icon in the top menu bar: true (Kachel), workspace (its number), false
 
 # Used by the `terminal` command. Examples: "open -na Ghostty",
 # "open -na Alacritty", "open -na kitty", "open -na WezTerm", "open -na iTerm"

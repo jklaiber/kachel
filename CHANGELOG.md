@@ -11,6 +11,23 @@ taken from its section here.
 - `bar.title.show: app` shows only the app's name in the bar instead of the
   window's title (a browser's tab, a chat's channel), for the focused window
   and the tabs. Also in Settings → Bar. The default is still the title.
+- `kachel://` links run commands, e.g. `kachel://workspace/3` or
+  `kachel://layout/full`: from the Shortcuts app's Open URLs action (and so
+  from Focus automations and Siri), launchers, Stream Deck and the like.
+  Links never run shell commands or keystrokes.
+- VoiceOver reads the bar (each workspace, the layout, the title and every
+  widget, with workspaces and tabs as buttons), says when the workspace or
+  layout changes, and reads out the selection in window search and the
+  app-rule picker.
+- The bar follows Reduce Transparency (solid, like the menu bar) and
+  Increase Contrast (macOS's high-contrast colours), and Reduce Motion for its
+  fade when the Dock comes up.
+- Drag a window onto a workspace in the bar to send it there. While you drag,
+  Kachel shows where the window would go: the window it would swap with, the
+  display it would move to, or the workspace in the bar.
+- `menubar-icon: workspace` shows the workspace you're in in the top menu
+  bar, and its menu lists every workspace with its windows and has a Pause
+  Tiling switch. `menubar-icon: true` keeps the Kachel icon.
 
 ## [0.1.30] - 2026-12-03
 

@@ -201,4 +201,67 @@ final class MouseTests: WindowManagerTestCase {
         XCTAssertNotEqual(wm.ss.screenWorkspace[1], before)
         XCTAssertEqual(wm.ss.screenWorkspace[0], 0, "the other display keeps its workspace")
     }
+
+    // MARK: drop onto the bar
+
+    /// Where the bar's workspace 3 pill is, in these tests.
+    private static let pill3 = CGPoint(x: 60, y: 795)
+
+    private func barWithPills() {
+        wm.barWorkspace = { $0 == Self.pill3 ? 2 : $0 == CGPoint(x: 20, y: 795) ? 0 : nil }
+    }
+
+    func testDropOnAWorkspaceInTheBarSendsTheWindowThere() throws {
+        try start()
+        barWithPills()
+        let (a, b) = try twoWindows()
+        drag(a, by: CGVector(dx: 0, dy: 600), dropAt: Self.pill3)
+        XCTAssertEqual(workspace(of: a), "3")
+        XCTAssertEqual(wm.ss.currentWorkspaceIndex, 0, "you stay where you are")
+        XCTAssertEqual(wm.ss.current.focused, b.id)
+        XCTAssertEqual(b.frame, Self.screen1, "b has the display to itself")
+    }
+
+    func testWithFollowMovedWindowsYouGoAlong() throws {
+        try start(config: "follow-moved-windows: true\n")
+        barWithPills()
+        let (a, _) = try twoWindows()
+        drag(a, by: CGVector(dx: 0, dy: 600), dropAt: Self.pill3)
+        XCTAssertEqual(wm.ss.current.tag, "3")
+        XCTAssertEqual(wm.ss.current.focused, a.id)
+    }
+
+    func testDropOnItsOwnWorkspaceInTheBarSnapsBack() throws {
+        try start()
+        barWithPills()
+        let (a, _) = try twoWindows()
+        let place = try XCTUnwrap(a.frame)
+        drag(a, by: CGVector(dx: 0, dy: 600), dropAt: CGPoint(x: 20, y: 795))
+        XCTAssertEqual(workspace(of: a), "1")
+        XCTAssertEqual(a.frame, place)
+    }
+
+    func testWhileYouHoldTheWindowThePreviewShowsWhereItWouldGo() throws {
+        try start()
+        barWithPills()
+        let (a, b) = try twoWindows()
+        var seen: [WindowManager.DropTarget?] = []
+        wm.showDrop = { t, dragged, _ in XCTAssertEqual(dragged, a.id); seen.append(t) }
+        sys.mouseButtons = 1
+        sys.pointer = centre(b.frame!)
+        a.frame = a.frame!.offsetBy(dx: 300, dy: 0)
+        wm.windowMoved(a.id)
+        XCTAssertEqual(seen.last, .swap(b.id), "over b: swap with b")
+        sys.pointer = Self.pill3
+        clock.advance(by: 0.1)
+        XCTAssertEqual(seen.last, .workspace(2), "over a workspace in the bar")
+        sys.pointer = centre(a.frame!.offsetBy(dx: -300, dy: 0))
+        clock.advance(by: 0.1)
+        XCTAssertEqual(seen.last, .some(nil), "over its own place: nothing")
+        sys.pointer = Self.pill3
+        sys.mouseButtons = 0
+        clock.advance(by: 0.1)
+        XCTAssertEqual(seen.last, .some(nil), "let go: the preview goes away")
+        XCTAssertEqual(workspace(of: a), "3")
+    }
 }

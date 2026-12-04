@@ -71,7 +71,7 @@ border:
 
 ```yaml
 start-at-login: false
-menubar-icon: false          # Kachel's menu also as an icon in the top menu bar
+menubar-icon: false          # top menu bar icon: true (Kachel), workspace (its number)
 shortcut-overview: 0.8       # hold mod this long to see all shortcuts; 0 = off
 haptics: true
 float-dialogs: true

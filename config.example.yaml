@@ -47,7 +47,7 @@ workspace-screens: {}
 workspace-layouts: {}
 #   "1": full
 #   "9": three-column
-menubar-icon: false       # Kachel icon in the top menu bar (same menu as right-clicking the bar)
+menubar-icon: false       # icon in the top menu bar: true (Kachel), workspace (its number), false
 
 # Used by the `terminal` command. Examples: "open -na Ghostty",
 # "open -na Alacritty", "open -na kitty", "open -na WezTerm", "open -na iTerm"

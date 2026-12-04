@@ -131,6 +131,22 @@ final class WindowSwitcher: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         list.set(rows: rows, selected: selected, emptyText: entries.isEmpty ? "No windows open" : "No matching windows")
         layout()
         list.reveal()
+        speakSelection()
+    }
+
+    /// Typing stays in the search field, so VoiceOver doesn't follow the
+    /// list by itself: say which window is selected.
+    private func speakSelection() {
+        guard let e = list.item(at: list.selected) else {
+            Access.announce(entries.isEmpty ? "No windows open" : "No matching windows")
+            return
+        }
+        Access.announce(Self.spoken(e, index: list.selected, of: list.itemCount))
+    }
+
+    static func spoken(_ e: Entry, index: Int, of count: Int) -> String {
+        let title = e.title.isEmpty || e.title == e.app ? "" : ", \(e.title)"
+        return "\(e.app)\(title), workspace \(e.tag), \(index + 1) of \(count)"
     }
 
     private func layout() {
@@ -168,9 +184,9 @@ final class WindowSwitcher: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     func control(_ control: NSControl, textView: NSTextView, doCommandBy sel: Selector) -> Bool {
         switch sel {
         case #selector(NSResponder.moveDown(_:)), #selector(NSResponder.insertTab(_:)):
-            list.move(+1); return true
+            list.move(+1); speakSelection(); return true
         case #selector(NSResponder.moveUp(_:)), #selector(NSResponder.insertBacktab(_:)):
-            list.move(-1); return true
+            list.move(-1); speakSelection(); return true
         case #selector(NSResponder.insertNewline(_:)):
             let shift = NSApp.currentEvent?.modifierFlags.contains(.shift) ?? false
             pick(list.selected, bring: shift); return true
@@ -215,6 +231,7 @@ private final class SwitcherList: NSView {
         rows.compactMap { if case .item(let e) = $0 { return e } else { return nil } }
     }
     func item(at i: Int) -> WindowSwitcher.Entry? { items.indices.contains(i) ? items[i] : nil }
+    var itemCount: Int { items.count }
 
     var contentHeight: CGFloat {
         if rows.isEmpty { return 44 }

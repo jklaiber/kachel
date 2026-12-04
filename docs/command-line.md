@@ -17,6 +17,9 @@ kachel query focused        # JSON
 Every command from [Keys](/kachel/keys/#all-commands) works: write it just like in
 `keys:`. Also `kachel settings` opens Kachel's settings; `kachel help` lists the rest.
 
+Without a terminal, the same commands work as `kachel://` links, also in the
+Shortcuts app: see [Shortcuts and links](/kachel/shortcuts/).
+
 ## Queries
 
 `kachel query …` prints JSON, for scripts and tools like `jq`:

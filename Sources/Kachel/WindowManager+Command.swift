@@ -30,6 +30,22 @@ extension WindowManager {
         }
     }
 
+    /// A `kachel://` link (see KachelLink): a window manager command, never a
+    /// shell command or keystrokes, since any page can link here.
+    @discardableResult
+    func openLink(_ url: URL) -> (ok: Bool, output: String) {
+        do {
+            let cmd = try KachelLink.command(from: url, workspaceCount: Config.current.workspaces.count)
+            Log.info("link: \(try KachelLink.commandText(from: url))")
+            perform(cmd)
+            return (true, "")
+        } catch {
+            Log.info("link refused: \(error)")
+            if !headless { NSSound.beep() }
+            return (false, "\(error)")
+        }
+    }
+
     func query(_ what: String) -> String? {
         func window(_ id: WindowID) -> [String: Any] {
             let w = windows[id]

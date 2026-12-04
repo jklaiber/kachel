@@ -39,6 +39,7 @@ export default defineConfig({
             { label: 'Scratchpads', slug: 'scratchpads' },
             { label: 'Mouse and trackpad', slug: 'mouse-and-trackpad' },
             { label: 'Command line', slug: 'command-line' },
+            { label: 'Shortcuts and links', slug: 'shortcuts' },
           ],
         },
         {

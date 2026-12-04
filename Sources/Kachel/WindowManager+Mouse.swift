@@ -10,8 +10,13 @@ extension WindowManager {
         waitingForMouseUp = true
         func check() {
             clock.after(0.08) { [unowned self] in
-                guard self.system.mouseButtons & 1 == 0 else { check(); return }
+                guard self.system.mouseButtons & 1 == 0 else {
+                    if let id = self.mouseMoved, self.mouseResized == nil { self.previewDrop(id) }
+                    check()
+                    return
+                }
                 self.waitingForMouseUp = false
+                if self.mouseMoved != nil { self.showDrop?(nil, self.mouseMoved!, self.system.pointer) }
                 // Resizing from the left/top edge also moves the window: a resize wins.
                 if let id = self.mouseResized { self.applyMouseResize(id) }
                 else if let id = self.mouseMoved { self.applyMouseMove(id) }
@@ -109,28 +114,72 @@ extension WindowManager {
         }
     }
 
-    /// A tiled window was dragged and dropped (Amethyst's mouse-swaps-windows):
-    /// onto another tiled window, the two swap (also across screens); onto
-    /// an empty part of another screen, it moves to that screen's workspace.
-    /// Anything else snaps back.
-    func applyMouseMove(_ id: WindowID) {
-        guard let from = ss.workspaceIndex(of: id), !floatsNow(id) else { return }
-        let drop = system.pointer
-        guard let s = screenIndex(containing: drop) else { render(); return }
+    /// Where a window dragged to `drop` goes (Amethyst's mouse-swaps-windows,
+    /// plus the bar): onto a workspace in the bar, it moves there; onto
+    /// another tiled window, the two swap (also across screens); onto an
+    /// empty part of another screen, it moves to that screen's workspace.
+    /// nil: it snaps back.
+    func dropTarget(for id: WindowID, at drop: CGPoint) -> DropTarget? {
+        guard let from = ss.workspaceIndex(of: id), !floatsNow(id) else { return nil }
+        if let ws = barWorkspace?(drop) { return ws == from ? nil : .workspace(ws) }
+        guard let s = screenIndex(containing: drop), s < ss.screenWorkspace.count else { return nil }
         let wsIndex = ss.screenWorkspace[s]
-        let target = ss.workspaces[wsIndex].windows.first { t in
+        if let t = ss.workspaces[wsIndex].windows.first(where: { t in
             t != id && !floatsNow(t) && (expected[t] ?? windows[t]?.frame)?.contains(drop) == true
+        }) { return .swap(t) }
+        return wsIndex != from ? .screen(wsIndex) : nil
+    }
+
+    /// While the window is still held: show where it would go.
+    func previewDrop(_ id: WindowID) {
+        let p = system.pointer
+        showDrop?(dropTarget(for: id, at: p), id, p)
+    }
+
+    /// The preview itself: a workspace lights up in the bar, or a box shows
+    /// the window it would swap with or the display it would move to.
+    func drawDrop(_ target: DropTarget?, dragged: WindowID, pointer: CGPoint) {
+        bar.highlightDrop(target?.workspace, at: pointer, dragging: system.mouseButtons & 1 != 0)
+        switch target {
+        case .swap(let t):
+            if let f = expected[t] ?? windows[t]?.frame { dropPreview.show(f, above: t, dragged: dragged) }
+            else { dropPreview.hide() }
+        case .screen(let ws):
+            if let s = ss.screen(ofWorkspace: ws), s < screens.count {
+                let g = CGFloat(Config.current.gap)
+                dropPreview.show(screens[s].visible.insetBy(dx: g, dy: g), above: nil, dragged: dragged)
+            } else { dropPreview.hide() }
+        case .workspace, nil:
+            dropPreview.hide()
         }
+    }
+
+    /// A tiled window was dragged and dropped: see dropTarget.
+    func applyMouseMove(_ id: WindowID) {
+        guard ss.workspaceIndex(of: id) != nil, !floatsNow(id) else { return }
+        let drop = system.pointer
+        let target = dropTarget(for: id, at: drop)
         expected[id] = nil                          // you moved it: send its place again
-        if target != nil || wsIndex != from { Haptics.tap() }
-        if let t = target {
+        if target != nil { Haptics.tap() }
+        switch target {
+        case .workspace(let ws):
+            Log.info("mouse drag: window \(id) → workspace \(ss.workspaces[ws].tag) (bar)")
+            ss.shift(id, to: ws)
+            if Config.current.followMovedWindows {
+                show(ws)                    // go with it, like the shift command
+                ss.focus(id)
+            }
+        case .swap(let t):
             Log.info("mouse drag: swap window \(id) with \(t)")
             ss.swap(id, t)
-        } else if wsIndex != from {
-            Log.info("mouse drag: window \(id) → workspace \(ss.workspaces[wsIndex].tag)")
-            ss.shift(id, to: wsIndex)
+            ss.focus(id)
+        case .screen(let ws):
+            Log.info("mouse drag: window \(id) → workspace \(ss.workspaces[ws].tag)")
+            ss.shift(id, to: ws)
+            ss.focus(id)
+        case nil:
+            if screenIndex(containing: drop) != nil { ss.focus(id) }
         }
-        ss.focus(id)
         render()
     }
 

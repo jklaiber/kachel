@@ -17,6 +17,15 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(s.bar.enabled)
     }
 
+    func testMenubarIconStyles() throws {
+        XCTAssertEqual(try Settings.parse("menubar-icon: true\n").menubarIconStyle, .kachel)
+        let ws = try Settings.parse("menubar-icon: workspace\n")
+        XCTAssertTrue(ws.menubarIcon)
+        XCTAssertEqual(ws.menubarIconStyle, .workspace)
+        XCTAssertFalse(try Settings.parse("menubar-icon: false\n").menubarIcon)
+        XCTAssertThrowsError(try Settings.parse("menubar-icon: stove\n"))
+    }
+
     func testPartialFileKeepsDefaultKeysWithNewMod() throws {
         let s = try Settings.parse("mod: cmd+alt\ngap: 10\n")
         XCTAssertEqual(s.gap, 10)

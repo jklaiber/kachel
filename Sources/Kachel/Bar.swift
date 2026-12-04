@@ -81,6 +81,9 @@ final class Bar {
                                                             object: nil, queue: .main) { [weak self] _ in self?.updateAppearance() }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification,
                                                           object: nil, queue: .main) { [weak self] _ in self?.updateAppearance() }
+        // Reduce Transparency, Increase Contrast (System Settings → Accessibility → Display).
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
+                                                          object: nil, queue: .main) { [weak self] _ in self?.updateAppearance() }
         // Dynamic wallpapers change over the day.
         appearanceTimer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in
             self?.updateAppearance()
@@ -159,7 +162,6 @@ final class Bar {
         for (p, s) in zip(panels, screens) {
             let v = s.nsVisible
             p.setFrame(NSRect(x: v.minX, y: v.minY, width: v.width, height: h), display: true)
-            p.setBackground(settings.background)
             p.orderFrontRegardless()
         }
         makeWay(for: dock?.shownOn)
@@ -236,7 +238,7 @@ final class Bar {
             let away = dockScreen.map { $0.contains(CGPoint(x: p.frame.midX, y: p.frame.midY)) } ?? false
             p.ignoresMouseEvents = away
             NSAnimationContext.runAnimationGroup { ctx in
-                ctx.duration = away ? 0.12 : 0.2
+                ctx.duration = Access.reduceMotion ? 0 : away ? 0.12 : 0.2
                 p.animator().alphaValue = away ? 0 : 1
             }
         }
@@ -251,7 +253,8 @@ final class Bar {
             case .light: dark = false
             case .dark: dark = true
             case .auto:
-                if settings.background == .blur {
+                // A frosted or solid bar follows light and dark mode, like the menu bar.
+                if settings.background == .blur || Access.reduceTransparency {
                     dark = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
                 } else {
                     // The wallpaper behind the bar; if we can't read it (a
@@ -262,14 +265,68 @@ final class Bar {
                         ?? (NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
                 }
             }
-            p.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-            p.view.transparent = settings.background == .transparent
+            let look = Bar.look(background: settings.background, dark: dark,
+                                reduceTransparency: Access.reduceTransparency, increaseContrast: Access.increaseContrast)
+            p.appearance = NSAppearance(named: look.appearance)
+            p.setFill(look.fill)
+            p.view.transparent = look.fill == .none
             p.view.needsDisplay = true
         }
     }
 
+    /// What VoiceOver says for a workspace in the bar.
+    static func spoken(_ t: Tag) -> String {
+        var s = "Workspace \(t.name)"
+        if t.active { s += ", current" } else if t.visible { s += ", on another display" }
+        if t.count > 0 { s += t.count == 1 ? ", 1 window" : ", \(t.count) windows" }
+        else { s += t.hasWindows ? ", has windows" : ", empty" }
+        return s
+    }
+
+    /// How the bar looks, given your settings and macOS's accessibility settings.
+    struct Look: Equatable {
+        enum Fill { case none, blur, solid }
+        var appearance: NSAppearance.Name
+        var fill: Fill
+    }
+
+    /// Reduce Transparency makes the bar solid, as it does the menu bar;
+    /// Increase Contrast uses macOS's high-contrast colours (darker text,
+    /// stronger separators).
+    static func look(background: BarSettings.Background, dark: Bool,
+                     reduceTransparency: Bool, increaseContrast: Bool) -> Look {
+        let name: NSAppearance.Name = increaseContrast
+            ? (dark ? .accessibilityHighContrastDarkAqua : .accessibilityHighContrastAqua)
+            : (dark ? .darkAqua : .aqua)
+        let fill: Look.Fill = reduceTransparency ? .solid : background == .blur ? .blur : .none
+        return Look(appearance: name, fill: fill)
+    }
+
     private func sampleStats() {
         stats.sample(cpu: settings.shows(.cpu), memory: settings.shows(.memory), network: settings.shows(.network))
+    }
+
+    /// The workspace whose pill is under `p` (top-left origin, like the
+    /// pointer), in whichever display's bar it is.
+    func workspace(at p: CGPoint) -> Int? {
+        guard let primary = NSScreen.screens.first else { return nil }
+        let cocoa = NSPoint(x: p.x, y: primary.frame.height - p.y)
+        for panel in panels where panel.isVisible && panel.frame.contains(cocoa) {
+            let local = NSPoint(x: cocoa.x - panel.frame.minX, y: cocoa.y - panel.frame.minY)
+            return panel.view.workspace(at: local)
+        }
+        return nil
+    }
+
+    /// While a window is dragged over a workspace in the bar: that workspace
+    /// lights up, in the bar under the pointer. nil when it's gone.
+    /// `dragging`: a window is held, so every workspace shows as a place to drop it.
+    func highlightDrop(_ workspace: Int?, at p: CGPoint, dragging: Bool) {
+        let cocoa = NSPoint(x: p.x, y: (NSScreen.screens.first?.frame.height ?? 0) - p.y)
+        for panel in panels {
+            panel.view.dragging = dragging
+            panel.view.dropWorkspace = workspace != nil && panel.frame.contains(cocoa) ? workspace : nil
+        }
     }
 
     func update(_ contents: [Content], warning: String?) {
@@ -368,17 +425,22 @@ private final class BarPanel: NSPanel {
         effect.blendingMode = .behindWindow
         effect.state = .active
         effect.autoresizingMask = [.width, .height]
+        solid.autoresizingMask = [.width, .height]
+        solid.isHidden = true
         view.autoresizingMask = [.width, .height]
         let root = NSView()
         root.addSubview(effect)
+        root.addSubview(solid)
         root.addSubview(view)
         contentView = root
     }
 
     private let effect = NSVisualEffectView()
+    private let solid = SolidView()
 
-    func setBackground(_ b: BarSettings.Background) {
-        effect.isHidden = b == .transparent
+    func setFill(_ fill: Bar.Look.Fill) {
+        effect.isHidden = fill != .blur
+        solid.isHidden = fill != .solid
     }
 
     override var canBecomeKey: Bool { false }
@@ -388,6 +450,16 @@ private final class BarPanel: NSPanel {
         super.setFrame(frameRect, display: flag)
         view.frame = contentView?.bounds ?? .zero
         effect.frame = contentView?.bounds ?? .zero
+        solid.frame = contentView?.bounds ?? .zero
+    }
+}
+
+/// The bar's background with Reduce Transparency: the colour of a window,
+/// in light or dark as the panel's appearance says.
+private final class SolidView: NSView {
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.windowBackgroundColor.setFill()
+        dirtyRect.fill()
     }
 }
 
@@ -406,6 +478,8 @@ private struct Segment {
     var bold = false
     var flexible = false                // takes the leftover width (title, warnings)
     var action: Action? = nil
+    /// What VoiceOver says for it, when the text alone doesn't say enough.
+    var spoken: String? = nil
 }
 
 private final class BarView: NSView {
@@ -417,6 +491,21 @@ private final class BarView: NSView {
     var transparent = true
     private var hits: [(rect: CGRect, action: Segment.Action)] = []
     private var hover: CGPoint?
+    /// A dragged window would go here if you let go (see Bar.highlightDrop).
+    var dropWorkspace: Int? {
+        didSet { if dropWorkspace != oldValue { needsDisplay = true } }
+    }
+    /// A window is held: every workspace stands out, empty ones too.
+    var dragging = false {
+        didSet { if dragging != oldValue { needsDisplay = true } }
+    }
+
+    func workspace(at p: CGPoint) -> Int? {
+        for h in hits where h.rect.contains(p) {
+            if case .workspace(let i) = h.action { return i }
+        }
+        return nil
+    }
     private let dateFmt = DateFormatter()
     /// What the last drawing showed (see redrawIfChanged).
     private var drawn: Int?
@@ -485,7 +574,7 @@ private final class BarView: NSView {
                 where !(s.hideEmptyWorkspaces && !t.hasWindows && !t.visible) {
                     out.append(Segment(parts: [(nil, t.name)], tag: t,
                                        color: t.hasWindows || t.visible ? .labelColor : .tertiaryLabelColor,
-                                       bold: t.active, action: .workspace(i)))
+                                       bold: t.active, action: .workspace(i), spoken: Bar.spoken(t)))
                 }
             case .layout:
                 let icon = s.layoutStyle == .icon ? content.layoutKind.map { ($0, content.portrait) } : nil
@@ -494,42 +583,49 @@ private final class BarView: NSView {
                 if style == .position || (style == .dots && wins.count > 8) {
                     text += "\(text.isEmpty ? "" : " ")\((focusedAt ?? 0) + 1)/\(wins.count)"
                 }
-                out.append(Segment(parts: [(nil, text)], color: .secondaryLabelColor, layoutIcon: icon))
+                var said = "Layout: \(content.layout)"
+                if style != .off, let at = focusedAt { said += ", window \(at + 1) of \(wins.count)" }
+                out.append(Segment(parts: [(nil, text)], color: .secondaryLabelColor, layoutIcon: icon, spoken: said))
             case .title:
                 if let warning {
-                    out.append(Segment(parts: [("exclamationmark.triangle.fill", warning)], color: .systemOrange, flexible: true))
+                    out.append(Segment(parts: [("exclamationmark.triangle.fill", warning)], color: .systemOrange, flexible: true,
+                                       spoken: "Warning: \(warning)"))
                 } else if style == .tabs {
                     for w in wins {
                         out.append(Segment(parts: [(nil, w.title)], tab: w.focused,
                                            color: w.focused ? .labelColor : .secondaryLabelColor,
                                            bold: w.focused && content.isCurrentScreen, flexible: true,
-                                           action: .window(w.id)))
+                                           action: .window(w.id), spoken: w.focused ? "\(w.title), focused" : w.title))
                     }
                 } else {
                     if style == .dots, wins.count <= 8 {
                         out.append(Segment(parts: [], dots: (wins.count, focusedAt ?? -1),
-                                           color: content.isCurrentScreen ? .labelColor : .secondaryLabelColor))
+                                           color: content.isCurrentScreen ? .labelColor : .secondaryLabelColor,
+                                           spoken: focusedAt.map { "Window \($0 + 1) of \(wins.count)" } ?? "\(wins.count) windows"))
                     }
                     out.append(Segment(parts: [(nil, content.title)],
                                        color: content.isCurrentScreen ? .labelColor : .secondaryLabelColor,
                                        bold: content.isCurrentScreen, flexible: true))
                 }
             case .cpu:
-                out.append(Segment(parts: [("cpu", "\(Int((bar.stats.cpu * 100).rounded()))%")],
-                                   action: .open("com.apple.ActivityMonitor")))
+                let cpu = "\(Int((bar.stats.cpu * 100).rounded()))%"
+                out.append(Segment(parts: [("cpu", cpu)], action: .open("com.apple.ActivityMonitor"), spoken: "CPU \(cpu)"))
             case .memory:
-                out.append(Segment(parts: [("memorychip", Stats.gigabytes(bar.stats.memoryUsed))],
-                                   action: .open("com.apple.ActivityMonitor")))
+                let mem = Stats.gigabytes(bar.stats.memoryUsed)
+                out.append(Segment(parts: [("memorychip", mem)], action: .open("com.apple.ActivityMonitor"),
+                                   spoken: "Memory used: \(mem)"))
             case .network:
-                out.append(Segment(parts: [("arrow.down", Stats.rate(bar.stats.down)),
-                                           ("arrow.up", Stats.rate(bar.stats.up))],
-                                   action: .open("com.apple.ActivityMonitor")))
+                let down = Stats.rate(bar.stats.down), up = Stats.rate(bar.stats.up)
+                out.append(Segment(parts: [("arrow.down", down), ("arrow.up", up)],
+                                   action: .open("com.apple.ActivityMonitor"),
+                                   spoken: "Network: \(down) down, \(up) up"))
             case .battery:
                 // No battery (iMac, Mac mini): nothing to show.
                 guard let b = bar.battery.state else { continue }
                 out.append(Segment(parts: [(Battery.symbol(b), s.batteryPercentage ? "\(b.percent)%" : "")],
                                    color: Battery.isLow(b) ? .systemRed : .labelColor,
-                                   action: .url(Battery.settingsURL)))
+                                   action: .url(Battery.settingsURL),
+                                   spoken: "Battery \(b.percent)%\(b.charging ? ", charging" : b.onPower ? ", on power" : "")"))
             case .date:
                 dateFmt.dateFormat = s.dateFormat
                 out.append(Segment(parts: [(nil, dateFmt.string(from: bar.fixedNow ?? Date()))], action: .open("com.apple.iCal")))
@@ -540,7 +636,7 @@ private final class BarView: NSView {
                 // Nothing unread: nothing shown.
                 for b in DockBadges.pick(bar.badges, apps: s.badgeApps) {
                     out.append(Segment(parts: [(nil, b.label)], appIcon: bar.appIcon(b),
-                                       action: b.bundleID.map { .open($0) }))
+                                       action: b.bundleID.map { .open($0) }, spoken: "\(b.name): \(b.label)"))
                 }
             default:
                 // One of yours: the first line its command printed (nothing until then).
@@ -550,7 +646,8 @@ private final class BarView: NSView {
         }
         // Without a title widget, problems still need to be visible.
         if warning != nil, !s.shows(.title), widgets == s.left {
-            out.append(Segment(parts: [("exclamationmark.triangle.fill", warning!)], color: .systemOrange, flexible: true))
+            out.append(Segment(parts: [("exclamationmark.triangle.fill", warning!)], color: .systemOrange, flexible: true,
+                               spoken: "Warning: \(warning!)"))
         }
         return out
     }
@@ -659,7 +756,21 @@ private final class BarView: NSView {
 
         let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         var color = seg.color
-        if let t = seg.tag, t.active {
+        let dropHere: Bool
+        if case .workspace(let i)? = seg.action, i == dropWorkspace { dropHere = true } else { dropHere = false }
+        if dropHere {
+            // A window dragged over it: a solid pill in the accent colour says
+            // "drop here", as clearly on an empty workspace as on a busy one.
+            NSColor.controlAccentColor.setFill(); path.fill()
+            color = .white
+        } else if dragging, seg.tag != nil, seg.tag?.active != true {
+            // The other places it could go: a soft pill each, the number at full strength.
+            NSColor.labelColor.withAlphaComponent(0.16).setFill(); path.fill()
+            let ring = NSBezierPath(roundedRect: pill.insetBy(dx: 0.75, dy: 0.75), xRadius: 4.5, yRadius: 4.5)
+            ring.lineWidth = 1
+            NSColor.labelColor.withAlphaComponent(0.4).setStroke(); ring.stroke()
+            color = .labelColor
+        } else if let t = seg.tag, t.active {
             // Active: solid pill, text cut in the opposite color.
             NSColor.labelColor.withAlphaComponent(hovered ? 0.8 : 0.9).setFill(); path.fill()
             color = dark ? NSColor.black.withAlphaComponent(0.85) : .white
@@ -705,7 +816,7 @@ private final class BarView: NSView {
         let attrs: [NSAttributedString.Key: Any] = [.font: f, .foregroundColor: color, .paragraphStyle: style]
         NSGraphicsContext.saveGraphicsState()
         defer { NSGraphicsContext.restoreGraphicsState() }
-        if transparent, seg.tag?.active != true {
+        if transparent, seg.tag?.active != true, !dropHere {
             let shadow = NSShadow()
             shadow.shadowColor = (dark ? NSColor.black : NSColor.white).withAlphaComponent(0.35)
             shadow.shadowBlurRadius = 3
@@ -753,6 +864,7 @@ private final class BarView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         hits = []
+        shown = []
         let s = bar.settings
         let left = segments(s.left), right = segments(s.right)
         drawn = shows(left, right)
@@ -777,7 +889,7 @@ private final class BarView: NSView {
         for seg in left {
             let w = seg.flexible ? min(width(seg), room / max(1, flexCount)) : width(seg)
             let r = CGRect(x: lx, y: 0, width: w, height: bounds.height)
-            if w > 2 * pad { draw(seg, in: r) }
+            if w > 2 * pad { draw(seg, in: r); shown.append((r, seg)) }
             if let a = seg.action { hits.append((r, a)) }
             lx += w + gap
             // A little more room between widget groups than between workspaces.
@@ -785,8 +897,42 @@ private final class BarView: NSView {
         }
         for (seg, r) in zip(right, rightRects) where r.minX >= lx {
             draw(seg, in: r)
+            shown.append((r, seg))
             if let a = seg.action { hits.append((r, a)) }
         }
+        if Access.voiceOver { NSAccessibility.post(element: self, notification: .layoutChanged) }
+    }
+
+    // MARK: VoiceOver
+
+    /// What the last drawing showed, for VoiceOver: the bar is one drawing,
+    /// so each workspace, widget and window tab becomes an element of its own.
+    private var shown: [(rect: CGRect, seg: Segment)] = []
+
+    override func isAccessibilityElement() -> Bool { true }
+    override func accessibilityRole() -> NSAccessibility.Role? { .group }
+    override func accessibilityLabel() -> String? { "Kachel bar" }
+    override func accessibilityChildren() -> [Any]? {
+        shown.map { item in
+            let e = BarElement()
+            let text = item.seg.parts.map(\.text).filter { !$0.isEmpty }.joined(separator: " ")
+            e.setAccessibilityLabel(item.seg.spoken ?? text)
+            e.setAccessibilityParent(self)
+            e.setAccessibilityFrameInParentSpace(item.rect)
+            if let action = item.seg.action {
+                e.setAccessibilityRole(.button)
+                e.press = { [weak self] in self?.activate(action) }
+            } else {
+                e.setAccessibilityRole(.staticText)
+            }
+            if item.seg.tag?.active == true || item.seg.tab == true { e.setAccessibilitySelected(true) }
+            return e
+        }
+    }
+
+    /// For tests: what VoiceOver hears, in order, and whether it's a button.
+    var spokenItems: [(label: String, button: Bool)] {
+        (accessibilityChildren() as? [BarElement] ?? []).map { ($0.accessibilityLabel() ?? "", $0.press != nil) }
     }
 
     // MARK: clicks
@@ -805,7 +951,12 @@ private final class BarView: NSView {
         let p = convert(event.locationInWindow, from: nil)
         defer { pressed = nil }
         guard let hit = pressed, hit.rect.contains(p) else { return }
-        switch hit.action {
+        activate(hit.action)
+    }
+
+    /// A click, or VoiceOver's press.
+    fileprivate func activate(_ action: Segment.Action) {
+        switch action {
         case .workspace(let i):
             Log.info("bar click: workspace \(i + 1) on screen \(index)")
             bar.onClickWorkspace?(index, i)
@@ -824,6 +975,15 @@ private final class BarView: NSView {
 
     override func rightMouseDown(with event: NSEvent) {
         bar.showMenu(for: event, in: self)
+    }
+}
+
+private final class BarElement: NSAccessibilityElement {
+    var press: (() -> Void)?
+    override func accessibilityPerformPress() -> Bool {
+        guard let press else { return false }
+        press()
+        return true
     }
 }
 
@@ -934,3 +1094,10 @@ extension Bar {
     }
 }
 private var demoBarKey = 0
+
+extension Bar {
+    /// What VoiceOver hears in a bar view, in order, and which are buttons (tests).
+    static func spokenItems(of view: NSView) -> [(label: String, button: Bool)] {
+        (view as? BarView)?.spokenItems ?? []
+    }
+}

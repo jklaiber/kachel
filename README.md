@@ -50,6 +50,9 @@ first. Upgrades keep the permission.
   hold `mod`.
 - **A `kachel` command** for scripts, launchers and other bars: run any
   command, ask where everything is as JSON, or follow every change.
+- **`kachel://` links** for Shortcuts, Focus automations, launchers and
+  Stream Deck, and a bar VoiceOver can read that follows Reduce
+  Transparency and Increase Contrast.
 - **Dependable**: workspaces survive a restart, a crash puts windows back and
   starts Kachel again, a hung app doesn't hold it up.
 - Everything lives in `~/.config/kachel/config.yaml`; the settings window

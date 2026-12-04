@@ -112,6 +112,17 @@ final class WindowManager {
     var mouseResized: WindowID?
     var waitingForMouseUp = false
     var mouseMoved: WindowID?
+    /// Where a dragged window would go if you let go: a workspace in the bar,
+    /// a window to swap with, or another display's workspace.
+    enum DropTarget: Equatable {
+        case workspace(Int), swap(WindowID), screen(Int)
+        var workspace: Int? { if case .workspace(let i) = self { return i } else { return nil } }
+    }
+    /// The workspace pill in the bar under a point (set up in startUI; tests set their own).
+    var barWorkspace: ((CGPoint) -> Int?)?
+    /// Shows (or with nil hides) the drop preview while a window is dragged.
+    var showDrop: ((_ target: DropTarget?, _ dragged: WindowID, _ pointer: CGPoint) -> Void)?
+    lazy var dropPreview = DropPreview()
     /// Where render() put each tiled window, to notice apps that didn't comply.
     var expected: [WindowID: CGRect] = [:]
     var verifyPending = false
@@ -150,6 +161,10 @@ final class WindowManager {
     /// The poll's last look: what was on screen, and when it last asked every app.
     var lastOnScreen: Int?
     /// How often a window that should be parked was found in sight and parked again.
+    /// Says what changed with VoiceOver (Access.announce); tests listen in.
+    var announce: (String) -> Void = Access.announce
+    /// The workspace and layout VoiceOver last heard about.
+    var lastSpoken: (workspace: Int, layout: String)?
     var strayTries: [WindowID: Int] = [:]
     var lastFullRefresh = Date.distantPast
 
@@ -190,12 +205,15 @@ final class WindowManager {
             if let ws = self.ss.workspaceIndex(of: id), let s = self.ss.screen(ofWorkspace: ws) { self.ss.focusScreen(s) }
             self.goToWindow(id)
         }
+        barWorkspace = { [unowned self] p in self.bar.workspace(at: p) }
+        showDrop = { [unowned self] target, dragged, p in self.drawDrop(target, dragged: dragged, pointer: p) }
         bar.onToggleWidget = { [unowned self] w in
             Config.toggleWidget(w)
             self.reload()
         }
         bar.menuActions = menuEntries()
         menuBarItem.entries = { [unowned self] in self.menuEntries() }
+        menuBarItem.workspaceEntries = { [unowned self] in self.workspaceMenuEntries() }
         UpdateCheck.shared.onChange = { [unowned self] in self.bar.menuActions = self.menuEntries() }
         switcher.onGo = { [unowned self] id in self.goToWindow(id) }
         switcher.onBring = { [unowned self] id in self.bringWindow(id) }
@@ -258,6 +276,23 @@ final class WindowManager {
             ("-", {}),
             ("Quit Kachel", { [unowned self] in self.quit() }),
         ]
+    }
+
+    /// The top of the menu bar icon's menu in the workspace style: every
+    /// workspace (a click shows it) and Pause Tiling.
+    func workspaceMenuEntries() -> [MenuBarItem.Entry] {
+        var list: [MenuBarItem.Entry] = ss.workspaces.enumerated().map { i, ws in
+            let n = ws.windows.filter { windows[$0] != nil && !scratchParked.contains($0) }.count
+            var about = n == 0 ? "Empty" : n == 1 ? "1 window" : "\(n) windows"
+            if i != ss.currentWorkspaceIndex, ss.isVisible(workspace: i) { about += ", on another display" }
+            return .init(title: "Workspace \(ws.tag)", subtitle: about, checked: i == ss.currentWorkspaceIndex) { [unowned self] in
+                guard self.managing else { return }
+                self.greedyView(i)
+            }
+        }
+        list.append(.separator)
+        list.append(.init(title: "Pause Tiling", checked: tilingPaused) { [unowned self] in self.perform(.toggleTiling) })
+        return list
     }
 
     static func openAccessibilitySettings() {
@@ -337,7 +372,7 @@ final class WindowManager {
         ss.setLayoutIfUnlisted(cfg.layouts)
         applyWorkspaceLayouts()
         if !headless {
-            menuBarItem.setVisible(cfg.menubarIcon)
+            menuBarItem.setVisible(cfg.menubarIcon, style: cfg.menubarIconStyle)
             UpdateCheck.shared.apply(enabled: cfg.checkForUpdates)
             LoginItem.apply(cfg.startAtLogin)
             updateGestures()

@@ -11,6 +11,13 @@ title: "Mouse and trackpad"
 - **Swap**: drag a tiled window by its title bar onto another one, also on
   another display. Drop it on an empty part of another display to move it there.
   Anything else snaps back.
+- **Send to a workspace**: drag a tiled window by its title bar onto a
+  workspace in the bar. You stay where you are, unless `follow-moved-windows`
+  is on.
+
+While you hold the window, Kachel shows where it would go: the window it
+would swap with or the display it would move to gets a box in your accent
+colour, and a workspace in the bar lights up.
 
 ```yaml
 focus-follows-mouse: false    # true: the window under the pointer gets focus when the pointer rests
