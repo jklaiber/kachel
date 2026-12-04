@@ -7,6 +7,10 @@ taken from its section here.
 
 ## [Unreleased]
 
+## [0.1.32] - 2026-12-04
+
+Pause Tiling in Kachel's menu, and the bar leaves Mission Control.
+
 ### Changed
 - Pause Tiling is in Kachel's menu (right-click the bar, or the menu bar
   icon in either style), checked while tiling is paused.
@@ -708,7 +712,8 @@ First release.
 - Configuration in `~/.config/kachel/config.yaml`, applied on save.
 - Homebrew: `brew install --cask jklaiber/tap/kachel`.
 
-[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.31...HEAD
+[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.32...HEAD
+[0.1.32]: https://github.com/jklaiber/kachel/compare/v0.1.31...v0.1.32
 [0.1.31]: https://github.com/jklaiber/kachel/compare/v0.1.30...v0.1.31
 [0.1.30]: https://github.com/jklaiber/kachel/compare/v0.1.29...v0.1.30
 [0.1.29]: https://github.com/jklaiber/kachel/compare/v0.1.28...v0.1.29
