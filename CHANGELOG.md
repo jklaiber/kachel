@@ -7,6 +7,11 @@ taken from its section here.
 
 ## [Unreleased]
 
+## [0.1.31] - 2026-12-04
+
+Run Kachel from Shortcuts, launchers and links; VoiceOver support; drag
+windows onto workspaces in the bar; and the workspace in the menu bar.
+
 ### Added
 - `bar.title.show: app` shows only the app's name in the bar instead of the
   window's title (a browser's tab, a chat's channel), for the focused window
@@ -697,7 +702,8 @@ First release.
 - Configuration in `~/.config/kachel/config.yaml`, applied on save.
 - Homebrew: `brew install --cask jklaiber/tap/kachel`.
 
-[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.30...HEAD
+[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.31...HEAD
+[0.1.31]: https://github.com/jklaiber/kachel/compare/v0.1.30...v0.1.31
 [0.1.30]: https://github.com/jklaiber/kachel/compare/v0.1.29...v0.1.30
 [0.1.29]: https://github.com/jklaiber/kachel/compare/v0.1.28...v0.1.29
 [0.1.28]: https://github.com/jklaiber/kachel/compare/v0.1.27...v0.1.28
