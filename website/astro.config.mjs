@@ -52,7 +52,7 @@ export default defineConfig({
           label: 'Help',
           items: [
             { label: 'Troubleshooting', slug: 'troubleshooting' },
-            { label: 'Changelog', link: 'https://github.com/jklaiber/kachel/blob/main/CHANGELOG.md' },
+            { label: 'Changelog', slug: 'changelog' },
           ],
         },
         {

@@ -8,6 +8,7 @@ build/
 *.actual.png
 *.diff.png
 docs/configuration.md
+docs/changelog.md
 website/node_modules/
 website/dist/
 website/.astro/

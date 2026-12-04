@@ -3,9 +3,9 @@ name: Docs
 on:
   push:
     branches: [main]
-    paths: [docs/**, website/**, config.example.yaml, .github/workflows/docs.yml]
+    paths: [docs/**, website/**, config.example.yaml, CHANGELOG.md, .github/workflows/docs.yml]
   pull_request:
-    paths: [docs/**, website/**, config.example.yaml, .github/workflows/docs.yml]
+    paths: [docs/**, website/**, config.example.yaml, CHANGELOG.md, .github/workflows/docs.yml]
   workflow_dispatch:
 
 permissions:

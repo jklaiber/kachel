@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "predev": "node scripts/configuration-page.mjs",
+    "predev": "node scripts/configuration-page.mjs && node scripts/changelog-page.mjs",
     "dev": "astro dev",
-    "prebuild": "node scripts/configuration-page.mjs",
+    "prebuild": "node scripts/configuration-page.mjs && node scripts/changelog-page.mjs",
     "build": "astro build",
     "preview": "astro preview"
   },

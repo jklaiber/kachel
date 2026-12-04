@@ -297,3 +297,37 @@ kbd.keys > kbd {
 .kc-link b::after { content: " →"; color: var(--sl-color-accent); transition: margin 0.15s; }
 .kc-link:hover b::after { margin-left: 0.2rem; }
 .kc-link span { font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); line-height: 1.45; }
+
+/* ---- Changelog: one card per release, made from CHANGELOG.md ---------- */
+
+.kc-release {
+  position: relative; margin-block: 1.25rem; padding: 0.25rem 1.4rem 1.1rem;
+  border: 1px solid var(--kc-line); border-radius: calc(var(--kc-radius) + 0.25rem); background: var(--kc-panel);
+}
+.kc-release.kc-latest { border-color: color-mix(in srgb, var(--sl-color-accent) 55%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--sl-color-accent) 10%, transparent); }
+.kc-release.kc-upcoming { border-style: dashed; background: transparent; }
+.sl-markdown-content .kc-release h2 { margin-top: 0.9rem; font-size: var(--sl-text-2xl); font-family: var(--sl-font-mono); letter-spacing: -0.02em; }
+.kc-release.kc-upcoming h2 { font-family: var(--sl-font); }
+.sl-markdown-content .kc-release-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.35rem; font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
+.kc-release-meta time { margin-right: 0.35rem; }
+.kc-badge { padding: 0.1rem 0.55rem; border-radius: 999px; font-size: var(--sl-text-xs); font-weight: 650; background: var(--sl-color-accent); color: var(--sl-color-black); }
+:root[data-theme='light'] .kc-badge { color: #fff; }
+.kc-upcoming .kc-badge { background: color-mix(in srgb, #f08a24 85%, transparent); }
+.kc-chip { padding: 0.05rem 0.5rem; border-radius: 999px; font-size: var(--sl-text-xs); border: 1px solid currentColor; opacity: 0.9; }
+.sl-markdown-content .kc-release-summary { font-size: var(--sl-text-lg); line-height: 1.5; color: var(--sl-color-white); margin-top: 0.8rem; }
+.sl-markdown-content .kc-kind-head {
+  display: inline-block; margin-top: 1.1rem; margin-bottom: 0.1rem; padding: 0.1rem 0.6rem; border-radius: 0.4rem;
+  font-size: var(--sl-text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em;
+}
+.sl-markdown-content .kc-release ul { margin-top: 0.4rem; }
+.sl-markdown-content .kc-release li { margin-top: 0.3rem; }
+.sl-markdown-content .kc-release-links { margin-top: 1rem; font-size: var(--sl-text-sm); }
+.sl-markdown-content .kc-release-links a { color: var(--sl-color-gray-2); }
+.sl-markdown-content .kc-release-links a:hover { color: var(--sl-color-accent); }
+/* One colour per kind of change, for the chips and the headings */
+.kc-added { --kc-kind: #2fae84; }
+.kc-changed { --kc-kind: #5b8def; }
+.kc-fixed { --kc-kind: #f08a24; }
+.kc-removed, .kc-deprecated, .kc-security, .kc-other { --kc-kind: #d9534f; }
+.kc-chip { color: var(--kc-kind); }
+.sl-markdown-content .kc-kind-head { color: var(--kc-kind); background: color-mix(in srgb, var(--kc-kind) 14%, transparent); }

@@ -132,3 +132,5 @@ layout. A new layout needs its picture there.
 The release workflow tests, builds the universal app, publishes the GitHub
 release with that changelog section as its notes, and updates the Homebrew cask
 in `jklaiber/homebrew-tap`. A version without a changelog entry isn't released.
+The [Changelog](/kachel/changelog/) page on the website is made from
+`CHANGELOG.md` at every build, so it follows by itself.
