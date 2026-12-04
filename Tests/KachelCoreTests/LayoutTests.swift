@@ -68,6 +68,9 @@ final class LayoutTests: XCTestCase {
     func testBarLayoutSetting() throws {
         XCTAssertEqual(try Settings.parse("").bar.layoutStyle, .icon, "a picture by default")
         XCTAssertEqual(try Settings.parse("bar:\n  layout:\n    show: name\n").bar.layoutStyle, .name)
+        XCTAssertEqual(try Settings.parse("").bar.titleShows, .title, "the window's title by default")
+        XCTAssertEqual(try Settings.parse("bar:\n  title:\n    show: app\n").bar.titleShows, .app)
+        XCTAssertThrowsError(try Settings.parse("bar:\n  title:\n    show: both\n"))
         XCTAssertThrowsError(try Settings.parse("bar:\n  layout:\n    show: text\n"))
     }
 

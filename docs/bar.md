@@ -36,6 +36,9 @@ others, set under `title:`:
 
 `only-in-full: true` (the default) shows them only in the Full layout,
 including `toggle-fullscreen`; in the other layouts you see the windows anyway.
+
+Titles can say a lot (a browser's tab, a chat's channel). `show: app` shows
+only each window's app name instead, for the focused window and the tabs.
 **Settings → Bar** has the same choices under the `title` widget, with a preview.
 
 ## Widgets
@@ -72,6 +75,7 @@ bar:
     hide-empty: false
     window-counts: false
   title:
+    show: title                # app: only the app's name
     windows: tabs              # position, dots, tabs or off
     only-in-full: true
   stats:

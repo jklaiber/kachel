@@ -685,6 +685,11 @@ struct BarPane: View {
                     block("workspaces", "window-counts", SettingsModel.yaml($0))
                 }))
             case .title:
+                Picker("Show", selection: m.binding({ $0.bar.titleShows }, { block("title", "show", $0.rawValue) })) {
+                    Text("Window title").tag(BarSettings.TitleShows.title)
+                    Text("App name").tag(BarSettings.TitleShows.app)
+                }
+                .pickerStyle(.segmented)
                 Picker("Other windows", selection: m.binding({ $0.bar.windows }, { block("title", "windows", $0.rawValue) })) {
                     Text("Off").tag(BarSettings.WindowsStyle.off)
                     Text("Position").tag(BarSettings.WindowsStyle.position)

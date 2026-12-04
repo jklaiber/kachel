@@ -7,6 +7,11 @@ taken from its section here.
 
 ## [Unreleased]
 
+### Added
+- `bar.title.show: app` shows only the app's name in the bar instead of the
+  window's title (a browser's tab, a chat's channel), for the focused window
+  and the tabs. Also in Settings → Bar. The default is still the title.
+
 ## [0.1.30] - 2026-12-03
 
 Fixes for windows left in sight after waking, missed new windows, bar clicks

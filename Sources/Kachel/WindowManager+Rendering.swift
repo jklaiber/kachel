@@ -344,6 +344,11 @@ extension WindowManager {
             let more = Config.current.warnings.count - 1
             warning = "config: \(w)" + (more > 0 ? " (+\(more) more, see Settings)" : "")
         }
+        bar.update(barContents(), warning: warning)
+    }
+
+    /// What each display's bar shows, left to right.
+    func barContents() -> [Bar.Content] {
         var contents: [Bar.Content] = []
         for (s, wsIndex) in ss.screenWorkspace.enumerated() {
             var c = Bar.Content()
@@ -362,17 +367,18 @@ extension WindowManager {
             c.isFullLayout = ws.effectiveLayout == .full
             c.layoutKind = tilingPaused ? nil : ws.effectiveLayout
             if s < screens.count { c.portrait = screens[s].visible.height > screens[s].visible.width }
-            if managing, let f = ws.focused, let w = windows[f] { c.title = w.title }
+            let appOnly = Config.current.bar.titleShows == .app
+            if managing, let f = ws.focused, let w = windows[f] { c.title = appOnly ? appName(of: w) : w.title }
             if managing {
                 c.windows = shown(ws).compactMap { id in
                     guard let w = windows[id] else { return nil }
-                    let t = w.title.isEmpty ? appName(of: w) : w.title
+                    let t = appOnly || w.title.isEmpty ? appName(of: w) : w.title
                     return Bar.Window(id: id, title: t, focused: id == ws.focused)
                 }
             }
             contents.append(c)
         }
-        bar.update(contents, warning: warning)
+        return contents
     }
 
     func focusCurrent() {

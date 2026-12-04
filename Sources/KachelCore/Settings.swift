@@ -112,6 +112,9 @@ public struct BarSettings: Equatable {
     /// The layout widget: a small picture of the layout, or its name.
     public var layoutStyle: LayoutStyle = .icon
     public enum LayoutStyle: String { case icon, name }
+    /// The title widget: each window's title, or just its app's name.
+    public var titleShows: TitleShows = .title
+    public enum TitleShows: String { case title, app }
     /// The bar fades out while an auto-hidden Dock slides up over it.
     public var makeWayForDock = true
     public init() {}
@@ -479,7 +482,13 @@ public struct Settings {
                         if k2 == "window-counts" { s.bar.workspaceCounts = try bool(v2, "bar.workspaces.window-counts") }
                     }
                 case "title":
-                    for (k2, v2) in try block(v, "bar.title", keys: ["windows", "only-in-full"], warnings: &s.warnings) {
+                    for (k2, v2) in try block(v, "bar.title", keys: ["show", "windows", "only-in-full"], warnings: &s.warnings) {
+                        if k2 == "show" {
+                            guard let shows = BarSettings.TitleShows(rawValue: "\(v2)") else {
+                                throw SettingsError("bar.title.show must be title or app")
+                            }
+                            s.bar.titleShows = shows
+                        }
                         if k2 == "windows" {
                             // YAML reads a bare `off` as false.
                             if let b = v2 as? Bool, !b { s.bar.windows = .off; continue }
@@ -934,6 +943,7 @@ bar:
   layout:
     show: icon            # a small picture of the layout; name = its name ("Tall")
   title:
+    show: title           # the window's title; app = only the app's name
     windows: tabs         # the other windows of this workspace: position (2/4 next
                           # to the layout), dots, tabs (click one to switch) or off
     only-in-full: true    # only in the Full layout, where the others are hidden
