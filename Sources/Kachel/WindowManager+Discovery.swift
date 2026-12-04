@@ -11,25 +11,11 @@ extension WindowManager {
             updateBorder()
         }
         if notification == kAXWindowMovedNotification {
-            // A drag with the mouse (title bar): swap on drop, see applyMouseMove.
-            if NSEvent.pressedMouseButtons & 1 != 0, let id = axWindowID(element), windows[id] != nil {
-                if mouseMoved != id, movedByKachel(id) { return }
-                mouseMoved = id
-                waitForMouseUp()
-            } else if let id = axWindowID(element) {
-                correctAppMove(id)
-            }
+            if let id = axWindowID(element) { windowMoved(id) }
             return
         }
         if notification == kAXWindowResizedNotification {
-            // Only your own drags count: the mouse button is down. Apps that
-            // refuse a size we asked for must not move the split.
-            if NSEvent.pressedMouseButtons & 1 != 0, let id = axWindowID(element), windows[id] != nil {
-                mouseResized = id
-                waitForMouseUp()
-            } else if let id = axWindowID(element) {
-                correctAppMove(id)
-            }
+            if let id = axWindowID(element) { windowResized(id) }
             return
         }
         if notification == kAXUIElementDestroyedNotification {
@@ -39,6 +25,29 @@ extension WindowManager {
             systemFocusChanged()
         }
         scheduleRefresh()
+    }
+
+    /// A window moved. With the mouse button down it's a drag (title bar):
+    /// swap on drop, see applyMouseMove. Otherwise its app moved it.
+    func windowMoved(_ id: WindowID) {
+        if system.mouseButtons & 1 != 0, windows[id] != nil {
+            if mouseMoved != id, movedByKachel(id) { return }
+            mouseMoved = id
+            waitForMouseUp()
+        } else {
+            correctAppMove(id)
+        }
+    }
+
+    /// A window changed size. Only your own drags count: the mouse button is
+    /// down. Apps that refuse a size we asked for must not move the split.
+    func windowResized(_ id: WindowID) {
+        if system.mouseButtons & 1 != 0, windows[id] != nil {
+            mouseResized = id
+            waitForMouseUp()
+        } else {
+            correctAppMove(id)
+        }
     }
 
     /// The window moved while the mouse button is down, but it's where Kachel
@@ -77,7 +86,8 @@ extension WindowManager {
     /// window server's cheap list changed, or every 10 s (a window that
     /// appears without showing, a title for a rule).
     func pollRefresh() {
-        let frames = system.onScreenFrames()
+        let frames = Dictionary(system.onScreenWindows().filter { !$0.mine }.map { ($0.id, $0.frame) },
+                                uniquingKeysWith: { a, _ in a })
         var h = Hasher()
         for (id, f) in frames.sorted(by: { $0.key < $1.key }) {
             h.combine(id); h.combine(f.minX); h.combine(f.minY); h.combine(f.width); h.combine(f.height)

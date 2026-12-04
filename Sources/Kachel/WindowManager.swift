@@ -110,7 +110,7 @@ final class WindowManager {
     var locked = false
     /// A tiled window being resized with the mouse; applied on mouse-up.
     var mouseResized: WindowID?
-    var mouseUpTimer: Timer?
+    var waitingForMouseUp = false
     var mouseMoved: WindowID?
     /// Where render() put each tiled window, to notice apps that didn't comply.
     var expected: [WindowID: CGRect] = [:]
@@ -169,7 +169,7 @@ final class WindowManager {
     var restoredOrder: [WindowID: Int] = [:]
     /// workspace-layouts as last applied, to apply only what changed.
     var appliedLayouts: [Int: LayoutKind] = [:]
-    var hoverTimer: Timer?
+    var hoverGeneration = 0
     var systemFocusPending = false
 
     // MARK: - lifecycle

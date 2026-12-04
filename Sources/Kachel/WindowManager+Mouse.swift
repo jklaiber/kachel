@@ -6,17 +6,20 @@ extension WindowManager {
     // MARK: - mouse resize of the master split
 
     func waitForMouseUp() {
-        guard mouseUpTimer == nil else { return }
-        mouseUpTimer = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { [unowned self] t in
-            guard NSEvent.pressedMouseButtons & 1 == 0 else { return }
-            t.invalidate()
-            self.mouseUpTimer = nil
-            // Resizing from the left/top edge also moves the window: a resize wins.
-            if let id = self.mouseResized { self.applyMouseResize(id) }
-            else if let id = self.mouseMoved { self.applyMouseMove(id) }
-            self.mouseResized = nil
-            self.mouseMoved = nil
+        guard !waitingForMouseUp else { return }
+        waitingForMouseUp = true
+        func check() {
+            clock.after(0.08) { [unowned self] in
+                guard self.system.mouseButtons & 1 == 0 else { check(); return }
+                self.waitingForMouseUp = false
+                // Resizing from the left/top edge also moves the window: a resize wins.
+                if let id = self.mouseResized { self.applyMouseResize(id) }
+                else if let id = self.mouseMoved { self.applyMouseMove(id) }
+                self.mouseResized = nil
+                self.mouseMoved = nil
+            }
         }
+        check()
     }
 
     /// Turn the window's new size into the workspace's master ratio, then
@@ -87,11 +90,7 @@ extension WindowManager {
         }
         guard let cmd else { return }
         syncFocusFromSystem(followHidden: false)
-        if let primary = NSScreen.screens.first {
-            let m = NSEvent.mouseLocation
-            let p = CGPoint(x: m.x, y: primary.frame.height - m.y)     // to AX coordinates
-            if let s = screenIndex(containing: p) { ss.focusScreen(s) }
-        }
+        if let s = screenIndex(containing: system.pointer) { ss.focusScreen(s) }
         switch cmd {
         case .workspaceNext, .workspacePrev:
             let d = cmd == .workspaceNext ? +1 : -1
@@ -115,10 +114,8 @@ extension WindowManager {
     /// an empty part of another screen, it moves to that screen's workspace.
     /// Anything else snaps back.
     func applyMouseMove(_ id: WindowID) {
-        guard let from = ss.workspaceIndex(of: id), !floatsNow(id),
-              let primary = NSScreen.screens.first else { return }
-        let m = NSEvent.mouseLocation
-        let drop = CGPoint(x: m.x, y: primary.frame.height - m.y)
+        guard let from = ss.workspaceIndex(of: id), !floatsNow(id) else { return }
+        let drop = system.pointer
         guard let s = screenIndex(containing: drop) else { render(); return }
         let wsIndex = ss.screenWorkspace[s]
         let target = ss.workspaces[wsIndex].windows.first { t in
@@ -144,27 +141,22 @@ extension WindowManager {
     /// Resting avoids focusing every window the pointer passes over.
     func pointerMoved() {
         guard Config.current.focusFollowsMouse else { return }
-        hoverTimer?.invalidate()
-        hoverTimer = Timer.scheduledTimer(withTimeInterval: 0.12, repeats: false) { [unowned self] _ in
+        hoverGeneration += 1
+        let mine = hoverGeneration
+        clock.after(0.12) { [unowned self] in
+            guard self.hoverGeneration == mine else { return }     // it moved on meanwhile
             self.focusWindowUnderPointer()
         }
     }
 
     func focusWindowUnderPointer() {
-        guard managing, NSEvent.pressedMouseButtons == 0, !switcher.isOpen, !rulePicker.isOpen, !asleep, !locked,
-              let primary = NSScreen.screens.first else { return }
-        let m = NSEvent.mouseLocation
-        let p = CGPoint(x: m.x, y: primary.frame.height - m.y)
+        guard managing, system.mouseButtons == 0, !switcher.isOpen, !rulePicker.isOpen, !asleep, !locked else { return }
+        let p = system.pointer
         // Only inside the tiling area: not over the bar, the menu bar or the Dock.
         guard screens.contains(where: { $0.visible.contains(p) }) else { return }
         // The topmost normal window under the pointer, front to back.
-        guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
-                as? [[String: Any]] else { return }
-        for info in list {
-            guard (info[kCGWindowLayer as String] as? Int) == 0,
-                  let b = info[kCGWindowBounds as String] as? [String: CGFloat],
-                  CGRect(x: b["X"] ?? 0, y: b["Y"] ?? 0, width: b["Width"] ?? 0, height: b["Height"] ?? 0).contains(p),
-                  let n = (info[kCGWindowNumber as String] as? NSNumber)?.uint32Value else { continue }
+        for info in system.onScreenWindows() where info.frame.contains(p) {
+            let n = info.id
             // The first window there decides: if it isn't one of ours, leave focus alone.
             guard let w = windows[n], ss.workspaceIndex(of: n) != nil, !hidden.contains(n),
                   n != ss.current.focused || focusedSystemWindow() != n else { return }

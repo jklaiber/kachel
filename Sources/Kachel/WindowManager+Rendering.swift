@@ -210,7 +210,7 @@ extension WindowManager {
         verifyPending = true
         clock.after(0.3) { [unowned self] in
             self.verifyPending = false
-            guard NSEvent.pressedMouseButtons & 1 == 0 else { return }     // you're dragging
+            guard self.system.mouseButtons & 1 == 0 else { return }     // you're dragging
             // First pass: ask again for every window that isn't where we put it.
             var retried: [WindowID: CGRect] = [:]
             for (id, r) in self.expected {

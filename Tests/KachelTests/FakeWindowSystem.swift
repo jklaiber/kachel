@@ -52,8 +52,10 @@ final class FakeWindow: AppWindow {
         if on { timesMinimized += 1 }
         minimized = on
     }
-    func raise() {}
-    func focus() { system?.focused = id }
+    /// Higher: further in front.
+    var raisedAt = 0
+    func raise() { system?.raised(self) }
+    func focus() { system?.focused = id; system?.focusHistory.append(id); system?.raised(self) }
     func close() { system?.close(id) }
 }
 
@@ -65,6 +67,8 @@ final class FakeWindowSystem: WindowSystem {
     /// (an app busy, the screen locked, a closed window an app keeps).
     var axHidden: Set<WindowID> = []
     var focused: WindowID?
+    /// Every window Kachel focused, in order.
+    var focusHistory: [WindowID] = []
     /// The connected displays; change it and call `screensChanged()` to plug
     /// one in or out.
     var displays: [Screen] = []
@@ -112,9 +116,17 @@ final class FakeWindowSystem: WindowSystem {
         return all.filter { !$0.value.minimized && !$0.value.fullscreen && !axHidden.contains($0.key) }.mapValues { $0 as AppWindow }
     }
     func windowServerIDs() -> Set<WindowID> { Set(all.keys) }
-    func onScreenFrames() -> [WindowID: CGRect] {
-        all.filter { !$0.value.minimized && !$0.value.fullscreen }.compactMapValues(\.frame)
+    /// Front to back: the order windows were last raised or focused, newest first.
+    func onScreenWindows() -> [OnScreenWindow] {
+        all.values.filter { !$0.minimized && !$0.fullscreen && $0.frame != nil }
+            .sorted { ($0.raisedAt, $0.id) > ($1.raisedAt, $1.id) }
+            .map { OnScreenWindow(id: $0.id, frame: $0.frame!) }
     }
+    /// The pointer (Accessibility coordinates) and the mouse buttons held down.
+    var pointer: CGPoint = .zero
+    var mouseButtons = 0
+    private var raiseCount = 0
+    fileprivate func raised(_ w: FakeWindow) { raiseCount += 1; w.raisedAt = raiseCount }
     func focusedWindow() -> WindowID? { focused }
     func appQuit(_ pid: pid_t) {}
     /// Change it to simulate a restart of the Mac.

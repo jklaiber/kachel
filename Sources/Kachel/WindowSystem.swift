@@ -11,10 +11,14 @@ protocol WindowSystem: AnyObject {
     func windows(known: [WindowID: AppWindow]) -> [WindowID: AppWindow]
     /// Every window the window server knows, on any Space, visible or not.
     func windowServerIDs() -> Set<WindowID>
-    /// The normal windows on screen now (of other apps) and where they are.
-    /// Cheap: the window server answers, not the apps, so the poll can skip
-    /// asking every app while it doesn't change.
-    func onScreenFrames() -> [WindowID: CGRect]
+    /// The normal windows on screen now, front to back, and where they are
+    /// (Kachel's own too: `mine`). Cheap: the window server answers, not the
+    /// apps, so the poll can skip asking every app while it doesn't change.
+    func onScreenWindows() -> [OnScreenWindow]
+    /// Where the pointer is, in Accessibility coordinates (y down).
+    var pointer: CGPoint { get }
+    /// Which mouse buttons are down (bit 0: the left one).
+    var mouseButtons: Int { get }
     /// The focused window of the frontmost app (not Kachel's own).
     func focusedWindow() -> WindowID?
     /// An app quit: forget what we kept for it.
@@ -27,6 +31,12 @@ protocol WindowSystem: AnyObject {
     /// `done` gets its exit status and the start of what it printed to
     /// stderr, on the main thread.
     func run(_ command: String, done: @escaping (Int32, String) -> Void)
+}
+
+struct OnScreenWindow: Equatable {
+    var id: WindowID
+    var frame: CGRect
+    var mine = false
 }
 
 /// Where Kachel keeps its state between runs (a file; in tests, memory).
@@ -172,21 +182,27 @@ final class AXWindowSystem: WindowSystem {
         return Set(list.compactMap { ($0[kCGWindowNumber as String] as? NSNumber)?.uint32Value })
     }
 
-    func onScreenFrames() -> [WindowID: CGRect] {
+    func onScreenWindows() -> [OnScreenWindow] {
         guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
-                as? [[String: Any]] else { return [:] }
+                as? [[String: Any]] else { return [] }
         let me = getpid()
-        var frames: [WindowID: CGRect] = [:]
-        for w in list {
+        return list.compactMap { w in
             guard (w[kCGWindowLayer as String] as? Int) == 0,
-                  let pid = w[kCGWindowOwnerPID as String] as? pid_t, pid != me,
+                  let pid = w[kCGWindowOwnerPID as String] as? pid_t,
                   let id = (w[kCGWindowNumber as String] as? NSNumber)?.uint32Value,
                   let b = w[kCGWindowBounds as String] as? [String: Any],
-                  let r = CGRect(dictionaryRepresentation: b as CFDictionary) else { continue }
-            frames[id] = r
+                  let r = CGRect(dictionaryRepresentation: b as CFDictionary) else { return nil }
+            return OnScreenWindow(id: id, frame: r, mine: pid == me)
         }
-        return frames
     }
+
+    var pointer: CGPoint {
+        let m = NSEvent.mouseLocation
+        let h = NSScreen.screens.first?.frame.height ?? 0     // Cocoa (y up) → Accessibility (y down)
+        return CGPoint(x: m.x, y: h - m.y)
+    }
+
+    var mouseButtons: Int { NSEvent.pressedMouseButtons }
 
     func focusedWindow() -> WindowID? {
         guard let app = NSWorkspace.shared.frontmostApplication,
