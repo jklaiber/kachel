@@ -7,6 +7,10 @@ taken from its section here.
 
 ## [Unreleased]
 
+## [0.1.34] - 2026-12-05
+
+The tour, front and centre.
+
 ### Changed
 - Take the Tour is the welcome window's main button.
 
@@ -736,7 +740,8 @@ First release.
 - Configuration in `~/.config/kachel/config.yaml`, applied on save.
 - Homebrew: `brew install --cask jklaiber/tap/kachel`.
 
-[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.33...HEAD
+[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.34...HEAD
+[0.1.34]: https://github.com/jklaiber/kachel/compare/v0.1.33...v0.1.34
 [0.1.33]: https://github.com/jklaiber/kachel/compare/v0.1.32...v0.1.33
 [0.1.32]: https://github.com/jklaiber/kachel/compare/v0.1.31...v0.1.32
 [0.1.31]: https://github.com/jklaiber/kachel/compare/v0.1.30...v0.1.31
