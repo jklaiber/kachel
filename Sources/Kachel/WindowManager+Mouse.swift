@@ -165,6 +165,7 @@ extension WindowManager {
         case .workspace(let ws):
             Log.info("mouse drag: window \(id) → workspace \(ss.workspaces[ws].tag) (bar)")
             ss.shift(id, to: ws)
+            tour.saw(.barDrop)
             if Config.current.followMovedWindows {
                 show(ws)                    // go with it, like the shift command
                 ss.focus(id)

@@ -22,6 +22,27 @@ final class LinkOpenTests: WindowManagerTestCase {
         XCTAssertTrue(r.output.contains("can't be run from a link"), r.output)
         XCTAssertEqual(sys.ran, [])
     }
+
+    /// A second copy of Kachel, started for a link, hands it to this one.
+    func testAHandedOverLinkRunsHere() throws {
+        try start()
+        XCTAssertTrue(wm.ctl("open-link kachel://workspace/3").ok)
+        XCTAssertEqual(wm.ss.current.tag, "3")
+    }
+
+    func testAnEmptyCommandIsJustAnError() throws {
+        try start()
+        XCTAssertFalse(wm.ctl("").ok)
+        XCTAssertFalse(wm.ctl("   ").ok)
+    }
+
+    func testAHandedOverLinkIsCheckedLikeAnyLink() throws {
+        try start()
+        let r = wm.ctl("open-link kachel://spawn/touch%20/tmp/kachel-link-test")
+        XCTAssertFalse(r.ok)
+        XCTAssertEqual(sys.ran, [])
+        XCTAssertFalse(wm.ctl("open-link").ok)
+    }
 }
 
 /// VoiceOver, Reduce Transparency and Increase Contrast.

@@ -203,6 +203,7 @@ rules:
 #   app-rule               choose the workspace the focused app always opens on
 #   settings               open the settings window
 #   welcome                the welcome window and macOS settings check
+#   tour                   try Kachel one step at a time, with your own keys
 #   shortcuts              show all shortcuts (also: hold mod alone, see shortcut-overview)
 #   refresh  close  terminal  reload  restart  quit
 #   spawn <shell command>

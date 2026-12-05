@@ -59,6 +59,23 @@ enum Ctl {
         exit(1)
     }
 
+    /// Is a Kachel already answering on the socket? Asks for its version and
+    /// waits for the answer: hanging up early would leave it answering into a
+    /// closed connection. (A file left behind by one that's gone doesn't
+    /// count: nobody accepts the connection.)
+    static func isServed() -> Bool { send("version") != nil }
+
+    /// One line to the running Kachel and its answer; nil when none answers.
+    @discardableResult
+    static func send(_ text: String) -> (ok: Bool, output: String)? {
+        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        guard fd >= 0, connect(fd, socketPath) else { return nil }
+        defer { close(fd) }
+        sendAll(fd, text + "\n")
+        let reply = readAll(fd)
+        return (reply.hasPrefix("ok"), String(reply.drop { $0 != "\n" }.dropFirst()))
+    }
+
     /// `kachel subscribe`: after "ok", every line Kachel sends goes straight
     /// to standard output, until Kachel quits (exit 0) or you stop it.
     private static func stream(_ fd: Int32) -> Never {
@@ -143,6 +160,8 @@ enum Ctl {
             var nosig: Int32 = 1
             setsockopt(c, SOL_SOCKET, SO_NOSIGPIPE, &nosig, socklen_t(MemoryLayout<Int32>.size))
             let text = readLine(c).trimmingCharacters(in: .whitespacesAndNewlines)
+            // Connected and hung up without a word: nothing to do or answer.
+            if text.isEmpty { close(c); return }
             if text == "subscribe" || text.hasPrefix("subscribe ") {
                 subscribe(c, text, current: current)
                 return

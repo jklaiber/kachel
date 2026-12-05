@@ -8,12 +8,10 @@ enum Log {
         .appendingPathComponent("Library/Logs/Kachel.log")
     private static let handle: FileHandle? = {
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if !FileManager.default.fileExists(atPath: url.path) {
-            FileManager.default.createFile(atPath: url.path, contents: nil)
-        }
-        let h = try? FileHandle(forWritingTo: url)
-        _ = try? h?.seekToEnd()
-        return h
+        // Append mode: Kachel, its watchdog and a second copy handing a link
+        // over all write here; each line goes to the end, none overwrites another.
+        let fd = open(url.path, O_WRONLY | O_APPEND | O_CREAT, 0o644)
+        return fd >= 0 ? FileHandle(fileDescriptor: fd, closeOnDealloc: true) : nil
     }()
     private static let stamp: DateFormatter = {
         let f = DateFormatter()

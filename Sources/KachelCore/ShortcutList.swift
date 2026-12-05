@@ -101,6 +101,7 @@ public enum ShortcutList {
         case .quit: return ("Quit Kachel", "Tools")
         case .settings: return ("Settings", "Tools")
         case .welcome: return ("Welcome and setup check", "Tools")
+        case .tour: return ("Take the tour", "Tools")
         case .shortcuts: return ("Show shortcuts", "Tools")
         case .setLayout(let k): return ("Layout: \(k.rawValue)", "Layout")
         case .prevLayout: return ("Previous layout", "Layout")

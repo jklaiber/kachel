@@ -13,6 +13,11 @@ extension WindowManager {
         case "version": return (true, "Kachel.app \(AppVersion.string)")
         case "dump": dumpState(); return (true, "written to ~/Library/Logs/Kachel.log")
         case "settings": settingsWindow.show(); return (true, "")
+        case "open-link":
+            // A second copy of Kachel was started to open a kachel:// link and
+            // hands it over: checked like any link (no shell, no keystrokes).
+            guard parts.count == 2, let url = URL(string: parts[1]) else { return (false, "open-link kachel://…") }
+            return openLink(url)
         case "query":
             guard managing else { return (false, "Kachel isn't managing windows yet (Accessibility permission)") }
             guard let what = parts.dropFirst().first, let json = query(what) else {

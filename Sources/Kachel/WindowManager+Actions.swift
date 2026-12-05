@@ -17,8 +17,10 @@ extension WindowManager {
             if case .restart = cmd { restart() }
             if case .settings = cmd { settingsWindow.show() }
             if case .welcome = cmd { welcomeWindow.show() }
+            if case .tour = cmd { welcomeWindow.show() }     // the tour needs Accessibility first
             return
         }
+        defer { tour.saw(.command(cmd)) }
         let step = Config.current.ratioStep
         switch cmd {
         case .greedyView(let i):
@@ -74,6 +76,7 @@ extension WindowManager {
         case .restart: restart()
         case .settings: settingsWindow.show()
         case .welcome: welcomeWindow.show()
+        case .tour: tour.isRunning ? tour.end() : tour.start()
         case .shortcuts: overview.isOpen ? overview.hide() : showOverview(hint: "Press any key to close")
         case .windowSearch: toggleWindowSearch()
         case .appRule: toggleRulePicker()

@@ -138,7 +138,7 @@ order with their options beneath them. Drag a widget by its grip to reorder it,
 also to the other side, or right-click it.
 
 Right-click the bar for **Show in Bar** (switch widgets on and off), Settings,
-the shortcut overview, the welcome window, **Pause Tiling** (checked while
+the shortcut overview, the welcome window, [the tour](/kachel/getting-started/#the-tour), **Pause Tiling** (checked while
 paused; windows stay where they are), Re-tile, Reload Config, Edit Config,
 Show Log and Quit.
 

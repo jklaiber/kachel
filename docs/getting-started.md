@@ -55,12 +55,29 @@ On first launch, Kachel opens a welcome window:
     - **Trackpad swipes**: if you use Kachel's swipes, turn macOS's horizontal
       swipe between full-screen apps off.
 3. **Start Kachel at login**, if you like.
+4. **Take the Tour** (once Accessibility is on): see below.
 
 You can open it again any time: right-click the bar → *Welcome and Setup Check…*.
 
+## The tour
+
+*Take the Tour* shows you Kachel one thing at a time, with your own keys and
+windows. A card in the bottom-right corner says what to try (move focus,
+change the layout, switch workspaces, send a window away, search, the bar,
+pausing tiling) and moves on by itself once you've done it. Skip and Back
+take you through it at your own pace.
+
+The tour runs on an empty workspace, so your other windows stay where they
+are, and its last card takes you back to the workspace you came from.
+
+Start it from the welcome window, from Kachel's menu (right-click the bar, or
+the menu bar icon) → *Take the Tour…*, with the `tour` command, or
+`kachel://tour`. VoiceOver reads each card.
+
 ## The first five minutes
 
-The default modifier, `mod`, is **Option** (⌥).
+The default modifier, `mod`, is **Option** (⌥). The tour goes through
+these too.
 
 | Try | What happens |
 |---|---|

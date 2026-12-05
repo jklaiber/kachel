@@ -46,8 +46,8 @@ first. Upgrades keep the permission.
 - **Window search** (`mod-p`), **app rules** (`mod-shift-p`) and **scratchpads**
   (`mod-s`).
 - **Trackpad swipes** between workspaces, mouse drag-to-swap, focus border.
-- **A settings window** like System Settings, and a shortcut overview when you
-  hold `mod`.
+- **A settings window** like System Settings, a shortcut overview when you
+  hold `mod`, and a **tour** that has you try each thing with your own keys.
 - **A `kachel` command** for scripts, launchers and other bars: run any
   command, ask where everything is as JSON, or follow every change.
 - **`kachel://` links** for Shortcuts, Focus automations, launchers and

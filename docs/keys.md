@@ -113,4 +113,5 @@ In a terminal:
 | `terminal`, `spawn COMMAND` | run something |
 | `send-key KEYS` | press a key combination in the front app, e.g. `send-key cmd-w` |
 | `shortcuts`, `settings`, `welcome` | Kachel's windows |
+| `tour` | start the tour (again: end it) |
 | `refresh`, `reload`, `restart`, `quit` | Kachel itself |

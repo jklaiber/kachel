@@ -47,6 +47,36 @@ if let i = CommandLine.arguments.firstIndex(of: "--render-screenshots") {
     do { try Screenshots.render(to: URL(fileURLWithPath: dir)) } catch { print("error: \(error)"); exit(1) }
     exit(0)
 }
+// A `kachel` command that hangs up before its answer must not end Kachel
+// (writing to a closed connection raises SIGPIPE, which quits by default).
+signal(SIGPIPE, SIG_IGN)
+
+// Kachel already runs: this copy was started by a kachel:// link (macOS may
+// pick another Kachel.app for it) or by opening the app again. Two would
+// fight over the same windows, and this one would take the other's socket:
+// hand the links to the running one and quit, before touching anything.
+if Ctl.isServed() {
+    /// Passes the links on (each checked there like any link), then quits.
+    final class HandOver: NSObject, NSApplicationDelegate {
+        func applicationDidFinishLaunching(_ note: Notification) {
+            // Links arrive right after launch; without one there's nothing to do.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { exit(0) }
+        }
+        func application(_ application: NSApplication, open urls: [URL]) {
+            for url in urls {
+                let r = Ctl.send("open-link \(url.absoluteString)")
+                if r?.ok != true { NSSound.beep() }
+            }
+            exit(0)
+        }
+    }
+    Log.info("another Kachel is already running (pid \(getpid()) at \(Bundle.main.bundlePath)): handing over and quitting")
+    let handOver = HandOver()
+    app.setActivationPolicy(.prohibited)
+    app.delegate = handOver
+    app.run()
+}
+
 app.setActivationPolicy(.accessory)   // no Dock icon, no menu bar item: just our bar
 
 // Restore parked windows on Ctrl-C / kill, not just on mod-shift-q.

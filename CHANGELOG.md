@@ -7,6 +7,22 @@ taken from its section here.
 
 ## [Unreleased]
 
+### Added
+- A tour: a card in the corner asks you to try one thing at a time (focus,
+  the master, layouts, workspaces, sending a window away, window search, the
+  shortcut overview, the bar, pausing tiling) with your own keys, and moves
+  on when you've done it. It runs on an empty workspace. From the welcome
+  window, Kachel's menu → Take the Tour…, the `tour` command or
+  `kachel://tour`.
+
+### Fixed
+- Opening a kachel:// link could start a second Kachel (macOS may pick
+  another Kachel.app for it), and two fought over the same windows. A second
+  Kachel now hands its links to the one that's running and quits.
+- A `kachel` command that hung up before its answer could end Kachel.
+- Lines in the log could overwrite each other when Kachel and its watchdog
+  wrote at the same time.
+
 ## [0.1.32] - 2026-12-04
 
 Pause Tiling in Kachel's menu, and the bar leaves Mission Control.

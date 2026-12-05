@@ -272,6 +272,12 @@ struct WelcomeView: View {
                 }
                 Spacer()
                 Button("Keyboard Shortcuts") { WindowManager.shared.showOverview(hint: "Press any key to close") }
+                Button("Take the Tour") {
+                    close()
+                    WindowManager.shared.perform(.tour)
+                }
+                .disabled(!rendering && !AXIsProcessTrusted())
+                .help("Try Kachel's keys one at a time, with your own windows")
                 Button("Done") { close() }.keyboardShortcut(.defaultAction)
             }
         }

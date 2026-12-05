@@ -328,6 +328,7 @@ extension WindowManager {
     func updateBar() {
         publishEvents()
         speakChanges()
+        tour.check()
         guard !headless else { return }
         var warning: String?
         if !managing {

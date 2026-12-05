@@ -59,6 +59,7 @@ extension WindowManager {
         overview.show(ShortcutList.groups(cfg.keys, workspaces: cfg.workspaces),
                       modifier: ShortcutList.glyphs(cfg.mod), hint: hint, area: screens[ss.currentScreen].nsVisible)
         Log.info("shortcut overview shown")
+        tour.saw(.overview)
     }
 
     // MARK: - focus border

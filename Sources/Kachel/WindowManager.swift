@@ -123,6 +123,8 @@ final class WindowManager {
     /// Shows (or with nil hides) the drop preview while a window is dragged.
     var showDrop: ((_ target: DropTarget?, _ dragged: WindowID, _ pointer: CGPoint) -> Void)?
     lazy var dropPreview = DropPreview()
+    lazy var tour = Tour(wm: self)
+    lazy var tourPanel = TourPanel(tour: tour)
     /// Where render() put each tiled window, to notice apps that didn't comply.
     var expected: [WindowID: CGRect] = [:]
     var verifyPending = false
@@ -197,7 +199,16 @@ final class WindowManager {
         bar.onClickWorkspace = { [unowned self] s, i in
             guard self.managing else { return }
             self.greedyView(i, onScreen: s)
+            self.tour.saw(.barClick)
         }
+        tour.onStart = { [unowned self] in
+            guard self.ss.currentScreen < self.screens.count else { return }
+            var area = self.screens[self.ss.currentScreen].nsVisible
+            let bar = Config.current.bar
+            if bar.enabled { area.origin.y += Bar.height(for: bar); area.size.height -= Bar.height(for: bar) }
+            self.tourPanel.show(in: area)
+        }
+        tour.onEnd = { [unowned self] in self.tourPanel.hide() }
         bar.onClickWindow = { [unowned self] _, id in
             guard self.managing else { return }
             Log.info("bar click: window \(id)")
@@ -263,6 +274,7 @@ final class WindowManager {
             .init(title: "Settings…") { [unowned self] in self.settingsWindow.show() },
             .init(title: "Keyboard Shortcuts") { [unowned self] in self.showOverview(hint: "Press any key to close") },
             .init(title: "Welcome and Setup Check…") { [unowned self] in self.welcomeWindow.show() },
+            .init(title: "Take the Tour…") { [unowned self] in self.perform(.tour) },
             .separator,
             .init(title: "Pause Tiling", checked: tilingPaused) { [unowned self] in
                 guard self.managing else { return }

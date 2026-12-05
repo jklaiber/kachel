@@ -21,6 +21,7 @@ The command, then each argument after a `/`:
 | `kachel://focus/left` | `focus left` |
 | `kachel://toggle-tiling` | pause or resume tiling |
 | `kachel://window-search` | `window-search` |
+| `kachel://tour` | the tour |
 
 Every command from [Keys](/kachel/keys/#all-commands) works. Try one from
 Terminal:

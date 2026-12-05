@@ -1290,7 +1290,7 @@ struct CommandPicker: View {
                         askKeys = true
                     }
                     item(.toggleFocusFollowsMouse)
-                    item(.shortcuts); item(.settings); item(.welcome)
+                    item(.shortcuts); item(.settings); item(.welcome); item(.tour)
                     item(.refresh); item(.reload); item(.restart); item(.quit)
                 }
                 if allowNone {

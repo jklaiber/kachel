@@ -42,7 +42,7 @@ public enum Command: Equatable {
     case toggleFloat, refresh, close, terminal, reload, restart, quit
     case windowSearch, appRule
     case toggleFullscreen, workspaceBack, taller, shorter, resetSizes
-    case settings, welcome, shortcuts
+    case settings, welcome, shortcuts, tour
     case focusDirection(Direction), swapDirection(Direction)
     case scratchpad(String)
     case spawn(String)
@@ -707,6 +707,7 @@ public struct Settings {
         case "reset-sizes":          return try noArg(.resetSizes)
         case "settings":             return try noArg(.settings)
         case "welcome":              return try noArg(.welcome)
+        case "tour":                 return try noArg(.tour)
         case "shortcuts":            return try noArg(.shortcuts)
         case "scratchpad":
             guard !arg.isEmpty, !arg.contains(" ") else {
@@ -1069,6 +1070,7 @@ rules:
 #   app-rule               choose the workspace the focused app always opens on
 #   settings               open the settings window
 #   welcome                the welcome window and macOS settings check
+#   tour                   try Kachel one step at a time, with your own keys
 #   shortcuts              show all shortcuts (also: hold mod alone, see shortcut-overview)
 #   refresh  close  terminal  reload  restart  quit
 #   spawn <shell command>
