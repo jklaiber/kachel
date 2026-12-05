@@ -7,6 +7,11 @@ taken from its section here.
 
 ## [Unreleased]
 
+## [0.1.33] - 2026-12-05
+
+A tour that shows you Kachel with your own keys, and never two Kachels at
+once.
+
 ### Added
 - A tour: a card in the corner asks you to try one thing at a time (focus,
   the master, layouts, workspaces, sending a window away, window search, the
@@ -728,7 +733,8 @@ First release.
 - Configuration in `~/.config/kachel/config.yaml`, applied on save.
 - Homebrew: `brew install --cask jklaiber/tap/kachel`.
 
-[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.32...HEAD
+[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.33...HEAD
+[0.1.33]: https://github.com/jklaiber/kachel/compare/v0.1.32...v0.1.33
 [0.1.32]: https://github.com/jklaiber/kachel/compare/v0.1.31...v0.1.32
 [0.1.31]: https://github.com/jklaiber/kachel/compare/v0.1.30...v0.1.31
 [0.1.30]: https://github.com/jklaiber/kachel/compare/v0.1.29...v0.1.30
