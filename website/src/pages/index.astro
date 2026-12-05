@@ -289,6 +289,61 @@ h2 { font-size: clamp(34px, 5.4vw, 56px); line-height: 1.07; letter-spacing: -.0
 .step h3 { margin: 0 0 6px; font-size: 19px; } .step p { margin: 0; color: var(--muted); font-size: 15px; }
 @media (max-width: 760px) { .steps { grid-template-columns: 1fr; } }
 
+/* the tour */
+.tour-row { display: grid; grid-template-columns: 1.15fr 1fr; gap: 56px; align-items: center; }
+.tour-points { margin: 26px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 17px; line-height: 1.45; }
+.tour-points li { padding-left: 28px; position: relative; margin-top: 10px; }
+.tour-points li::before { content: "✓"; position: absolute; left: 0; color: var(--green-2); font-weight: 700; }
+.tour-start { margin-top: 26px; font-size: 15px; color: var(--muted); }
+.tour-start a { margin-left: 6px; white-space: nowrap; }
+.tour-card {
+  background: linear-gradient(135deg, rgba(255,255,255,.72), rgba(255,255,255,.5)); color: #1d1d1f;
+  backdrop-filter: blur(24px) saturate(160%); border: 1px solid rgba(255,255,255,.6); border-radius: 22px;
+  padding: 22px 24px 18px; box-shadow: 0 30px 80px rgba(0,0,0,.25), 0 2px 8px rgba(0,0,0,.08);
+  position: relative; max-width: 420px; justify-self: center; width: 100%;
+}
+.tour-row { position: relative; }
+.tour-row::after {
+  content: ""; position: absolute; right: 2%; top: 50%; width: 46%; aspect-ratio: 1; transform: translateY(-50%); z-index: -1;
+  background: radial-gradient(circle at 30% 30%, var(--green-2), transparent 60%), radial-gradient(circle at 70% 70%, #5b7cfa, transparent 60%);
+  filter: blur(40px); opacity: .45;
+}
+.tc-top { display: flex; justify-content: space-between; font-size: 12px; color: #6e6e73; }
+.tc-x { font-size: 13px; }
+.tc-title { font-size: 21px; font-weight: 700; margin: 10px 0 6px; display: flex; align-items: center; gap: 8px; }
+.tc-done { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #28c840; color: #fff; font-size: 13px;
+  animation: tc-pop 3.2s ease-in-out infinite; }
+@keyframes tc-pop { 0%, 30% { transform: scale(0); opacity: 0; } 40%, 85% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tc-done { animation: none; } }
+.tour-card p { margin: 0; font-size: 15px; line-height: 1.4; color: #1d1d1f; }
+.tc-keys { display: flex; gap: 6px; margin-top: 14px; }
+.tour-card kbd { background: rgba(0,0,0,.06); color: #1d1d1f; border-color: rgba(0,0,0,.08); font-size: 14px; padding: 4px 10px; }
+.tc-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 22px; font-size: 14px; }
+.tc-link { color: #0066cc; }
+.tc-btns { display: flex; gap: 8px; }
+.tc-btns span { padding: 4px 12px; border-radius: 8px; background: rgba(0,0,0,.06); }
+.tc-btns .tc-next { background: rgba(0,0,0,.1); }
+.tc-dots { display: flex; gap: 5px; margin-top: 16px; }
+.tc-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(0,0,0,.15); }
+.tc-dots i.on { background: var(--green); }
+@media (max-width: 860px) { .tour-row { grid-template-columns: 1fr; } .tour-row::after { display: none; } }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .tour-card { background: linear-gradient(135deg, rgba(58,58,62,.78), rgba(30,30,32,.7)); color: #f5f5f7; border-color: rgba(255,255,255,.12); }
+  :root:not([data-theme="light"]) .tour-card p, :root:not([data-theme="light"]) .tour-card kbd { color: #f5f5f7; }
+  :root:not([data-theme="light"]) .tour-card kbd, :root:not([data-theme="light"]) .tc-btns span { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.12); }
+  :root:not([data-theme="light"]) .tc-top { color: #a1a1a6; }
+  :root:not([data-theme="light"]) .tc-link { color: #4da3ff; }
+  :root:not([data-theme="light"]) .tc-dots i { background: rgba(255,255,255,.2); }
+  :root:not([data-theme="light"]) .tc-dots i.on { background: var(--green-2); }
+}
+:root[data-theme="dark"] .tour-card { background: linear-gradient(135deg, rgba(58,58,62,.78), rgba(30,30,32,.7)); color: #f5f5f7; border-color: rgba(255,255,255,.12); }
+:root[data-theme="dark"] .tour-card p, :root[data-theme="dark"] .tour-card kbd { color: #f5f5f7; }
+:root[data-theme="dark"] .tour-card kbd, :root[data-theme="dark"] .tc-btns span { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.12); }
+:root[data-theme="dark"] .tc-top { color: #a1a1a6; }
+:root[data-theme="dark"] .tc-link { color: #4da3ff; }
+:root[data-theme="dark"] .tc-dots i { background: rgba(255,255,255,.2); }
+:root[data-theme="dark"] .tc-dots i.on { background: var(--green-2); }
+
 footer { padding: 40px 0 60px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); }
 footer .wrap { display: flex; gap: 20px; flex-wrap: wrap; }
 footer .grow { flex: 1; }
@@ -312,6 +367,7 @@ footer .grow { flex: 1; }
       <a href="#workspaces">Workspaces</a>
       <a href="#layouts">Layouts</a>
       <a href="#features">Features</a>
+      <a href="#tour">Tour</a>
       <a href={docs}>Documentation</a>
       <a href="https://github.com/jklaiber/kachel">GitHub</a>
       <a class="pill" href="#install">Get Kachel</a>
@@ -455,14 +511,38 @@ footer .grow { flex: 1; }
   </div>
 </section>
 
-<section class="alt">
+<section class="alt" id="tour">
+  <div class="wrap tour-row">
+    <div class="reveal">
+      <p class="kicker">New to tiling?</p>
+      <h2>A tour that has you try it.</h2>
+      <p class="sub">Kachel shows you around with your own keys and your own windows. A card in the corner asks for one thing at a time: move focus, change the layout, switch workspaces, send a window away, find one, pause tiling. Do it, and the next one comes.</p>
+      <ul class="tour-points">
+        <li>Your keys, not the defaults: change a shortcut and the tour shows the new one.</li>
+        <li>On an empty workspace, so your work stays where it is.</li>
+        <li>Skip, go back or stop any time. VoiceOver reads every card.</li>
+      </ul>
+      <p class="tour-start">Start it from the welcome window, or Kachel's menu → <b>Take the Tour…</b> <a href={`${docs}#the-tour`}>More about the tour</a></p>
+    </div>
+    <div class="tour-card reveal" role="img" aria-label="The tour's card: step 4 of 11, Change the layout. Each press goes to the next layout; the bar shows which one is on. Keys: Option, Shift, Space.">
+      <div class="tc-top"><span>Kachel tour · 4 of 11</span><span class="tc-x">✕</span></div>
+      <div class="tc-title">Change the layout <span class="tc-done">✓</span></div>
+      <p>Each press goes to the next layout. The bar shows which one is on.</p>
+      <div class="tc-keys"><kbd>⌥</kbd><kbd>⇧</kbd><kbd>Space</kbd></div>
+      <div class="tc-foot"><span class="tc-link">Learn more</span><span class="tc-btns"><span>Back</span><span class="tc-next">Next</span></span></div>
+      <div class="tc-dots" aria-hidden="true">{Array.from({ length: 11 }, (_, i) => <i class={i < 4 ? 'on' : ''} />)}</div>
+    </div>
+  </div>
+</section>
+
+<section>
   <div class="wrap reveal">
     <p class="kicker">Get started</p>
     <h2>Up and tiling in a minute.</h2>
     <div class="steps">
       <div class="step"><h3>Install</h3><p>With Homebrew: <code>brew install --cask jklaiber/tap/kachel</code></p></div>
       <div class="step"><h3>Allow Accessibility</h3><p>The welcome window walks you through it and checks your macOS settings.</p></div>
-      <div class="step"><h3>Press ⌥1 … ⌥9</h3><p>Hold ⌥ for a moment to see every shortcut. Coming from Amethyst, yabai or AeroSpace? There's <a href={`${docs}../coming-from/`}>a guide</a>.</p></div>
+      <div class="step"><h3>Take the tour</h3><p>It has you try every key once, with your own windows. Coming from Amethyst, yabai or AeroSpace? There's <a href={`${docs}../coming-from/`}>a guide</a>.</p></div>
     </div>
   </div>
 </section>

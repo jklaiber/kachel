@@ -272,13 +272,16 @@ struct WelcomeView: View {
                 }
                 Spacer()
                 Button("Keyboard Shortcuts") { WindowManager.shared.showOverview(hint: "Press any key to close") }
+                Button("Done") { close() }
+                // The next step once the setup is done: the main button.
                 Button("Take the Tour") {
                     close()
                     WindowManager.shared.perform(.tour)
                 }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
                 .disabled(!rendering && !AXIsProcessTrusted())
                 .help("Try Kachel's keys one at a time, with your own windows")
-                Button("Done") { close() }.keyboardShortcut(.defaultAction)
             }
         }
         .padding(.horizontal, 28).padding(.top, 34).padding(.bottom, 24)

@@ -7,6 +7,9 @@ taken from its section here.
 
 ## [Unreleased]
 
+### Changed
+- Take the Tour is the welcome window's main button.
+
 ## [0.1.33] - 2026-12-05
 
 A tour that shows you Kachel with your own keys, and never two Kachels at

@@ -11,7 +11,8 @@
 side by side as you open them, nine workspaces switch instantly, and a bar,
 window search and scratchpads come built in. Set it up in a Settings window
 like System Settings, or in a YAML file. No turning off SIP, no fighting with
-Spaces.
+Spaces. New to tiling? **A built-in tour** has you try each thing once, with
+your own keys and windows.
 
 ![Kachel: three tiled windows, the focused one framed in orange, Kachel's bar along the bottom](docs/images/screenshots/desktop.png)
 
@@ -35,6 +36,10 @@ brew install --cask jklaiber/tap/kachel
 Open Kachel and grant Accessibility; the welcome window walks you through it and
 checks the macOS settings that get in the way. Quit Amethyst, yabai or AeroSpace
 first. Upgrades keep the permission.
+
+Then click **Take the Tour**: a card in the corner asks you to try one thing at
+a time (focus, layouts, workspaces, window search, the bar) and moves on when
+you've done it. It's in Kachel's menu whenever you want it again.
 
 ## What it does
 
