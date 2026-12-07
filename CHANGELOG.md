@@ -7,6 +7,10 @@ taken from its section here.
 
 ## [Unreleased]
 
+## [0.1.37] - 2026-12-07
+
+Your bar is also a launcher: windows, apps, commands, sums and your own scripts, one key away.
+
 ### Added
 - The bar menu (`mod-d`, the `menu` command): the bar turns into a prompt, like dmenu, to go to an open window, open an app, run a Kachel command (also on the window you're in: `move 4`, `close`), work out a sum (`12*7.5`, ↩ copies it) or run one of your scripts. Scripts live in `~/.config/kachel/scripts/` (more folders with `menu-scripts`); a few `# @kachel.` lines give one a title and arguments (`call sam`), with choices as you type from a command; the last line a script prints shows in the bar. With your own `keys:` section, add `mod-d: menu` to it.
 - `kachel menu`: pick one of the lines given on standard input in the bar; the one you pick is printed, like dmenu.
@@ -770,7 +774,8 @@ First release.
 - Configuration in `~/.config/kachel/config.yaml`, applied on save.
 - Homebrew: `brew install --cask jklaiber/tap/kachel`.
 
-[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.36...HEAD
+[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.37...HEAD
+[0.1.37]: https://github.com/jklaiber/kachel/compare/v0.1.36...v0.1.37
 [0.1.36]: https://github.com/jklaiber/kachel/compare/v0.1.35...v0.1.36
 [0.1.35]: https://github.com/jklaiber/kachel/compare/v0.1.34...v0.1.35
 [0.1.34]: https://github.com/jklaiber/kachel/compare/v0.1.33...v0.1.34
