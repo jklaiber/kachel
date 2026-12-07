@@ -48,6 +48,10 @@ you've done it. It's in Kachel's menu whenever you want it again.
 - **Eleven layouts**, from Tall and Three-column to BSP, a starting layout per
   workspace; drag edges to resize.
 - **A bar along the bottom** of every display, in the style of the menu bar.
+- **The bar menu** (`mod-d`): the bar turns into a prompt, like dmenu, to go
+  to a window, open an app, run a command, work out a sum, or run
+  [your own scripts](https://jklaiber.github.io/kachel/scripts/) with
+  arguments and choices.
 - **Window search** (`mod-p`), **app rules** (`mod-shift-p`) and **scratchpads**
   (`mod-s`).
 - **Trackpad swipes** between workspaces, mouse drag-to-swap, focus border.
@@ -71,6 +75,7 @@ you've done it. It's in Kachel's menu whenever you want it again.
 | Workspaces | its own, instant | its own, instant | macOS Spaces | macOS Spaces |
 | Tiling | master and stack, 11 layouts | i3's tree | BSP, stack, float | master and stack |
 | Bar | built in | bring your own | bring your own | none |
+| Launcher, your scripts | built in, in the bar | no | no | no |
 | Set up in | a settings window or YAML | a TOML file | a shell script | a preferences window or YAML |
 | Command line, events | yes | yes | yes | no |
 
@@ -123,6 +128,7 @@ in the icon: nine glazed tiles for nine workspaces.
 | `mod-h` / `mod-l` | narrower / wider master |
 | `mod-shift-space` | next layout |
 | `mod-p` | search windows |
+| `mod-d` | the bar menu: windows, apps, commands, your scripts |
 | `mod-tab` | back to the previous workspace |
 
 All of them are in the [keys page](https://jklaiber.github.io/kachel/keys/).

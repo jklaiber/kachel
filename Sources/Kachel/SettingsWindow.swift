@@ -1306,7 +1306,7 @@ struct CommandPicker: View {
                     item(.focusNextScreen); item(.focusPrevScreen); item(.shiftToNextScreen); item(.shiftToPrevScreen)
                 }
                 Section("Tools") {
-                    item(.windowSearch); item(.appRule)
+                    item(.menu); item(.windowSearch); item(.appRule)
                     if !settings.scratchpads.isEmpty {
                         Menu("Scratchpad") { ForEach(settings.scratchpads, id: \.name) { p in Button(p.name) { onPick(.scratchpad(p.name)) } } }
                     }

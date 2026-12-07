@@ -429,6 +429,62 @@ footer .grow { flex: 1; }
 .wmore a { color: var(--blue); }
 @media (prefers-reduced-motion: reduce) { .wcard { animation: none; } }
 
+
+/* the bar menu */
+.bm {
+  position: relative; height: 250px; border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); margin-top: 56px;
+  background:
+    radial-gradient(120% 90% at 0% 0%, #1f6f7a 0%, transparent 55%),
+    radial-gradient(120% 120% at 100% 0%, #c47452 0%, transparent 55%),
+    radial-gradient(140% 120% at 50% 100%, #24324d 0%, #1b2236 60%);
+  color: #f5f5f7; font: 15px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; letter-spacing: 0;
+}
+.bm-win { position: absolute; top: 12px; bottom: 58px; border-radius: 10px; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+.bm-win.a { left: 12px; width: calc(50% - 18px); }
+.bm-win.b { left: calc(50% + 6px); right: 12px; bottom: calc(50% + 32px); }
+.bm-win.c { left: calc(50% + 6px); right: 12px; top: calc(50% - 20px); }
+.bm-bar {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 46px; display: flex; align-items: center; padding: 0 14px;
+  background: rgba(30,30,34,.55); backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.1); cursor: text;
+}
+.bm-idle, .bm-open, .bm-msg { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; height: 100%; }
+[hidden] { display: none !important; }
+.bm-ws { display: flex; gap: 2px; }
+.bm-ws > * { width: 24px; text-align: center; padding: 4px 0; border-radius: 6px; font-weight: 400; color: rgba(255,255,255,.55); }
+.bm-ws b { color: #f5f5f7; } .bm-ws .on { background: rgba(255,255,255,.2); }
+.bm-lay { color: rgba(255,255,255,.6); }
+.bm-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.bm-right { margin-left: auto; display: flex; gap: 16px; white-space: nowrap; }
+.bm-hint { color: rgba(255,255,255,.55); }
+.bm-glass { width: 16px; height: 16px; flex: none; color: rgba(255,255,255,.6); }
+.bm-prompt { color: rgba(255,255,255,.6); white-space: nowrap; flex: none; }
+.bm-field { position: relative; flex: none; width: clamp(110px, 18%, 220px); height: 22px; display: flex; align-items: center; }
+.bm-field input, .bm-typed { position: absolute; inset: 0; font: inherit; color: inherit; background: none; border: 0; outline: 0; padding: 0; margin: 0; white-space: pre; overflow: hidden; line-height: 22px; }
+.bm-field input { caret-color: #f5f5f7; }
+.bm-field input::placeholder { color: rgba(255,255,255,.4); }
+.bm.auto .bm-field input { visibility: hidden; }
+.bm:not(.auto) .bm-typed { display: none; }
+.bm-typed::after { content: ""; display: inline-block; width: 1.5px; height: 17px; margin-left: 1px; vertical-align: -3px; background: #f5f5f7; animation: bmblink 1s steps(1) infinite; }
+@keyframes bmblink { 50% { opacity: 0; } }
+.bm-list { display: flex; gap: 4px; min-width: 0; flex: 1; overflow: hidden; align-items: center; }
+.bm-item { display: flex; align-items: center; gap: 7px; padding: 5px 9px; border-radius: 7px; white-space: nowrap; flex: none; cursor: pointer; }
+.bm-item:hover { background: rgba(255,255,255,.1); }
+.bm-item.sel { background: #0a84ff; }
+.bm-item .d { color: rgba(255,255,255,.55); } .bm-item.sel .d { color: rgba(255,255,255,.75); }
+.bm-ic { width: 17px; height: 17px; border-radius: 4.5px; flex: none; display: grid; place-items: center; font: 600 10px/1 -apple-system, sans-serif; color: #fff; }
+.bm-ic.g { background: none; color: rgba(255,255,255,.65); font-size: 14px; } .bm-item.sel .bm-ic.g { color: #fff; }
+.bm-none { color: rgba(255,255,255,.4); }
+.bm-msg { gap: 10px; }
+.bm-script { display: grid; grid-template-columns: 1fr 1.1fr; gap: 40px; align-items: center; margin-top: 70px; }
+.bm-script h3 { font-size: 28px; letter-spacing: -.03em; line-height: 1.15; margin: 0 0 12px; }
+.bm-script p { color: var(--muted); font-size: 17px; margin: 0 0 12px; }
+.bm-script a { color: var(--blue); }
+.bm-script .cli { margin: 0; font-size: 14px; }
+.cli .k { color: #a5d6ff; }
+@media (max-width: 760px) { .bm-script { grid-template-columns: 1fr; } .bm-hint, .bm-lay { display: none; } }
+@media (prefers-reduced-motion: reduce) { .bm-typed::after { animation: none; } }
+
 /* settings: the window, its sidebar clickable */
 .sstage { position: relative; max-width: 880px; width: 100%; margin: 26px auto 0; line-height: 0; }
 .sstage img { width: 100%; height: auto; display: block; border-radius: 0; margin: 0; padding: 0; transition: opacity .3s; }
@@ -459,6 +515,7 @@ footer .grow { flex: 1; }
       <a href="#workspaces">Workspaces</a>
       <a href="#layouts">Layouts</a>
       <a href="#widgets">Bar</a>
+      <a href="#menu">Menu</a>
       <a href="#features">Features</a>
       <a href="#tour">Tour</a>
       <a href={docs}>Documentation</a>
@@ -579,7 +636,60 @@ footer .grow { flex: 1; }
   </div>
 </section>
 
-<section class="alt" id="features">
+<section class="alt" id="menu">
+  <div class="wrap center reveal">
+    <p class="kicker">The bar menu</p>
+    <h2>Your bar is also a launcher.</h2>
+    <p class="sub">Press <kbd>⌥</kbd> <kbd>D</kbd> and the bar turns into a prompt, like dmenu. Go to a window, open an app, move the one you're in, work out a sum, or run a script of yours. Nothing opens over your work.</p>
+  </div>
+  <div class="wrap reveal">
+    <div class="bm" id="bm">
+      <div class="bm-win a" aria-hidden="true"></div><div class="bm-win b" aria-hidden="true"></div><div class="bm-win c" aria-hidden="true"></div>
+      <div class="bm-bar" id="bmbar">
+        <div class="bm-idle" id="bmidle">
+          <span class="bm-ws"><b class="on">1</b><b>2</b><b>3</b><span>4</span><span>5</span></span>
+          <span class="bm-lay">Tall</span><span class="bm-title">Terminal — ~/git/kachel</span>
+          <span class="bm-right"><span class="bm-hint">click here, or press ⌥D</span><span id="bmclock"></span></span>
+        </div>
+        <div class="bm-open" id="bmopen" hidden>
+          <svg class="bm-glass" id="bmglass" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.6" cy="6.6" r="4.9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.3 10.3 14.4 14.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <span class="bm-prompt" id="bmprompt" hidden></span>
+          <span class="bm-field"><span class="bm-typed" id="bmtyped"></span><input id="bmq" aria-label="The bar menu: type to find a window, an app, a command or a script" autocomplete="off" spellcheck="false" placeholder=""></span>
+          <div class="bm-list" id="bmlist" role="listbox" aria-label="Matches"></div>
+        </div>
+        <div class="bm-msg" id="bmmsg" hidden aria-live="polite"><span class="bm-prompt" id="bmmsgfrom"></span><span id="bmmsgtext"></span></div>
+      </div>
+    </div>
+    <div class="wchips" id="bmchips" role="group" aria-label="Examples">
+      <button class="wchip" data-s="0">Go to a window</button>
+      <button class="wchip" data-s="1">Open an app</button>
+      <button class="wchip" data-s="2">Move this window</button>
+      <button class="wchip" data-s="3">Do the math</button>
+      <button class="wchip" data-s="4">Run a script</button>
+      <button class="wchip" data-s="5">Pick a name</button>
+    </div>
+    <p class="wcap" id="bmcap">Type a few letters: your open windows come first, with their workspace beside them. ↩ takes you there.</p>
+    <p class="try">It's live: click the bar and type. Try <code>slack</code>, <code>move 2</code>, <code>12*7.5</code>, <code>tz 9am PST</code> or <code>call s</code>.</p>
+  </div>
+  <div class="wrap reveal">
+    <div class="bm-script">
+      <div>
+        <h3>A script is a file with a few comments.</h3>
+        <p>Put any script in <code>~/.config/kachel/scripts/</code>: bash, Python, whatever you like. A few comment lines give it a name, arguments and choices to pick from. What it prints last shows in the bar.</p>
+        <p><a href={`${home}scripts/`}>How to write one</a> · <a href="https://github.com/jklaiber/kachel/tree/main/examples/scripts">Examples to copy</a></p>
+      </div>
+      <pre class="cli"><span class="o">#!/bin/bash</span>
+<span class="k"># @kachel.title</span> Call in Teams
+<span class="k"># @kachel.argument</span> Who
+<span class="k"># @kachel.choices</span> cat people.tsv
+
+open "msteams://…/call/0/0?users=$1"
+echo "Calling $1"</pre>
+    </div>
+  </div>
+</section>
+
+<section id="features">
   <div class="wrap reveal">
     <p class="kicker">And everything around it</p>
     <h2>Made for the Mac you have.</h2>
@@ -648,7 +758,7 @@ footer .grow { flex: 1; }
   </div>
 </section>
 
-<section id="tour">
+<section class="alt" id="tour">
   <div class="wrap tour-row">
     <div class="reveal">
       <p class="kicker">New to tiling?</p>
@@ -672,7 +782,7 @@ footer .grow { flex: 1; }
   </div>
 </section>
 
-<section class="alt">
+<section>
   <div class="wrap reveal">
     <p class="kicker">Get started</p>
     <h2>Up and tiling in a minute.</h2>
@@ -923,6 +1033,276 @@ document.getElementById('copy').addEventListener('click', e => {
 
 const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }), { threshold: .12 });
 document.querySelectorAll('.reveal').forEach(x => io.observe(x));
+
+// ---------- the bar menu ----------
+(() => {
+  const stage = document.getElementById('bm');
+  if (!stage) return;
+  const $ = (id) => document.getElementById(id);
+  const idle = $('bmidle'), open = $('bmopen'), msg = $('bmmsg'), list = $('bmlist'), q = $('bmq'), typed = $('bmtyped');
+  const glass = $('bmglass'), prompt = $('bmprompt'), cap = $('bmcap');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pad = (n) => String(n).padStart(2, '0');
+  const tick = () => { const d = new Date(); $('bmclock').textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  tick(); setInterval(tick, 20000);
+
+  // What's in it: like the real one, a little smaller.
+  const APPS = [['Safari', '#1e88e5'], ['Slack', '#611f69'], ['Mail', '#2f80ed'], ['Music', '#fa3c5a'], ['Maps', '#34a853'],
+    ['Messages', '#30c55a'], ['Notes', '#e0b000'], ['Calendar', '#ff3b30'], ['Terminal', '#2b2b2b'], ['TextEdit', '#8e8e93'],
+    ['System Settings', '#7d7d82'], ['Visual Studio Code', '#1f8ad2'], ['Microsoft Teams', '#5b5fc7'], ['Figma', '#a259ff'],
+    ['Finder', '#2d9cdb'], ['Photos', '#ff9500'], ['Preview', '#3b82f6'], ['Xcode', '#1c7ced']];
+  const color = Object.fromEntries(APPS);
+  const win = (app, title, ws, focused) => ({ kind: 'win', t: `${app} — ${title}`, app, title, d: ws, focused });
+  const ITEMS = [
+    win('Terminal', '~/git/kachel', '1', true), win('Slack', '#design', '3'), win('Safari', 'Kachel docs', '1'), win('Mail', 'Inbox — 3 new', '2'),
+    ...APPS.map(([t]) => ({ kind: 'app', t })),
+    ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ kind: 'cmd', t: `Workspace ${n}`, said: `On workspace ${n}` })),
+    ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ kind: 'cmd', t: `Move window to workspace ${n}`, said: `Terminal went to workspace ${n}` })),
+    ...['Tall', 'Wide', 'BSP', 'Three-column', 'Full'].map((l) => ({ kind: 'cmd', t: `Layout: ${l}`, said: `${l} it is` })),
+    { kind: 'cmd', t: 'Close window', said: 'Closed' }, { kind: 'cmd', t: 'Swap with master', said: 'Terminal is the master now' },
+    { kind: 'cmd', t: 'Float / tile window', said: 'Terminal floats' }, { kind: 'cmd', t: 'Toggle fullscreen', said: 'Fullscreen' },
+    { kind: 'cmd', t: 'Show scratchpad notes', said: 'Your notes' }, { kind: 'cmd', t: 'Kachel Settings', said: 'Settings are open' },
+    { kind: 'script', t: 'Time zone', keys: ['tz', 'time'], arg: 'Time and zone, e.g. 10:00 IST', run: (a) => tz(a) },
+    { kind: 'script', t: 'Call in Teams', keys: ['call'], arg: 'Who', run: (a) => `Calling ${a}`,
+      choices: [['Sam Huber', 'Sam Huber'], ['Sven Roth', 'Sven Roth'], ['Anna Keller', 'Anna Keller'], ['Ben Walter', 'Ben Walter']] },
+    { kind: 'script', t: 'Stop a server on a port', keys: ['kill-port', 'stop'], arg: 'Port', run: (a) => `Stopped ${{ 3000: 'node', 5173: 'vite', 8080: 'java' }[a] || 'it'} on ${a}`,
+      choices: [['3000  node', '3000'], ['5173  vite', '5173'], ['8080  java', '8080']] },
+    { kind: 'script', t: 'Copy my IP address', keys: ['ip', 'copy'], run: () => '203.0.113.7 copied' },
+    { kind: 'script', t: 'Toggle dark mode', keys: ['dark-mode', 'toggle'], run: () => 'Dark mode on' },
+  ];
+
+  // Matching, as Kachel does it: letters in order, word starts count most.
+  const isWordChar = (c) => /[\p{L}\p{N}]/u.test(c);
+  const upper = (c) => c !== c.toLowerCase(), lower = (c) => c !== c.toUpperCase();
+  function score(query, text) {
+    const qs = [...query.toLowerCase()], o = [...text], t = o.map((c) => c.toLowerCase());
+    let best = null;
+    for (let s = 0; s < t.length; s++) {
+      if (t[s] !== qs[0]) continue;
+      let qi = 0, sc = 0, last = -2;
+      for (let i = s; i < t.length && qi < qs.length; i++) {
+        if (t[i] !== qs[qi]) continue;
+        let v = 1;
+        if (i === last + 1) v += 5;
+        if (i === 0 || !isWordChar(t[i - 1])) v += 8; else if (upper(o[i]) && lower(o[i - 1])) v += 6;
+        sc += v; last = i; qi++;
+      }
+      if (qi < qs.length) break;
+      best = Math.max(best ?? -1e9, sc - Math.floor(s / 4));
+    }
+    return best;
+  }
+  function startsWord(tok, text) {
+    const o = [...text];
+    for (let i = 0; i < o.length; i++) {
+      if (o[i].toLowerCase() !== tok[0]) continue;
+      const at = i === 0 || !isWordChar(o[i - 1]) || (upper(o[i]) && lower(o[i - 1]));
+      if (at && score(tok, o.slice(i).join('')) != null) return true;
+    }
+    return false;
+  }
+  const words = (it) => it.kind === 'win' ? [it.app, it.title] : it.kind === 'script' ? [it.t, ...it.keys] : [it.t];
+  function results(text, items) {
+    const toks = text.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!toks.length) return items.filter((i) => i.kind === 'win' && !i.focused).concat(items.filter((i) => i.kind !== 'win'));
+    return items.map((it, idx) => {
+      let total = 0;
+      for (const tk of toks) {
+        const s = Math.max(...words(it).map((w) => score(tk, w) ?? -1e9));
+        if (s < -1e8) return null;
+        total += s;
+      }
+      if (it.kind === 'win') total += it.focused ? -46 : 4;
+      return { it, idx, total, starts: toks.every((tk) => words(it).some((w) => startsWord(tk, w))) };
+    }).filter(Boolean).sort((a, b) => (b.starts - a.starts) || (b.total - a.total) || (a.it.t.length - b.it.t.length) || (a.idx - b.idx)).map((x) => x.it);
+  }
+
+  // The calculator.
+  function calc(text) {
+    let t = text.trim().replace(/^=/, '').replace(/[×xX]/g, '*').replace(/÷/g, '/');
+    if (!t.includes('.') && t.includes(',')) t = t.replace(/,/g, '.');
+    if (!/^[0-9.+\-*/%^() ]+$/.test(t) || !/\d/.test(t) || !/[+\-*/%^(]/.test(t) || /^-\s*[\d.]+$/.test(t)) return null;
+    const c = t.replace(/ /g, ''); let i = 0;
+    const eat = (ch) => c[i] === ch ? (i++, true) : false;
+    const sum = () => { let v = prod(); while (v != null) { if (eat('+')) { const r = prod(); v = r == null ? null : v + r; } else if (eat('-')) { const r = prod(); v = r == null ? null : v - r; } else break; } return v; };
+    const prod = () => { let v = un(); while (v != null) { if (eat('*')) { const r = un(); v = r == null ? null : v * r; } else if (eat('/')) { const r = un(); v = !r ? null : v / r; } else if (eat('%')) { const r = un(); v = !r ? null : v % r; } else break; } return v; };
+    const un = () => eat('-') ? (((v) => v == null ? null : -v)(un())) : eat('+') ? un() : pw();
+    const pw = () => { const b = atom(); if (b != null && eat('^')) { const e = un(); return e == null ? null : b ** e; } return b; };
+    const atom = () => { if (eat('(')) { const v = sum(); return v != null && eat(')') ? v : null; } const m = /^[0-9.]+/.exec(c.slice(i)); if (!m) return null; i += m[0].length; const n = Number(m[0]); return Number.isNaN(n) ? null : n; };
+    const v = sum();
+    if (v == null || i !== c.length || !Number.isFinite(v)) return null;
+    return Number.isInteger(v) ? String(v) : String(Number(v.toPrecision(10)));
+  }
+
+  // The tz example script, in your time zone.
+  const ZONES = { ist: 330, pst: -480, pdt: -420, est: -300, edt: -240, cst: -360, cet: 60, cest: 120, bst: 60, gmt: 0, utc: 0, jst: 540, sgt: 480, aest: 600,
+    tokyo: 540, london: 0, 'new york': -300, zurich: 60, berlin: 60, sydney: 660, singapore: 480, 'san francisco': -480 };
+  function tz(text) {
+    const m = /^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s+(.+)$/i.exec(text.trim());
+    if (!m) return 'Try: tz 10:00 IST';
+    let h = +m[1]; const mi = +(m[2] || 0), ap = (m[3] || '').toLowerCase(), off = ZONES[m[4].trim().toLowerCase()];
+    if (ap === 'pm' && h < 12) h += 12; if (ap === 'am' && h === 12) h = 0;
+    if (off == null) return `Don't know the zone ${m[4].trim()}`;
+    const d = new Date(); d.setUTCHours(0, h * 60 + mi - off, 0, 0);
+    const now = new Date(), day = d.toDateString() === now.toDateString() ? '' : ' ' + d.toLocaleDateString('en-GB', { weekday: 'short' });
+    return `${text.trim()} = ${pad(d.getHours())}:${pad(d.getMinutes())} here${day} (copied)`;
+  }
+
+  // ---- the strip ----
+  let state = 'idle', shown = [], sel = 0, first = 0, argFor = null, msgTimer = null, user = false;
+  const ic = (it) => {
+    if (it.kind === 'win' || it.kind === 'app') { const a = it.app || it.t; return `<span class="bm-ic" style="background:${color[a] || '#666'}">${a[0]}</span>`; }
+    return `<span class="bm-ic g">${{ cmd: '▦', script: '›_', calc: '=', choice: '' }[it.kind] ?? ''}</span>`;
+  };
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const text = () => user ? q.value : typed.textContent;
+  function setText(t) { q.value = t; typed.textContent = t; }
+
+  function draw() {
+    if (!shown.length) { list.innerHTML = `<span class="bm-none">${argFor ? '↩ ' + esc(argFor.it.t) : 'no match'}</span>`; return; }
+    if (sel < first) first = sel;
+    for (;;) {
+      list.innerHTML = (first > 0 ? '<span class="bm-none">‹</span>' : '') + shown.slice(first, first + 14).map((it, k) => {
+        const i = first + k;
+        const label = argFor && !argFor.choices ? '↩ ' + it.t : it.t;
+        return `<div class="bm-item${i === sel ? ' sel' : ''}" role="option" aria-selected="${i === sel}" data-i="${i}">${it.kind === 'choice' || it.kind === 'calc' ? '' : ic(it)}<span>${esc(label)}</span>${it.d ? `<span class="d">${esc(it.d)}</span>` : ''}</div>`;
+      }).join('');
+      const el = list.querySelector('.sel');
+      if (!el || first >= sel || el.offsetLeft + el.offsetWidth <= list.clientWidth) break;
+      first++;
+    }
+  }
+
+  function refilter() {
+    const t = text();
+    sel = 0; first = 0;
+    if (!argFor) {
+      const lt = t.toLowerCase();
+      let best = null;
+      for (const it of ITEMS) if (it.arg) for (const k of [...it.keys, it.t.toLowerCase()]) if (lt.startsWith(k + ' ') && k.length > (best?.k.length ?? 0)) best = { it, k };
+      if (best) return enterArg(best.it, t.slice(0, best.k.length), t.slice(best.k.length + 1));
+    }
+    if (argFor) {
+      q.placeholder = t ? '' : argFor.it.arg;
+      if (argFor.choices) {
+        shown = results(t, argFor.choices.map(([title, value]) => ({ kind: 'choice', t: title, value })));
+        if (!t) shown = argFor.choices.map(([title, value]) => ({ kind: 'choice', t: title, value }));
+      } else shown = [argFor.it];
+    } else {
+      q.placeholder = '';
+      shown = t.trim() ? results(t, ITEMS) : [];
+      const r = calc(t);
+      if (r != null) shown.unshift({ kind: 'calc', t: '= ' + r, value: r });
+    }
+    draw();
+  }
+  function enterArg(it, keyword, rest) {
+    argFor = { it, keyword, choices: it.choices };
+    glass.toggleAttribute('hidden', true); prompt.hidden = false; prompt.textContent = keyword + ' ›';
+    setText(rest); refilter();
+  }
+  function leaveArg() {
+    const k = argFor.keyword; argFor = null;
+    glass.toggleAttribute('hidden', false); prompt.hidden = true; setText(k); refilter();
+  }
+  function show(which) {
+    state = which; idle.hidden = which !== 'idle'; open.hidden = which !== 'open'; msg.hidden = which !== 'msg';
+  }
+  function openMenu(live) {
+    clearTimeout(msgTimer);
+    user = live; stage.classList.toggle('auto', !live);
+    argFor = null; glass.toggleAttribute('hidden', false); prompt.hidden = true; setText(''); shown = []; show('open'); refilter();
+    if (live) q.focus({ preventScroll: true });
+  }
+  function close() { argFor = null; show('idle'); if (document.activeElement === q) q.blur(); }
+  function say(from, t) {
+    show('msg'); $('bmmsgfrom').textContent = from + ' ›'; $('bmmsgtext').textContent = t;
+    clearTimeout(msgTimer); msgTimer = setTimeout(close, 2600);
+  }
+  function choose(i) {
+    if (argFor) {
+      let arg = text().trim();
+      if (argFor.choices && shown[i]) arg = shown[i].value;
+      if (!arg) return;
+      const it = argFor.it; argFor = null;
+      return say(it.t, it.run(arg));
+    }
+    const it = shown[i];
+    if (!it) return;
+    if (it.arg) return enterArg(it, it.keys[0], '');
+    if (it.kind === 'win') return say(it.app, `on workspace ${it.d}`);
+    if (it.kind === 'app') return say(it.t, 'opening');
+    if (it.kind === 'calc') return say('=', `${it.value} copied`);
+    if (it.kind === 'cmd') return say(it.t, it.said);
+    if (it.kind === 'script') return say(it.t, it.run());
+  }
+  function move(by) { if (shown.length) { sel = (sel + by + shown.length) % shown.length; draw(); } }
+
+  // ---- you ----
+  q.addEventListener('input', () => { if (user) refilter(); });
+  q.addEventListener('keydown', (e) => {
+    const k = e.key, inArg = !!argFor;
+    if (k === 'Tab' || k === 'ArrowDown' || (k === 'ArrowRight' && !inArg)) { if (k === 'Tab' && e.shiftKey) move(-1); else move(+1); e.preventDefault(); }
+    else if (k === 'ArrowUp' || (k === 'ArrowLeft' && !inArg)) { move(-1); e.preventDefault(); }
+    else if (k === 'Enter') { choose(sel); e.preventDefault(); }
+    else if (k === 'Escape') { close(); e.preventDefault(); }
+    else if (k === 'Backspace' && inArg && !q.value) { leaveArg(); e.preventDefault(); }
+  });
+  q.addEventListener('blur', () => setTimeout(() => { if (user && state === 'open' && document.activeElement !== q) close(); }, 120));
+  list.addEventListener('mousedown', (e) => e.preventDefault());
+  list.addEventListener('click', (e) => { const el = e.target.closest('.bm-item'); if (el) { stop(); if (!user) { user = true; stage.classList.remove('auto'); } sel = +el.dataset.i; draw(); choose(sel); } });
+  $('bmbar').addEventListener('click', (e) => { if (e.target.closest('.bm-item')) return; if (state !== 'open' || !user) { stop(); openMenu(true); } else q.focus(); });
+  let inView = false;
+  document.addEventListener('keydown', (e) => {
+    if (e.altKey && e.code === 'KeyD' && inView) { e.preventDefault(); stop(); openMenu(true); }
+  });
+
+  // ---- examples that play by themselves ----
+  const SCENES = [
+    { text: 'slack', cap: 'Type a few letters: your open windows come first, with their workspace beside them. ↩ takes you there.' },
+    { text: 'fig', cap: 'Apps you have installed, wherever they are. The ones you use come first next time.' },
+    { text: 'move 4', cap: 'Things to do with the window you’re in: move it, float it, make it the master, close it.' },
+    { text: '12*7.5', cap: 'Type a sum and the answer is the first match. ↩ copies it.' },
+    { text: 'tz 10:00 IST', cap: 'Your own scripts, with arguments. This one says what 10:00 in India is where you are.' },
+    { text: 'call s', moves: 1, cap: 'A script can offer choices as you type. ⇥ goes through them, ↩ takes one.' },
+  ];
+  const chips = [...document.querySelectorAll('#bmchips .wchip')];
+  let token = 0, looping = false, chosen = false;
+  const wait = (ms, my) => new Promise((res, rej) => setTimeout(() => my === token ? res() : rej(0), ms));
+  function stop() { token++; looping = false; chips.forEach((c) => c.setAttribute('aria-selected', 'false')); }
+  async function play(n, my) {
+    const s = SCENES[n];
+    chips.forEach((c, k) => c.setAttribute('aria-selected', String(k === n)));
+    cap.textContent = s.cap;
+    openMenu(false);
+    if (still) { for (const ch of s.text) { typed.textContent += ch; } refilter(); for (let m = 0; m < (s.moves || 0); m++) move(1); return; }
+    await wait(500, my);
+    for (const ch of s.text) {
+      // Typing after "call " goes to the argument, as in Kachel.
+      typed.textContent += ch; refilter();
+      await wait(ch === ' ' ? 180 : 110, my);
+    }
+    await wait(1000, my);
+    for (let m = 0; m < (s.moves || 0); m++) { move(1); await wait(700, my); }
+    choose(sel);
+    await wait(2700, my);
+  }
+  async function loop() {
+    if (looping || chosen || still || !inView) return;
+    looping = true; const my = ++token;
+    try { for (let n = 0; ; n = (n + 1) % SCENES.length) { await play(n, my); await wait(600, my); } } catch { /* stopped */ }
+  }
+  chips.forEach((c) => c.addEventListener('click', async () => {
+    chosen = true; stop(); const my = ++token;
+    try { await play(+c.dataset.s, my); } catch { /* another one */ }
+  }));
+  q.addEventListener('focus', () => { if (!user) { stop(); chosen = true; openMenu(true); } });
+  new IntersectionObserver((es) => {
+    inView = es[0].isIntersecting;
+    if (inView) loop(); else if (looping) { stop(); close(); }
+  }, { threshold: .5 }).observe(stage);
+  if (still) play(0, token);
+})();
 
 // ---------- settings: click the sidebar ----------
 (() => {

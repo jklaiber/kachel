@@ -50,6 +50,7 @@ Turn the option off in that app, or use a `mod` that isn't one-sided.
 | `mod-,` / `mod-.` | focus next / previous display |
 | `mod-shift-,` / `mod-shift-.` | send the window to the next / previous display |
 | `mod-p` | search windows |
+| `mod-d` | [the bar menu](/kachel/menu/): apps, commands, your scripts |
 | `mod-shift-p` | always open this app on a workspace |
 | `mod-s` | terminal scratchpad |
 | `mod-z` | re-tile |
@@ -108,6 +109,7 @@ In a terminal:
 | `shrink`, `expand`, `inc-master`, `dec-master` | the master area |
 | `taller`, `shorter`, `reset-sizes` | window sizes |
 | `toggle-float`, `close` | the focused window |
+| `menu` | [the bar menu](/kachel/menu/) |
 | `window-search`, `app-rule` | search windows, set an app rule |
 | `scratchpad NAME` | show / hide a scratchpad |
 | `terminal`, `spawn COMMAND` | run something |

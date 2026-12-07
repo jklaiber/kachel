@@ -1,0 +1,228 @@
+import XCTest
+@testable import KachelCore
+
+/// The bar menu: what matches, scripts and their arguments.
+final class LauncherTests: XCTestCase {
+    private let raycast = """
+    #!/bin/bash
+
+    # Required parameters:
+    # @raycast.schemaVersion 1
+    # @raycast.title Call someone in Teams
+    # @raycast.mode silent
+    # @raycast.argument1 { "type": "text", "placeholder": "Name" }
+
+    open "msteams://teams.microsoft.com/l/call/0/0?users=$1"
+    """
+
+    private func app(_ name: String) -> Launcher.Item { .init(title: name, kind: .app(path: "/Applications/\(name).app")) }
+    private var call: Launcher.Item {
+        let s = Launcher.script(path: "/s/call.sh", text: raycast)
+        return .init(title: s.title, kind: .script(s))
+    }
+
+    func testRaycastScript() {
+        let s = Launcher.script(path: "/s/call.sh", text: raycast)
+        XCTAssertEqual(s.title, "Call someone in Teams")
+        XCTAssertEqual(s.keywords, ["call"])
+        XCTAssertEqual(s.arguments, [.init(placeholder: "Name", optional: false)])
+        XCTAssertEqual(s.interpreter, "/bin/bash")
+    }
+
+    func testPlainScriptIsNamedByItsFile() {
+        let s = Launcher.script(path: "/s/open-ticket.py", text: "#!/usr/bin/env python3\nprint(1)\n")
+        XCTAssertEqual(s.title, "Open ticket")
+        XCTAssertEqual(s.keywords, ["open-ticket", "open"])
+        XCTAssertEqual(s.arguments, [])
+        XCTAssertEqual(s.interpreter, "/usr/bin/env python3")
+    }
+
+    func testOptionalAndSeveralArguments() {
+        let s = Launcher.script(path: "/s/t.sh", text: """
+        // @raycast.title Translate
+        // @raycast.argument2 { "type": "text", "placeholder": "to", "optional": true }
+        // @raycast.argument1 { "type": "text", "placeholder": "text" }
+        """)
+        XCTAssertEqual(s.arguments.map(\.placeholder), ["text", "to"])
+        XCTAssertEqual(s.arguments.map(\.optional), [false, true])
+    }
+
+    func testTypingANameAndAnArgument() throws {
+        let items = [app("Calendar"), call]
+        let (item, arg) = try XCTUnwrap(Launcher.argumentMode("call sam huber", in: items))
+        XCTAssertEqual(item, call)
+        XCTAssertEqual(arg, "sam huber")
+        XCTAssertNil(Launcher.argumentMode("call", in: items), "not before the space")
+        XCTAssertNil(Launcher.argumentMode("cal", in: items))
+        XCTAssertNotNil(Launcher.argumentMode("Call Someone In Teams sam", in: items), "the whole title works too")
+    }
+
+    func testArgumentsSplit() {
+        XCTAssertEqual(Launcher.split("sam huber", into: 1), ["sam huber"])
+        XCTAssertEqual(Launcher.split("hello world fr", into: 2), ["hello", "world fr"])
+        XCTAssertEqual(Launcher.split("  ", into: 1), [])
+    }
+
+    func testMatchesBestFirst() {
+        let items = [app("Safari Technology Preview"), app("Mail"), app("Safari"), app("Messages")]
+        XCTAssertEqual(Launcher.results("saf", in: items).map(\.title), ["Safari", "Safari Technology Preview"])
+        XCTAssertEqual(Launcher.results("zzz", in: items), [])
+    }
+
+    func testRecentUseDoesNotBeatAWordStart() {
+        let items = [app("System Settings"), app("Terminal"), app("TextEdit"), app("Microsoft Teams")]
+        let r = Launcher.results("te", in: items, recent: [app("System Settings").key]).map(\.title)
+        XCTAssertEqual(r.last, "System Settings")
+        // Among word starts, recent use still lifts.
+        XCTAssertEqual(Launcher.results("te", in: items, recent: [app("Microsoft Teams").key]).first?.title, "Microsoft Teams")
+    }
+
+    private func window(_ app: String, _ title: String, id: WindowID, focused: Bool = false) -> Launcher.Item {
+        .window(id: id, pid: 1, app: app, title: title, workspace: "3", focused: focused)
+    }
+
+    func testWindowsComeBeforeTheirApp() {
+        let items = [app("Slack"), window("Slack", "#team", id: 7), app("Safari")]
+        XCTAssertEqual(Launcher.results("slack", in: items).map(\.title), ["Slack — #team", "Slack"])
+        XCTAssertEqual(Launcher.results("team", in: items).first?.title, "Slack — #team", "by the window's title too")
+        XCTAssertEqual(items[1].detail, "3")
+    }
+
+    func testTheWindowYoureInGoesLast() {
+        let items = [window("Mail", "Inbox", id: 1, focused: true), window("Music", "", id: 2), app("Maps")]
+        XCTAssertEqual(Launcher.results("m", in: items).last?.title, "Mail — Inbox")
+        XCTAssertEqual(Launcher.results("", in: items).map(\.title), ["Music", "Maps", "Mail — Inbox"])
+    }
+
+    func testWindowActions() {
+        let items = Launcher.commands(workspaces: ["1", "2", "3", "4"], scratchpads: [], layouts: [], screens: 2)
+        XCTAssertEqual(Launcher.results("move 4", in: items).first?.title, "Move window to workspace 4")
+        XCTAssertNotNil(items.first { $0.title == "Close window" })
+        XCTAssertNotNil(items.first { $0.title == "Move window to next display" })
+        XCTAssertNil(Launcher.commands(workspaces: ["1"], scratchpads: [], layouts: []).first { $0.title == "Move window to next display" },
+                     "one display: nowhere to move to")
+    }
+
+    func testSilentScripts() {
+        XCTAssertTrue(Launcher.script(path: "/s/call.sh", text: raycast).silent)
+        XCTAssertFalse(Launcher.script(path: "/s/x.sh", text: "# @raycast.mode compact\n").silent)
+    }
+
+    func testDropdownChoices() {
+        let s = Launcher.script(path: "/s/call.sh", text: """
+        # @raycast.argument1 { "type": "dropdown", "placeholder": "Who", "data": [{"title": "Sam Huber", "value": "sam@x.ch"}, {"title": "Anna", "value": "anna@x.ch"}] }
+        """)
+        XCTAssertEqual(s.arguments.first?.choices, [.init(title: "Sam Huber", value: "sam@x.ch"), .init(title: "Anna", value: "anna@x.ch")])
+    }
+
+    func testKachelsOwnLines() {
+        let s = Launcher.script(path: "/s/call.sh", text: """
+        #!/bin/bash
+        # @kachel.title Call in Teams
+        # @kachel.argument Who
+        # @kachel.choices cat people.tsv
+        # @kachel.argument Note (optional)
+        # @kachel.silent
+        """)
+        XCTAssertEqual(s.title, "Call in Teams")
+        XCTAssertEqual(s.keywords, ["call"])
+        XCTAssertEqual(s.arguments, [.init(placeholder: "Who", optional: false, choicesCommand: "cat people.tsv"),
+                                     .init(placeholder: "Note", optional: true)])
+        XCTAssertTrue(s.silent)
+        XCTAssertEqual(Launcher.script(path: "/s/x.py", text: "# @kachel.choices ./people.sh\n").arguments.first?.choicesCommand,
+                       "./people.sh", "choices alone: for a first argument")
+    }
+
+    func testChoicesFromACommand() {
+        XCTAssertEqual(Launcher.choices(fromOutput: "Sam Huber\tsam@x.ch\nAnna\n\n"),
+                       [.init(title: "Sam Huber", value: "sam@x.ch"), .init(title: "Anna", value: "Anna")])
+        let s = Launcher.script(path: "/s/call.sh", text: "# @kachel.argument Who\n")
+        XCTAssertTrue(Launcher.choicesLine(s, command: "./people.sh").hasSuffix("cd '/s' && ./people.sh"))
+    }
+
+    private let who = Launcher.Argument(placeholder: "Who", optional: false)
+    private let note = Launcher.Argument(placeholder: "Note", optional: true)
+    private let text = Launcher.Argument(placeholder: "Text", optional: false)
+
+    func testAChoiceTakesThePlaceOfWhatYouTyped() {
+        XCTAssertEqual(Launcher.enter("sa", choice: "sam.huber@example.com", arguments: [who]), .run(["sam.huber@example.com"]))
+        XCTAssertEqual(Launcher.enter("", choice: "sam", arguments: [who]), .run(["sam"]), "nothing typed: the first choice")
+        // A choice with spaces stays one argument, even before another.
+        XCTAssertEqual(Launcher.enter("sa", choice: "Sam Huber", arguments: [who, text]), .typeMore("Sam Huber "),
+                       "another argument is needed: type it")
+        XCTAssertEqual(Launcher.enter("hello sv", choice: "Sven Roth", arguments: [text, who]), .run(["hello", "Sven Roth"]))
+        XCTAssertEqual(Launcher.enter("sa", choice: "sam", arguments: [who, note]), .run(["sam"]), "the optional one can wait")
+    }
+
+    func testEnterWithoutAChoice() {
+        XCTAssertEqual(Launcher.enter("sam huber", choice: nil, arguments: [who]), .run(["sam huber"]))
+        XCTAssertEqual(Launcher.enter("", choice: nil, arguments: [who]), .missing)
+        XCTAssertEqual(Launcher.enter("  ", choice: nil, arguments: [who]), .missing)
+        XCTAssertEqual(Launcher.enter("sam", choice: nil, arguments: [who, text]), .missing)
+        XCTAssertEqual(Launcher.enter("sam", choice: nil, arguments: [who, note]), .run(["sam"]))
+        XCTAssertEqual(Launcher.enter("", choice: nil, arguments: [note]), .run([]))
+    }
+
+    func testWhatAScriptSaid() {
+        XCTAssertEqual(Launcher.lastLine("working\nCalling Sam\n\n  \n"), "Calling Sam")
+        XCTAssertEqual(Launcher.lastLine("\u{1B}[32m✓ done\u{1B}[0m\n"), "✓ done", "colours aside")
+        XCTAssertEqual(Launcher.lastLine("\u{1B}[?25lhidden cursor\n"), "hidden cursor")
+        XCTAssertEqual(Launcher.lastLine("a\r\nb\r\n"), "b")
+        XCTAssertEqual(Launcher.lastLine(""), "")
+        XCTAssertEqual(Launcher.lastLine("\n\n"), "")
+    }
+
+    func testArgumentPosition() {
+        XCTAssertEqual(Launcher.argumentPosition("sam hu", count: 1).part, "sam hu")
+        let p = Launcher.argumentPosition("hello wor", count: 2)
+        XCTAssertEqual(p.index, 1); XCTAssertEqual(p.part, "wor"); XCTAssertEqual(p.before, "hello ")
+        XCTAssertEqual(Launcher.argumentPosition("hello", count: 2).index, 0)
+        XCTAssertEqual(Launcher.argumentPosition("hello ", count: 2).part, "")
+    }
+
+    func testRecentComesFirst() {
+        let items = [app("Mail"), app("Music"), app("Messages")]
+        XCTAssertEqual(Launcher.results("", in: items, recent: [app("Music").key]).map(\.title), ["Music", "Mail", "Messages"])
+        XCTAssertEqual(Launcher.results("m", in: items, recent: [app("Messages").key]).first?.title, "Messages")
+    }
+
+    /// `kachel menu` lines keep their order.
+    func testChoicesKeepTheirOrder() {
+        let items = ["Zoe", "Anna", "Ben"].map { Launcher.Item(title: $0, kind: .choice) }
+        XCTAssertEqual(Launcher.results("", in: items).map(\.title), ["Zoe", "Anna", "Ben"])
+    }
+
+    func testScriptsMatchByKeyword() {
+        XCTAssertEqual(Launcher.results("call", in: [app("Calculator"), call]).first, call)
+    }
+
+    func testShellLine() {
+        let s = Launcher.script(path: "/Users/me/My Scripts/call.sh", text: raycast)
+        let line = Launcher.shellLine(s, arguments: ["Sam O'Neil"], executable: true)
+        XCTAssertTrue(line.hasSuffix("cd '/Users/me/My Scripts' && exec '/Users/me/My Scripts/call.sh' 'Sam O'\\''Neil'"), line)
+        XCTAssertTrue(line.contains("/opt/homebrew/bin"))
+        let viaShebang = Launcher.shellLine(s, arguments: [], executable: false)
+        XCTAssertTrue(viaShebang.hasSuffix("exec /bin/bash '/Users/me/My Scripts/call.sh'"), viaShebang)
+    }
+
+    func testKachelCommands() {
+        let c = Launcher.commands(workspaces: ["1", "web"], scratchpads: ["notes"], layouts: [.tall])
+        let byTitle = Dictionary(c.map { ($0.title, $0.kind) }, uniquingKeysWith: { a, _ in a })
+        XCTAssertEqual(byTitle["Workspace web"], .command("workspace 2"))
+        XCTAssertEqual(byTitle["Scratchpad notes"], .command("scratchpad notes"))
+        XCTAssertEqual(byTitle["Layout: Tall"], .command("layout tall"))
+        XCTAssertEqual(byTitle["Kachel Settings"], .command("settings"))
+        for item in c {
+            guard case .command(let text) = item.kind else { continue }
+            XCTAssertNoThrow(try Settings.parseCommand(text, workspaceCount: 2, context: "test"), text)
+        }
+    }
+
+    func testConfig() throws {
+        let s = try Settings.parse("menu-scripts: [~/scripts, ~/raycast]\nkeys:\n  mod-d: menu\n")
+        XCTAssertEqual(s.menuScripts, ["~/scripts", "~/raycast"])
+        XCTAssertEqual(s.keys.values.first, .menu)
+        XCTAssertEqual(try Settings.parse("").menuScripts, ["~/.config/kachel/scripts"])
+        XCTAssertEqual(Command.menu.configText, "menu")
+    }
+}

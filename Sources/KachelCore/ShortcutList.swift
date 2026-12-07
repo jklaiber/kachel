@@ -91,6 +91,7 @@ public enum ShortcutList {
         case .shiftToNextScreen: return ("Move window to next display", "Displays")
         case .shiftToPrevScreen: return ("Move window to previous display", "Displays")
         case .windowSearch: return ("Search windows", "Tools")
+        case .menu: return ("Open the bar menu", "Tools")
         case .appRule: return ("Always open app on…", "Tools")
         case .scratchpad(let n): return ("Scratchpad \(n)", "Tools")
         case .terminal: return ("Terminal", "Tools")

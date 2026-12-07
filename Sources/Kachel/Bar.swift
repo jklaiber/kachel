@@ -389,6 +389,15 @@ final class Bar {
         redraw()
     }
 
+    /// For the bar menu: where display `i`'s bar is and how it looks; nil
+    /// when it has none.
+    func menuHost(_ i: Int) -> BarMenu.Host? {
+        guard i < panels.count, panels[i].isVisible else { return nil }
+        let p = panels[i]
+        return BarMenu.Host(frame: p.frame, appearance: p.appearance, fill: p.fill,
+                            fontSize: CGFloat(settings.fontSize)) { [weak p] hide in p?.view.isHidden = hide }
+    }
+
     /// Draw again, but only the bars whose text, icons or colours changed:
     /// the clock and the stats ask every second, and drawing is most of what
     /// Kachel does while you work. `force` after settings or position changes.
@@ -500,7 +509,10 @@ private final class BarPanel: NSPanel {
     private let effect = NSVisualEffectView()
     private let solid = SolidView()
 
+    private(set) var fill: Bar.Look.Fill = .none
+
     func setFill(_ fill: Bar.Look.Fill) {
+        self.fill = fill
         effect.isHidden = fill != .blur
         solid.isHidden = fill != .solid
     }

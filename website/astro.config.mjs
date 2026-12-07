@@ -35,6 +35,8 @@ export default defineConfig({
             { label: 'Layouts', slug: 'layouts' },
             { label: 'Keys', slug: 'keys' },
             { label: 'The bar', slug: 'bar' },
+            { label: 'The bar menu', slug: 'menu' },
+            { label: 'Writing scripts', slug: 'scripts' },
             { label: 'Window search and app rules', slug: 'window-search-and-rules' },
             { label: 'Scratchpads', slug: 'scratchpads' },
             { label: 'Mouse and trackpad', slug: 'mouse-and-trackpad' },

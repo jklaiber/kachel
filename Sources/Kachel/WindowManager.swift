@@ -142,6 +142,16 @@ final class WindowManager {
     let bar = Bar()
     let menuBarItem = MenuBarItem()
     let switcher = WindowSwitcher()
+    /// The bar menu (mod-d), and the icons it showed.
+    lazy var barMenu = BarMenu()
+    var menuIcons: [String: NSImage] = [:]
+    /// ↩ on a sum: onto the clipboard (tests keep yours as it is).
+    var copyText: (String) -> Void = { s in
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(s, forType: .string)
+    }
+    /// Tests: what would show in the bar (from, text) instead of showing it.
+    var onSay: ((String, String) -> Void)?
     let rulePicker = RulePicker()
     let overview = ShortcutOverview()
     let settingsWindow = SettingsWindow()

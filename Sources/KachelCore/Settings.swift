@@ -40,7 +40,7 @@ public enum Command: Equatable {
     case focusNextScreen, focusPrevScreen, shiftToNextScreen, shiftToPrevScreen
     case workspaceNext, workspacePrev, shiftNext, shiftPrev
     case toggleFloat, refresh, close, terminal, reload, restart, quit
-    case windowSearch, appRule
+    case windowSearch, appRule, menu
     case toggleFullscreen, workspaceBack, taller, shorter, resetSizes
     case settings, welcome, shortcuts, tour
     case focusDirection(Direction), swapDirection(Direction)
@@ -242,6 +242,8 @@ public struct Settings {
         return workspaceLayouts[workspaces[i]] ?? workspaceLayouts["\(i + 1)"]
     }
     public var terminal = "open -na Terminal"
+    /// Folders whose scripts the bar menu offers (`mod-d`).
+    public var menuScripts = ["~/.config/kachel/scripts"]
     public var layouts: [LayoutKind] = [.tall, .mirrorTall, .threeColumn, .column, .full]
     public var menubarIcon = false
     /// What the menu bar icon shows: Kachel's stove, or the workspace you're in.
@@ -282,7 +284,7 @@ public struct Settings {
         }
 
         let known: Set<String> = ["mod", "workspaces", "gap", "ratio", "ratio-step", "mouse-follows-focus",
-                                  "terminal", "bar", "keys", "layouts", "menubar-icon", "rules", "gestures",
+                                  "terminal", "menu-scripts", "bar", "keys", "layouts", "menubar-icon", "rules", "gestures",
                                   "float-dialogs", "float-small-windows", "start-at-login", "check-for-updates",
                                   "scratchpads", "border", "focus-follows-mouse",
                                   "workspace-back-and-forth", "workspace-screens", "workspace-layouts", "new-windows",
@@ -348,6 +350,10 @@ public struct Settings {
             }
         }
         if let v = dict["terminal"] { s.terminal = try string(v, "terminal") }
+        if let v = dict["menu-scripts"] {
+            guard let list = v as? [Any] else { throw SettingsError("menu-scripts must be a list of folders") }
+            s.menuScripts = list.map { "\($0)" }
+        }
         if let v = dict["layouts"] {
             guard let list = v as? [Any], !list.isEmpty else { throw SettingsError("layouts must be a non-empty list") }
             s.layouts = try list.map {
@@ -719,6 +725,7 @@ public struct Settings {
         case "shift-prev":           return try noArg(.shiftPrev)
         case "restart":              return try noArg(.restart)
         case "window-search":        return try noArg(.windowSearch)
+        case "menu":                 return try noArg(.menu)
         case "app-rule":             return try noArg(.appRule)
         case "toggle-fullscreen":    return try noArg(.toggleFullscreen)
         case "workspace-back":       return try noArg(.workspaceBack)
@@ -940,6 +947,11 @@ menubar-icon: false       # icon in the top menu bar: true (Kachel), workspace (
 # "open -na Alacritty", "open -na kitty", "open -na WezTerm", "open -na iTerm"
 terminal: open -na Alacritty
 
+# The bar menu (mod-d): type to go to a window, open an app, run a Kachel
+# command or one of your scripts. Scripts come from these folders; a line like
+# "# @kachel.title Call in Teams" names one (see the docs: The bar menu).
+menu-scripts: [~/.config/kachel/scripts]
+
 # Dialogs (windows without a fullscreen button, e.g. preferences, progress
 # windows) float automatically. Terminals are tiled regardless.
 float-dialogs: true
@@ -1149,6 +1161,7 @@ keys:
 
   # Not in Amethyst (xmonad-style extras)
   mod-p: window-search      # like dmenu / XMonad.Prompt.Window on mod-p
+  mod-d: menu               # the bar turns into a menu: apps, commands, your scripts
   mod-s: scratchpad term    # show/hide the scratchpad terminal
   mod-shift-f: toggle-fullscreen   # mod-f is left free
   mod-tab: workspace-back   # back and forth between the last two workspaces

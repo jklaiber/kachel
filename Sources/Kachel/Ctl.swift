@@ -20,6 +20,9 @@ enum Ctl {
       kachel query focused          JSON: the focused window and workspace
       kachel subscribe [events]     a JSON line on every change, until you stop it:
                                     workspace, focus, layout, windows (all if none)
+      kachel menu                   open the bar menu (apps, commands, your scripts)
+      … | kachel menu [-p prompt]   like dmenu: pick one of the lines in the bar;
+                                    it's printed (exit 1 on esc)
       kachel settings               open Kachel's settings
       kachel version                Kachel's version (this command's and the app's)
       kachel dump                   write Kachel's state to ~/Library/Logs/Kachel.log
@@ -31,6 +34,7 @@ enum Ctl {
 
     /// Runs the command line and exits: 0 done, 1 Kachel said no, 2 not running.
     static func client(_ args: [String]) -> Never {
+        if args.first == "menu", stdinHasLines { pickClient(Array(args.dropFirst())) }
         let text = args.joined(separator: " ").trimmingCharacters(in: .whitespaces)
         if text.isEmpty || ["help", "-h", "--help"].contains(text) {
             print(usage)
@@ -58,6 +62,78 @@ enum Ctl {
         FileHandle.standardError.write("kachel: \(out)\n".data(using: .utf8)!)
         exit(1)
     }
+
+    /// Lines piped in or read from a file: `kachel menu` picks from them.
+    /// From a terminal (or started by an app) it opens the bar menu.
+    private static var stdinHasLines: Bool {
+        var st = stat()
+        guard fstat(STDIN_FILENO, &st) == 0 else { return false }
+        let type = st.st_mode & S_IFMT
+        return type == S_IFIFO || type == S_IFREG
+    }
+
+    /// `… | kachel menu -p Call`: the lines go to the bar menu, the one you
+    /// pick (or type) comes back on standard output; esc exits 1, like dmenu.
+    private static func pickClient(_ args: [String]) -> Never {
+        var prompt = ""
+        var i = 0
+        while i < args.count {
+            if ["-p", "--prompt"].contains(args[i]), i + 1 < args.count { prompt = args[i + 1]; i += 2; continue }
+            FileHandle.standardError.write("kachel: menu takes only -p <prompt>\n".data(using: .utf8)!)
+            exit(1)
+        }
+        let input = String(decoding: FileHandle.standardInput.readDataToEndOfFile(), as: UTF8.self)
+        guard let request = pickRequest(prompt: prompt, input: input) else { exit(1) }
+        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        guard fd >= 0, connect(fd, socketPath) else {
+            FileHandle.standardError.write("kachel: Kachel isn't running (no \(socketPath))\n".data(using: .utf8)!)
+            exit(2)
+        }
+        sendAll(fd, request)
+        let reply = readAll(fd)
+        close(fd)
+        switch pickResult(reply) {
+        case .picked(let line):
+            print(line)
+            exit(0)
+        case .none(let why):
+            if !why.isEmpty { FileHandle.standardError.write("kachel: \(why)\n".data(using: .utf8)!) }
+            exit(1)
+        }
+    }
+
+    // MARK: `kachel menu`, both ends of it
+
+    /// What `kachel menu` sends: its prompt and the lines it was given (empty
+    /// ones and spaces around them aside).
+    static func pickRequest(prompt: String, input: String) -> String? {
+        let lines = input.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        guard let json = try? JSONSerialization.data(withJSONObject: ["prompt": prompt, "lines": lines]) else { return nil }
+        return "menu-pick " + json.base64EncodedString() + "\n"
+    }
+
+    /// Kachel reading it (what follows "menu-pick ").
+    static func pickPayload(_ payload: String) -> (prompt: String, lines: [String])? {
+        guard let data = Data(base64Encoded: payload),
+              let d = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let lines = d["lines"] as? [String] else { return nil }
+        return (d["prompt"] as? String ?? "", lines)
+    }
+
+    /// Kachel's answer: what you picked, or nothing (esc).
+    static func pickReply(_ answer: String?) -> String { answer.map { "ok\n" + $0 } ?? "error\n" }
+
+    enum PickResult: Equatable { case picked(String), none(String) }
+
+    /// `kachel menu` reading the answer.
+    static func pickResult(_ reply: String) -> PickResult {
+        guard reply.hasPrefix("ok\n") else { return .none(String(reply.drop { $0 != "\n" }.dropFirst())) }
+        return .picked(String(reply.dropFirst(3)))
+    }
+
+    /// Answers `kachel menu` with lines: the prompt, the lines, and what to
+    /// call with the one picked (nil: esc). Set by the app.
+    static var picker: ((String, [String], @escaping (String?) -> Void) -> Void)?
 
     /// Is a Kachel already answering on the socket? Asks for its version and
     /// waits for the answer: hanging up early would leave it answering into a
@@ -166,6 +242,7 @@ enum Ctl {
                 subscribe(c, text, current: current)
                 return
             }
+            if text.hasPrefix("menu-pick ") { pick(c, String(text.dropFirst(10))); return }
             let r = DispatchQueue.main.sync { handle(text) }
             sendAll(c, (r.ok ? "ok" : "error") + "\n" + r.output)
             close(c)
@@ -173,6 +250,23 @@ enum Ctl {
         src.resume()
         listener = src
         Log.info("kachel command listening on \(socketPath)")
+    }
+
+    /// The answer waits for you to pick: the connection stays open until then.
+    private static func pick(_ c: Int32, _ payload: String) {
+        guard let (prompt, lines) = pickPayload(payload), let picker else {
+            sendAll(c, "error\nnot a menu this Kachel understands")
+            close(c)
+            return
+        }
+        DispatchQueue.main.async {
+            picker(prompt, lines) { answer in
+                DispatchQueue.global(qos: .userInitiated).async {
+                    sendAll(c, pickReply(answer))
+                    close(c)
+                }
+            }
+        }
     }
 
     private static func subscribe(_ c: Int32, _ text: String, current: @escaping () -> [(kind: String, line: String)]) {
@@ -258,7 +352,7 @@ enum Ctl {
     private static func readLine(_ fd: Int32) -> String {
         var out: [UInt8] = []
         var byte: UInt8 = 0
-        while out.count < 64 * 1024, read(fd, &byte, 1) == 1 {
+        while out.count < 8 * 1024 * 1024, read(fd, &byte, 1) == 1 {
             if byte == UInt8(ascii: "\n") { break }
             out.append(byte)
         }

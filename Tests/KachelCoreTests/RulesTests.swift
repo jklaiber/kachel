@@ -122,7 +122,7 @@ final class RulesTests: XCTestCase {
                                     rule: Rule(app: "com.tinyspeck.slackmacgap", workspace: "9"), comment: "Slack")
         var s = try Settings.parse(text)
         XCTAssertEqual(s.rules, defaults + [Rule(app: "com.tinyspeck.slackmacgap", workspace: "9")])
-        XCTAssertEqual(s.keys.count, 52)                         // nothing else broke
+        XCTAssertEqual(s.keys.count, 53)                         // nothing else broke
         XCTAssertTrue(text.contains("# Slack"))
         XCTAssertTrue(text.contains("# Rules, like xmonad's manageHook"))
 
@@ -143,7 +143,7 @@ final class RulesTests: XCTestCase {
         }
         s = try Settings.parse(text)
         XCTAssertEqual(s.rules, [defaults[3]])
-        XCTAssertEqual(s.keys.count, 52)
+        XCTAssertEqual(s.keys.count, 53)
         XCTAssertNoThrow(try Settings.parse(text))
     }
 
@@ -187,7 +187,7 @@ final class TopLevelEditTests: XCTestCase {
         XCTAssertTrue(on.contains("menubar-icon: true") && on.contains("# icon in the top menu bar"))
         let off = Settings.setTopLevel(on, key: "menubar-icon", value: "false")
         XCTAssertFalse(try Settings.parse(off).menubarIcon)
-        XCTAssertEqual(try Settings.parse(off).keys.count, 52)
+        XCTAssertEqual(try Settings.parse(off).keys.count, 53)
         let added = Settings.setTopLevel("gap: 3\nkeys:\n  mod-1: workspace 1\n", key: "menubar-icon", value: "true")
         XCTAssertTrue(try Settings.parse(added).menubarIcon)
     }

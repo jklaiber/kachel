@@ -79,6 +79,7 @@ extension WindowManager {
         case .tour: tour.isRunning ? tour.end() : tour.start()
         case .shortcuts: overview.isOpen ? overview.hide() : showOverview(hint: "Press any key to close")
         case .windowSearch: toggleWindowSearch()
+        case .menu: toggleMenu()
         case .appRule: toggleRulePicker()
         case .toggleFullscreen: act { $0.toggleFullscreen() }
         case .focusDirection(let d): focusDirection(d, swap: false)

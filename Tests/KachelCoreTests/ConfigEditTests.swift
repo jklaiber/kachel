@@ -82,7 +82,7 @@ final class CommandTextTests: XCTestCase {
             .focusNextScreen, .focusPrevScreen, .shiftToNextScreen, .shiftToPrevScreen,
             .workspaceNext, .workspacePrev, .shiftNext, .shiftPrev,
             .toggleFloat, .refresh, .close, .terminal, .reload, .restart, .quit,
-            .windowSearch, .appRule, .toggleFullscreen, .workspaceBack, .taller, .shorter, .resetSizes,
+            .windowSearch, .appRule, .menu, .toggleFullscreen, .workspaceBack, .taller, .shorter, .resetSizes,
             .settings, .welcome, .shortcuts, .tour,
             .focusDirection(.left), .swapDirection(.down), .scratchpad("term"), .spawn("open -a Safari"),
         ]

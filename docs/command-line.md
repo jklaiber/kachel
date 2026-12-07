@@ -39,6 +39,16 @@ kachel query focused | jq -r .workspace.name
 kachel query windows | jq '.[] | select(.app == "Safari") | {title, workspace}'
 ```
 
+## Picking from a list
+
+`kachel menu` is dmenu for your scripts: it shows the lines it's given in
+the bar and prints the one you pick (exit 1 on esc). See
+[The bar menu](/kachel/menu/#from-your-own-scripts-kachel-menu).
+
+```bash
+printf "one\ntwo\n" | kachel menu -p Pick
+```
+
 ## Events
 
 `kachel subscribe` stays connected and prints a line of JSON each time

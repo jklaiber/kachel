@@ -7,6 +7,11 @@ taken from its section here.
 
 ## [Unreleased]
 
+### Added
+- The bar menu (`mod-d`, the `menu` command): the bar turns into a prompt, like dmenu, to go to an open window, open an app, run a Kachel command (also on the window you're in: `move 4`, `close`), work out a sum (`12*7.5`, ↩ copies it) or run one of your scripts. Scripts live in `~/.config/kachel/scripts/` (more folders with `menu-scripts`); a few `# @kachel.` lines give one a title and arguments (`call sam`), with choices as you type from a command; the last line a script prints shows in the bar. With your own `keys:` section, add `mod-d: menu` to it.
+- `kachel menu`: pick one of the lines given on standard input in the bar; the one you pick is printed, like dmenu.
+- Example scripts for the bar menu in `examples/scripts`: a time zone converter, a Teams call, opening a project, dark mode, stopping a server on a port, copying your IP address.
+
 ## [0.1.36] - 2026-12-07
 
 Scratchpads that stay scratchpads, wherever you want them.
