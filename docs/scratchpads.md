@@ -13,10 +13,19 @@ scratchpads:
     title: scratchpad                 # optional: only windows with this in the title
     run: open -na Alacritty --args --title scratchpad -o window.dynamic_title=false
     size: [0.6, 0.55]                 # share of the display
-    position: center                  # or top, like a drop-down terminal
+    position: center                  # or top, bottom, left, right, top-left, …
 keys:
   mod-s: scratchpad term
 ```
+
+## Where it shows
+
+`size` is a share of the display, and `position` where on it: `center`, against
+an edge (`top`, like a drop-down terminal, `bottom`, `left`, `right`) or in a
+corner (`top-left`, `top-right`, `bottom-left`, `bottom-right`). A scratchpad
+against an edge lines up with your tiled windows: it keeps the same distance
+to the screen's edge (`padding`, or `gap` without it). With `size: [0.5, 1]`
+and `position: left` it covers exactly the left half, like a tiled column.
 
 The easiest way to set one up is **Settings… → Scratchpads**: *Add a Scratchpad*
 starts from the window you last used, and *Take App and Title from the Focused

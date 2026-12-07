@@ -134,7 +134,9 @@ gestures:
 #             a case-insensitive "contains", so use a short, stable part (the file name)
 #   run       a shell command (/bin/sh): quote paths with spaces, "$HOME/My Docs/notes.txt"
 #             (~ isn't expanded inside quotes)
-#   size      [width, height] as shares of the screen; position: center or top
+#   size      [width, height] as shares of the screen
+#   position  center, top, bottom, left, right, top-left, top-right,
+#             bottom-left or bottom-right; edges line up with tiled windows
 scratchpads:
   - name: term
     app: org.alacritty

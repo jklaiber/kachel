@@ -163,7 +163,11 @@ public struct Scratchpad: Equatable {
     public var width = 0.6               // share of the screen
     public var height = 0.6
     public var position: Position = .center
-    public enum Position: String { case center, top }
+    /// Where it shows: in the middle, against an edge, or in a corner.
+    public enum Position: String, CaseIterable {
+        case center, top, bottom, left, right
+        case topLeft = "top-left", topRight = "top-right", bottomLeft = "bottom-left", bottomRight = "bottom-right"
+    }
 
     public init(name: String, app: String) { self.name = name; self.app = app }
 
@@ -408,7 +412,8 @@ public struct Settings {
                 }
                 if let p = d["position"] {
                     guard let pos = Scratchpad.Position(rawValue: "\(p)") else {
-                        throw SettingsError("\(ctx): position must be center or top")
+                        throw SettingsError("\(ctx): position must be "
+                                            + Scratchpad.Position.allCases.map(\.rawValue).joined(separator: ", "))
                     }
                     sp.position = pos
                 }
@@ -1016,7 +1021,9 @@ gestures:
 #             a case-insensitive "contains", so use a short, stable part (the file name)
 #   run       a shell command (/bin/sh): quote paths with spaces, "$HOME/My Docs/notes.txt"
 #             (~ isn't expanded inside quotes)
-#   size      [width, height] as shares of the screen; position: center or top
+#   size      [width, height] as shares of the screen
+#   position  center, top, bottom, left, right, top-left, top-right,
+#             bottom-left or bottom-right; edges line up with tiled windows
 scratchpads:
   - name: term
     app: org.alacritty

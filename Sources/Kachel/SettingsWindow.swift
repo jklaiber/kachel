@@ -1180,6 +1180,14 @@ struct ScratchpadEditor: View {
             Picker("Position", selection: Binding(get: { pad.position }, set: { v in save { $0.position = v } })) {
                 Text("Centred").tag(Scratchpad.Position.center)
                 Text("At the top, like a drop-down").tag(Scratchpad.Position.top)
+                Text("At the bottom").tag(Scratchpad.Position.bottom)
+                Text("On the left").tag(Scratchpad.Position.left)
+                Text("On the right").tag(Scratchpad.Position.right)
+                Divider()
+                Text("Top left").tag(Scratchpad.Position.topLeft)
+                Text("Top right").tag(Scratchpad.Position.topRight)
+                Text("Bottom left").tag(Scratchpad.Position.bottomLeft)
+                Text("Bottom right").tag(Scratchpad.Position.bottomRight)
             }
             HStack {
                 Text("Shortcut")
