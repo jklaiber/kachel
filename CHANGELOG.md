@@ -7,6 +7,19 @@ taken from its section here.
 
 ## [Unreleased]
 
+## [0.1.36] - 2026-12-07
+
+Scratchpads that stay scratchpads, wherever you want them.
+
+### Added
+- Scratchpads can show at the bottom, on the left or right, or in a corner (`position: bottom`, `left`, `right`, `top-left`, `top-right`, `bottom-left`, `bottom-right`), also in Settings → Scratchpads.
+
+### Changed
+- A scratchpad against an edge lines up with the tiled windows: the same distance to the screen's edge (`padding`, or `gap`).
+
+### Fixed
+- A scratchpad is still one after Kachel or the Mac restarts: its window stays put away (or showing, if it was) instead of being tiled on a workspace until you press its key. A window that fits a scratchpad, opened by the app or by you, is taken as that scratchpad too.
+
 ## [0.1.35] - 2026-12-07
 
 A bar you can click: details under every widget, and five new ones.
@@ -752,7 +765,8 @@ First release.
 - Configuration in `~/.config/kachel/config.yaml`, applied on save.
 - Homebrew: `brew install --cask jklaiber/tap/kachel`.
 
-[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.35...HEAD
+[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.36...HEAD
+[0.1.36]: https://github.com/jklaiber/kachel/compare/v0.1.35...v0.1.36
 [0.1.35]: https://github.com/jklaiber/kachel/compare/v0.1.34...v0.1.35
 [0.1.34]: https://github.com/jklaiber/kachel/compare/v0.1.33...v0.1.34
 [0.1.33]: https://github.com/jklaiber/kachel/compare/v0.1.32...v0.1.33
