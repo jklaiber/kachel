@@ -7,6 +7,10 @@ taken from its section here.
 
 ## [Unreleased]
 
+## [0.1.35] - 2026-12-07
+
+A bar you can click: details under every widget, and five new ones.
+
 ### Added
 - Keyboard layout widget (`keyboard`): the layout in use, and a click lists your layouts to switch, like the menu bar's. Shown only with two or more layouts; `bar.keyboard.labels` names them yourself.
 - Disk widget (`disk`): free space on the startup disk; click it for every disk, with eject for external ones.
@@ -748,7 +752,8 @@ First release.
 - Configuration in `~/.config/kachel/config.yaml`, applied on save.
 - Homebrew: `brew install --cask jklaiber/tap/kachel`.
 
-[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.34...HEAD
+[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.35...HEAD
+[0.1.35]: https://github.com/jklaiber/kachel/compare/v0.1.34...v0.1.35
 [0.1.34]: https://github.com/jklaiber/kachel/compare/v0.1.33...v0.1.34
 [0.1.33]: https://github.com/jklaiber/kachel/compare/v0.1.32...v0.1.33
 [0.1.32]: https://github.com/jklaiber/kachel/compare/v0.1.31...v0.1.32
