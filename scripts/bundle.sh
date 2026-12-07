@@ -40,6 +40,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
         </dict>
     </array>
     <key>LSUIElement</key>             <true/>
+    <key>NSCalendarsFullAccessUsageDescription</key> <string>Kachel shows the day's events under the calendar when you click the date or clock in its bar.</string>
 </dict>
 </plist>
 PLIST

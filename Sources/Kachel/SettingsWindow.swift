@@ -748,6 +748,21 @@ struct BarPane: View {
                 .onAppear { badgeApps = m.s.bar.badgeApps.joined(separator: ", ") }
                 Text("Unread counts from the Dock icons. Bundle IDs or names, separated by commas, e.g. Slack, Microsoft Outlook. Shown only while there's a number.")
                     .font(.caption).foregroundStyle(.secondary)
+            case .disk:
+                Text("Free space on the startup disk, counted like Finder. Click it for every disk, and to eject the ones you can.")
+                    .font(.caption).foregroundStyle(.secondary)
+            case .sound:
+                Text("The volume. Click it for a volume slider and where sound goes; scroll over it to turn it up or down.")
+                    .font(.caption).foregroundStyle(.secondary)
+            case .keepAwake:
+                Text("Keeps the Mac and its display from sleeping, for a while or until you turn it off. Click it to choose.")
+                    .font(.caption).foregroundStyle(.secondary)
+            case .microphone:
+                Text("Shown while an app uses the microphone, or while it's muted. Click it to mute or unmute.")
+                    .font(.caption).foregroundStyle(.secondary)
+            case .keyboard:
+                Text("The keyboard layout in use. Click it for your layouts. Shown only with two or more; name them yourself with bar.keyboard.labels in the config file.")
+                    .font(.caption).foregroundStyle(.secondary)
             default:
                 if let w = m.s.bar.custom[w.rawValue] {
                     Text("Your widget: shows the first line of `\(w.run)` every \(SettingsModel.yaml(w.interval)) s. Change it under Your Widgets below.")
@@ -807,6 +822,11 @@ struct BarPane: View {
         case .date: return "calendar"
         case .clock: return "clock"
         case .badges: return "app.badge"
+        case .keyboard: return "keyboard"
+        case .sound: return "speaker.wave.2"
+        case .disk: return "internaldrive"
+        case .keepAwake: return "cup.and.saucer"
+        case .microphone: return "mic"
         default: return Config.current.bar.custom[w.rawValue]?.icon ?? "terminal"
         }
     }
@@ -1026,7 +1046,9 @@ private struct RuleRow: View {
             }
             TextField("Window title contains", text: $title, prompt: Text("Any window"))
                 .commitOnLeave { saveTitle() }
-            TextField("But not if it contains", text: $titleNot, prompt: Text("Microsoft Teams, teams.microsoft.com"))
+            // Offscreen pictures draw placeholders like text: there, the example would read as set.
+            TextField("But not if it contains", text: $titleNot,
+                      prompt: RowBackground.plain ? nil : Text("Microsoft Teams, teams.microsoft.com"))
                 .commitOnLeave { saveTitle() }
             HStack {
                 Picker("Workspace", selection: Binding(get: { rule.workspace ?? "" }, set: { ws in

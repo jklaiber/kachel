@@ -4,8 +4,8 @@
 import icon from '../../../docs/images/icon.svg';
 import bar from '../../../docs/images/screenshots/bar.png';
 import window_search from '../../../docs/images/screenshots/window-search.png';
-import welcome from '../../../docs/images/screenshots/welcome.png';
 import { LAYOUTS, BLURBS, layoutShapes } from '../layout-pictures.mjs';
+import widgetRects from '../../../docs/images/screenshots/widgets/widgets.json';
 
 // The live demo's bar shows its layout as a picture, like the app's bar: the
 // same shapes as Sources/KachelCore/LayoutIcon.swift, the master solid, the
@@ -35,7 +35,44 @@ function barIcon(name) {
     '</svg>';
 }
 
-const shots = { bar, window_search, welcome };
+const shots = { bar, window_search };
+
+// Settings: the window with each of a few panes, rendered by the app itself
+// (ScreenshotsSettings.swift). Its sidebar lists every pane, in this order;
+// the ones with a picture can be clicked.
+const SETTINGS_SIDEBAR = ['General', 'Bar', 'Focus Border', 'Trackpad', 'Shortcuts', 'App Rules', 'Scratchpads', 'About'];
+const settingsPics = import.meta.glob('../../../docs/images/screenshots/settings/*.png', { eager: true, import: 'default' });
+const settingsPanes = SETTINGS_SIDEBAR.map((name, i) => ({
+  name, row: i,
+  pic: settingsPics[`../../../docs/images/screenshots/settings/${name.toLowerCase().replace(/ /g, '-')}.png`],
+})).filter((p) => p.pic);
+// Where things are in the picture, in points (see SettingsPicture): margin 24,
+// title bar 52, rows 28 high every 30, from 10 pt into the 210 pt sidebar.
+const SP = { w: 948, h: 628, rowX: 34, rowW: 190, rowY: 76, rowStep: 30, rowH: 28 };
+
+// The widget tour: the bar and what a click on each widget opens, rendered by
+// the app itself (Kachel --render-screenshots, see ScreenshotsWidgets.swift).
+const widgetPics = import.meta.glob('../../../docs/images/screenshots/widgets/*.png', { eager: true, import: 'default' });
+const widgetPic = (f) => widgetPics[`../../../docs/images/screenshots/widgets/${f}`];
+const widgetBar = widgetPic('bar.png');
+const WIDGET_TEXT = {
+  cpu: ['CPU', 'A graph of the last two minutes, and the five busiest of your apps.'],
+  memory: ['Memory', 'Memory pressure, swap, and the apps that use the most.'],
+  network: ['Network', 'Download and upload as a graph, with the connection, IP address and router.'],
+  disk: ['Disk', 'Every disk, how full it is, and eject for the external ones.'],
+  keyboard: ['Keyboard', 'Your keyboard layouts, to switch, like the menu bar\'s.'],
+  microphone: ['Microphone', 'Shown only while an app listens. Click it to mute or unmute.'],
+  sound: ['Sound', 'Volume, mute, and where sound goes: speakers, AirPods, a display.'],
+  'keep-awake': ['Keep Awake', 'Keep the Mac and its display awake, for a while or until you turn it off.'],
+  battery: ['Battery', 'Time left, condition, maximum capacity and cycle count.'],
+  date: ['Date', 'A month calendar with the day\'s events, if you allow it.'],
+  clock: ['Clock', 'The same calendar, from the clock.'],
+};
+const widgets = widgetRects.filter((w) => WIDGET_TEXT[w.widget] && w.widget !== 'clock').map((w) => {
+  const img = w.image ? widgetPic(w.image) : null;
+  return { ...w, name: WIDGET_TEXT[w.widget][0], text: WIDGET_TEXT[w.widget][1],
+           src: img?.src, pw: img ? img.width / 2 / 1200 * 100 : 22, ph: img ? img.height / 2 / 1200 * 100 : 0 };
+});
 // Every layout, as in the docs; names as in config.yaml.
 const layouts = Object.keys(LAYOUTS).map((name) => ({ name, blurb: BLURBS[name], ...layoutShapes(name) }));
 const home = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -348,6 +385,61 @@ footer { padding: 40px 0 60px; color: var(--muted); font-size: 12px; border-top:
 footer .wrap { display: flex; gap: 20px; flex-wrap: wrap; }
 footer .grow { flex: 1; }
 
+/* the widget tour */
+.wstage {
+  position: relative; aspect-ratio: 1200 / 610; border-radius: 18px; overflow: hidden; box-shadow: var(--shadow);
+  margin-top: 56px; container-type: inline-size; user-select: none;
+  background:
+    radial-gradient(120% 90% at 0% 0%, #1f6f7a 0%, transparent 55%),
+    radial-gradient(120% 120% at 100% 0%, #c47452 0%, transparent 55%),
+    radial-gradient(140% 120% at 50% 100%, #24324d 0%, #1b2236 60%);
+}
+.wbar { position: absolute; left: 0; right: 0; bottom: 0; line-height: 0; }
+.wbar img { width: 100%; height: auto; display: block; }
+.whit { position: absolute; top: 8%; height: 84%; border: 0; padding: 0; border-radius: .5cqw; background: transparent; cursor: pointer; transition: background .25s; }
+.whit:hover { background: rgba(255,255,255,.1); }
+.whit.on { background: rgba(255,255,255,.2); box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+.whit:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.wcard {
+  position: absolute; bottom: calc(var(--bar-h) + 1.2cqw); width: var(--pw);
+  left: clamp(1cqw, calc(var(--x) - var(--pw) / 2), calc(99cqw - var(--pw)));
+  border-radius: 1.3cqw; line-height: 0;
+  background: rgba(36,36,40,.72); backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: 0 1.5cqw 4cqw rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.12);
+  animation: wrise .35s cubic-bezier(.2,.7,0,1);
+}
+.wcard.wmenu { border-radius: .8cqw; }
+.wcard img { width: 100%; height: auto; display: block; }
+.wcard.wtext p { margin: 0; padding: 1.4cqw 1.6cqw; color: #f5f5f7; font-size: 1.3cqw; line-height: 1.45; }
+.wcard::after {                        /* the arrow, pointing at the widget */
+  content: ""; position: absolute; bottom: -.55cqw; width: 1.1cqw; height: 1.1cqw; transform: rotate(45deg);
+  left: calc(var(--x) - clamp(1cqw, calc(var(--x) - var(--pw) / 2), calc(99cqw - var(--pw))) - .55cqw);
+  background: rgba(36,36,40,.72); box-shadow: inset -1px -1px 0 rgba(255,255,255,.12);
+}
+@keyframes wrise { from { opacity: 0; transform: translateY(1cqw); } }
+.wchips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 28px; }
+.wchip {
+  font: inherit; font-size: 15px; padding: 7px 14px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--card); color: var(--text); transition: background .2s, color .2s;
+}
+.wchip:hover { border-color: var(--muted); }
+.wchip[aria-selected="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.wcap { text-align: center; font-size: 19px; color: var(--text); margin: 22px auto 0; max-width: 640px; min-height: 2.9em; }
+.wmore { text-align: center; color: var(--muted); font-size: 15px; margin: 6px 0 0; }
+.wmore a { color: var(--blue); }
+@media (prefers-reduced-motion: reduce) { .wcard { animation: none; } }
+
+/* settings: the window, its sidebar clickable */
+.sstage { position: relative; max-width: 880px; width: 100%; margin: 26px auto 0; line-height: 0; }
+.sstage img { width: 100%; height: auto; display: block; border-radius: 0; margin: 0; padding: 0; transition: opacity .3s; }
+.sstage img:not(:first-child) { position: absolute; inset: 0; }
+.sstage img:not(.on) { opacity: 0; }
+.shit { position: absolute; border: 0; padding: 0; border-radius: 7px; background: transparent; cursor: pointer; transition: background .2s; }
+.shit:not([aria-pressed="true"]):hover { background: rgba(255,255,255,.08); }
+.shit:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.shint { text-align: center; color: var(--muted); font-size: 14px !important; margin-top: 4px !important; }
+@media (prefers-reduced-motion: reduce) { .sstage img { transition: none; } }
+
 /* reveal */
 .reveal { opacity: 0; transform: translateY(24px); transition: opacity .8s, transform .8s cubic-bezier(.2,.7,0,1); }
 .reveal.in { opacity: 1; transform: none; }
@@ -366,6 +458,7 @@ footer .grow { flex: 1; }
     <div class="links">
       <a href="#workspaces">Workspaces</a>
       <a href="#layouts">Layouts</a>
+      <a href="#widgets">Bar</a>
       <a href="#features">Features</a>
       <a href="#tour">Tour</a>
       <a href={docs}>Documentation</a>
@@ -452,7 +545,41 @@ footer .grow { flex: 1; }
   </div>
 </section>
 
-<section id="features">
+<section id="widgets">
+  <div class="wrap center reveal">
+    <p class="kicker">The bar</p>
+    <h2>Click a widget. Get the details.</h2>
+    <p class="sub">The bar along the bottom isn't only numbers. Each widget opens what you'd want to know next, drawn like the rest of macOS, without another app or a script.</p>
+  </div>
+  <div class="wrap reveal">
+    <div class="wstage" id="wstage" style={`--bar-h:${widgetBar.height / 2 / 1200 * 100}cqw`}>
+      <div class="wpop" id="wpop" aria-live="polite">
+        {widgets.map((w, i) => (
+          <div class={`wcard${w.src ? '' : ' wtext'}${['keyboard', 'keep-awake'].includes(w.widget) ? ' wmenu' : ''}`} data-i={i}
+               style={`--x:${(w.x + w.width / 2) * 100}cqw;--pw:${w.pw}cqw`} hidden={i !== 0}>
+            {w.src ? <img src={w.src} alt={`${w.name}: ${w.text}`} loading="lazy" decoding="async"> :
+              <p><b>{w.name}</b><br>{w.text}</p>}
+          </div>
+        ))}
+      </div>
+      <div class="wbar">
+        <img src={widgetBar.src} alt="Kachel's bar with every widget" width={widgetBar.width / 2} height={widgetBar.height / 2}>
+        {widgets.map((w, i) => (
+          <button class="whit" data-i={i} style={`left:${w.x * 100}%;width:${w.width * 100}%`} aria-label={`${w.name}: ${w.text}`}></button>
+        ))}
+      </div>
+    </div>
+    <div class="wchips" role="tablist" aria-label="Widgets">
+      {widgets.map((w, i) => (
+        <button class="wchip" role="tab" data-i={i} aria-selected={i === 0 ? 'true' : 'false'}>{w.name}</button>
+      ))}
+    </div>
+    <p class="wcap" id="wcap">{widgets[0].text}</p>
+    <p class="wmore">And your own: any command's first line, with an icon and a click. <a href={`${home}bar/`}>All about the bar</a></p>
+  </div>
+</section>
+
+<section class="alt" id="features">
   <div class="wrap reveal">
     <p class="kicker">And everything around it</p>
     <h2>Made for the Mac you have.</h2>
@@ -504,14 +631,24 @@ footer .grow { flex: 1; }
       <div class="tile w6 reveal">
         <div class="ic">⚙︎</div>
         <h3>Settings like System Settings. Or a file, if you prefer.</h3>
-        <p>Every option in a window that looks like the rest of macOS, written to a plain <code>config.yaml</code> you can keep in your dotfiles. The left Option key for Kachel, the right one for typing ü and @. App rules, per-workspace layouts, your own keys.</p>
-        <img src={shots.welcome.src} alt="Kachel's welcome window" style="max-width:520px;margin-left:auto;margin-right:auto">
+        <p>Every option in a window that feels at home on your Mac, and every change applies at once. Behind it is a plain <code>config.yaml</code> that keeps your comments: put it in your dotfiles, or skip the window and write it yourself.</p>
+        <div class="sstage" id="sstage">
+          {settingsPanes.map((p, i) => (
+            <img src={p.pic.src} width={p.pic.width / 2} height={p.pic.height / 2} data-pane={i} class={i ? '' : 'on'}
+                 alt={`Kachel's settings window, ${p.name}`} loading="lazy" decoding="async" />
+          ))}
+          {settingsPanes.map((p, i) => (
+            <button type="button" class="shit" data-pane={i} aria-label={`Show ${p.name}`} aria-pressed={i ? 'false' : 'true'}
+                    style={`left:${SP.rowX / SP.w * 100}%;width:${SP.rowW / SP.w * 100}%;top:${(SP.rowY + p.row * SP.rowStep) / SP.h * 100}%;height:${SP.rowH / SP.h * 100}%`}></button>
+          ))}
+        </div>
+        <p class="shint">Click the sidebar to look around.</p>
       </div>
     </div>
   </div>
 </section>
 
-<section class="alt" id="tour">
+<section id="tour">
   <div class="wrap tour-row">
     <div class="reveal">
       <p class="kicker">New to tiling?</p>
@@ -535,7 +672,7 @@ footer .grow { flex: 1; }
   </div>
 </section>
 
-<section>
+<section class="alt">
   <div class="wrap reveal">
     <p class="kicker">Get started</p>
     <h2>Up and tiling in a minute.</h2>
@@ -754,8 +891,50 @@ document.getElementById('copy').addEventListener('click', e => {
     e.target.textContent = 'Copied'; setTimeout(() => e.target.textContent = 'Copy', 1400);
   }).catch(() => {});
 });
+// ---------- the widget tour ----------
+{
+  const stage = document.getElementById('wstage');
+  const cards = [...stage.querySelectorAll('.wcard')];
+  const hits = [...stage.querySelectorAll('.whit')];
+  const chips = [...document.querySelectorAll('.wchip')];
+  const cap = document.getElementById('wcap');
+  const texts = hits.map((h) => h.getAttribute('aria-label').replace(/^[^:]+: /, ''));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let cur = 0, timer = null, chosen = false, inView = false, paused = false;
+  function show(i) {
+    cur = (i + cards.length) % cards.length;
+    cards.forEach((c, k) => { c.hidden = k !== cur; });
+    hits.forEach((h, k) => h.classList.toggle('on', k === cur));
+    chips.forEach((c, k) => c.setAttribute('aria-selected', k === cur ? 'true' : 'false'));
+    cap.textContent = texts[cur];
+  }
+  // On by itself only while it's on screen, not hovered, and nobody has picked one.
+  function run() {
+    clearInterval(timer); timer = null;
+    if (!still && !chosen && inView && !paused) timer = setInterval(() => show(cur + 1), 3800);
+  }
+  const pick = (e) => { chosen = true; show(+e.currentTarget.dataset.i); run(); };
+  hits.concat(chips).forEach((b) => b.addEventListener('click', pick));
+  stage.addEventListener('mouseenter', () => { paused = true; run(); });
+  stage.addEventListener('mouseleave', () => { paused = false; run(); });
+  new IntersectionObserver((es) => { inView = es[0].isIntersecting; run(); }, { threshold: .4 }).observe(stage);
+  show(0);
+}
+
 const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }), { threshold: .12 });
 document.querySelectorAll('.reveal').forEach(x => io.observe(x));
+
+// ---------- settings: click the sidebar ----------
+(() => {
+  const stage = document.getElementById('sstage');
+  if (!stage) return;
+  const pics = stage.querySelectorAll('img'), hits = stage.querySelectorAll('.shit');
+  hits.forEach((b) => b.addEventListener('click', () => {
+    const n = b.dataset.pane;
+    pics.forEach((p) => p.classList.toggle('on', p.dataset.pane === n));
+    hits.forEach((h) => h.setAttribute('aria-pressed', String(h.dataset.pane === n)));
+  }));
+})();
 </script>
 </body>
 </html>

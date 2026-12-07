@@ -63,6 +63,22 @@ final class Bar {
     private var statsTimer: Timer?
     private(set) var settings = BarSettings()
     private var dock: DockWatch?
+    /// Your keyboard layouts and the one in use, for the keyboard widget.
+    private(set) var keyboardLayouts: [InputSources.Source] = []
+    private(set) var keyboardLayout: InputSources.Source?
+    private var keyboardObservers: [NSObjectProtocol] = []
+    /// Sound out and the microphone, for their widgets.
+    private(set) var volume: Double?
+    private(set) var soundMuted = false
+    private(set) var micInUse = false
+    private(set) var micMuted = false
+    private var stopAudio: (() -> Void)?
+    /// Free space on the startup disk, for the disk widget.
+    private(set) var diskFree: Int64?
+    private var diskTimer: Timer?
+    private var diskObservers: [NSObjectProtocol] = []
+    /// What a click on a widget opens.
+    private(set) lazy var details = BarDetails(bar: self)
 
     /// - demo: a sample bar (settings preview, screenshots). It's redrawn and
     ///   thrown away all the time, so it watches nothing: no battery, timers or
@@ -177,6 +193,41 @@ final class Bar {
             badgeTimer?.tolerance = 1
         }
         if !isDemo { custom.apply(settings.custom, shown: Set((settings.left + settings.right).map(\.rawValue))) }
+
+        // Volume and the microphone: read now and whenever they change.
+        if settings.shows(.sound) || settings.shows(.microphone), !isDemo {
+            if stopAudio == nil { stopAudio = Audio.observe { [weak self] in self?.readAudio() } }
+            readAudio()
+        } else {
+            stopAudio?()
+            stopAudio = nil
+        }
+        // Disk space: every minute, and when a disk comes or goes.
+        diskTimer?.invalidate()
+        diskTimer = nil
+        if settings.shows(.disk), !isDemo {
+            readDisk()
+            diskTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.readDisk() }
+            diskTimer?.tolerance = 10
+            if diskObservers.isEmpty {
+                let nc = NSWorkspace.shared.notificationCenter
+                diskObservers = [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification].map {
+                    nc.addObserver(forName: $0, object: nil, queue: .main) { [weak self] _ in self?.readDisk(); self?.details.refresh() }
+                }
+            }
+        }
+        if !isDemo { KeepAwake.shared.onChange = { [weak self] in self?.redraw() } }
+
+        // Keyboard layouts: read now and whenever you switch or add one.
+        if settings.shows(.keyboard), !isDemo {
+            if keyboardObservers.isEmpty {
+                keyboardObservers = InputSources.observe { [weak self] in self?.readKeyboard() }
+            }
+            readKeyboard()
+        } else if !keyboardObservers.isEmpty {
+            keyboardObservers.forEach { DistributedNotificationCenter.default().removeObserver($0) }
+            keyboardObservers = []
+        }
 
         statsTimer?.invalidate()
         let needStats = settings.shows(.cpu) || settings.shows(.memory) || settings.shows(.network)
@@ -347,6 +398,7 @@ final class Bar {
         let target = MenuTarget.shared
         target.actions = []
         let menu = NSMenu()
+        menu.appearance = NSApp.effectiveAppearance           // the system's, not the bar's
 
         let show = NSMenu()
         for w in BarWidget.allCases {
@@ -392,6 +444,11 @@ extension BarWidget {
         case .clock: return "Clock"
         case .battery: return "Battery"
         case .badges: return "App Badges"
+        case .keyboard: return "Keyboard Layout"
+        case .sound: return "Sound"
+        case .disk: return "Disk"
+        case .keepAwake: return "Keep Awake"
+        case .microphone: return "Microphone"
         default: return rawValue          // one of yours (bar.widgets)
         }
     }
@@ -470,7 +527,7 @@ private final class SolidView: NSView {
 
 /// One clickable thing in the bar.
 private struct Segment {
-    enum Action { case workspace(Int), open(String), window(UInt32), url(String), shell(String) }
+    enum Action { case workspace(Int), open(String), window(UInt32), url(String), shell(String), widget(BarWidget) }
     var parts: [(icon: String?, text: String)]
     var dots: (count: Int, focused: Int)? = nil  // one dot per window
     var tab: Bool? = nil                // a window tab; true = the focused one
@@ -481,6 +538,8 @@ private struct Segment {
     /// A layout's picture in front (the layout widget).
     var layoutIcon: (kind: LayoutKind, portrait: Bool)? = nil
     var bold = false
+    /// In a thin rounded box, like the menu bar's keyboard layout ("CH").
+    var boxed = false
     var flexible = false                // takes the leftover width (title, warnings)
     var action: Action? = nil
     /// What VoiceOver says for it, when the text alone doesn't say enough.
@@ -495,6 +554,9 @@ private final class BarView: NSView {
     /// No background: give text a soft shadow so it reads on busy wallpapers.
     var transparent = true
     private var hits: [(rect: CGRect, action: Segment.Action)] = []
+    var widgetRects: [(BarWidget, CGRect)] {
+        hits.compactMap { if case .widget(let w) = $0.action { return (w, $0.rect) }; return nil }
+    }
     private var hover: CGPoint?
     /// A dragged window would go here if you let go (see Bar.highlightDrop).
     var dropWorkspace: Int? {
@@ -542,7 +604,7 @@ private final class BarView: NSView {
                 h.combine(seg.color)
                 h.combine(seg.appIcon.map(ObjectIdentifier.init))
                 h.combine(seg.layoutIcon?.kind); h.combine(seg.layoutIcon?.portrait)
-                h.combine(seg.bold); h.combine(seg.flexible)
+                h.combine(seg.bold); h.combine(seg.boxed); h.combine(seg.flexible)
             }
         }
         h.combine(warning); h.combine(transparent)
@@ -614,29 +676,56 @@ private final class BarView: NSView {
                 }
             case .cpu:
                 let cpu = "\(Int((bar.stats.cpu * 100).rounded()))%"
-                out.append(Segment(parts: [("cpu", cpu)], action: .open("com.apple.ActivityMonitor"), spoken: "CPU \(cpu)"))
+                out.append(Segment(parts: [("cpu", cpu)], action: .widget(.cpu), spoken: "CPU \(cpu)"))
             case .memory:
                 let mem = Stats.gigabytes(bar.stats.memoryUsed)
-                out.append(Segment(parts: [("memorychip", mem)], action: .open("com.apple.ActivityMonitor"),
+                out.append(Segment(parts: [("memorychip", mem)], action: .widget(.memory),
                                    spoken: "Memory used: \(mem)"))
             case .network:
                 let down = Stats.rate(bar.stats.down), up = Stats.rate(bar.stats.up)
                 out.append(Segment(parts: [("arrow.down", down), ("arrow.up", up)],
-                                   action: .open("com.apple.ActivityMonitor"),
+                                   action: .widget(.network),
                                    spoken: "Network: \(down) down, \(up) up"))
             case .battery:
                 // No battery (iMac, Mac mini): nothing to show.
                 guard let b = bar.battery.state else { continue }
                 out.append(Segment(parts: [(Battery.symbol(b), s.batteryPercentage ? "\(b.percent)%" : "")],
                                    color: Battery.isLow(b) ? .systemRed : .labelColor,
-                                   action: .url(Battery.settingsURL),
+                                   action: .widget(.battery),
                                    spoken: "Battery \(b.percent)%\(b.charging ? ", charging" : b.onPower ? ", on power" : "")"))
             case .date:
                 dateFmt.dateFormat = s.dateFormat
-                out.append(Segment(parts: [(nil, dateFmt.string(from: bar.fixedNow ?? Date()))], action: .open("com.apple.iCal")))
+                out.append(Segment(parts: [(nil, dateFmt.string(from: bar.fixedNow ?? Date()))], action: .widget(.date)))
             case .clock:
                 dateFmt.dateFormat = s.clockFormat
-                out.append(Segment(parts: [(nil, dateFmt.string(from: bar.fixedNow ?? Date()))], action: .open("com.apple.iCal")))
+                out.append(Segment(parts: [(nil, dateFmt.string(from: bar.fixedNow ?? Date()))], action: .widget(.clock)))
+            case .disk:
+                guard let free = bar.diskFree else { continue }
+                out.append(Segment(parts: [("internaldrive", Disks.size(free))], action: .widget(.disk),
+                                   spoken: "Disk: \(Disks.size(free)) free"))
+            case .sound:
+                guard let v = bar.volume else { continue }
+                let icon = bar.soundMuted || v < 0.01 ? "speaker.slash.fill"
+                    : v < 0.34 ? "speaker.wave.1.fill" : v < 0.67 ? "speaker.wave.2.fill" : "speaker.wave.3.fill"
+                out.append(Segment(parts: [(icon, "")], action: .widget(.sound),
+                                   spoken: bar.soundMuted ? "Sound: muted" : "Sound: \(Int((v * 100).rounded()))%"))
+            case .microphone:
+                // Like the orange dot: only while an app listens, or while it's muted.
+                guard bar.micInUse || bar.micMuted else { continue }
+                out.append(Segment(parts: [(bar.micMuted ? "mic.slash.fill" : "mic.fill", "")],
+                                   color: bar.micMuted ? .labelColor : .systemOrange, action: .widget(.microphone),
+                                   spoken: bar.micMuted ? "Microphone: muted. Press to turn it on" : "Microphone in use. Press to mute"))
+            case .keepAwake:
+                let k = KeepAwake.shared
+                out.append(Segment(parts: [(k.isOn ? "cup.and.saucer.fill" : "cup.and.saucer", "")], action: .widget(.keepAwake),
+                                   spoken: k.isOn ? "Keep Awake: on" : "Keep Awake: off"))
+            case .keyboard:
+                // Like the menu bar: only when there's more than one layout to switch to.
+                guard bar.keyboardLayouts.count > 1, let cur = bar.keyboardLayout else { continue }
+                let label = KeyboardLabel.short(id: cur.id, name: cur.name, among: bar.keyboardLayouts.map { ($0.id, $0.name) },
+                                               labels: s.keyboardLabels)
+                out.append(Segment(parts: [(nil, label)], bold: true, boxed: true, action: .widget(.keyboard),
+                                   spoken: "Keyboard layout: \(cur.name)"))
             case .badges:
                 // Nothing unread: nothing shown.
                 for b in DockBadges.pick(bar.badges, apps: s.badgeApps) {
@@ -667,6 +756,16 @@ private final class BarView: NSView {
     /// measured or drawn was a good part of every redraw.
     private var fonts: [String: NSFont] = [:]
     private var icons: [String: NSImage] = [:]
+
+    /// The keyboard badge's letters: smaller than the bar's text, like the menu bar's.
+    private var badgeFont: NSFont { .systemFont(ofSize: (CGFloat(bar.settings.fontSize) * 0.72).rounded(), weight: .semibold) }
+
+    private func badgeSize(_ seg: Segment) -> CGSize {
+        let t = (seg.parts.first?.text ?? "") as NSString
+        let w = t.size(withAttributes: [.font: badgeFont]).width
+        let fs = CGFloat(bar.settings.fontSize)
+        return CGSize(width: ceil(max(w + 7, fs + 4)), height: (fs + 1).rounded())
+    }
 
     private func font(_ bold: Bool) -> NSFont {
         let size = CGFloat(bar.settings.fontSize)
@@ -739,6 +838,7 @@ private final class BarView: NSView {
         if let d = seg.dots {
             return ceil(CGFloat(d.count) * dotSize + CGFloat(d.count - 1) * dotSize * 0.7) + 2 * pad
         }
+        if seg.boxed { return ceil(badgeSize(seg).width) + 2 * pad }
         let f = font(seg.bold)
         var w: CGFloat = seg.appIcon == nil ? 0 : appIconSize + iconGap
         if seg.layoutIcon != nil { w += layoutIconSize.width + (seg.parts.allSatisfy(\.text.isEmpty) ? 0 : iconGap) }
@@ -843,6 +943,19 @@ private final class BarView: NSView {
             }
         }
         let maxX = rect.maxX - pad
+        if seg.boxed, let t = seg.parts.first?.text {
+            // A thin outline with small letters inside, like the menu bar's "CH".
+            let size = badgeSize(seg)
+            let box = NSRect(x: rect.midX - size.width / 2, y: ((h - size.height) / 2).rounded(), width: size.width, height: size.height)
+            let outline = NSBezierPath(roundedRect: box.insetBy(dx: 0.5, dy: 0.5), xRadius: 3, yRadius: 3)
+            outline.lineWidth = 1
+            color.withAlphaComponent(0.8).setStroke()
+            outline.stroke()
+            let bAttrs: [NSAttributedString.Key: Any] = [.font: badgeFont, .foregroundColor: color]
+            let ts = (t as NSString).size(withAttributes: bAttrs)
+            (t as NSString).draw(at: NSPoint(x: box.midX - ts.width / 2, y: (box.midY - ts.height / 2).rounded()), withAttributes: bAttrs)
+            return
+        }
         if let img = seg.appIcon {
             img.draw(in: NSRect(x: x, y: (h - appIconSize) / 2, width: appIconSize, height: appIconSize))
             x += appIconSize + iconGap
@@ -926,7 +1039,7 @@ private final class BarView: NSView {
             e.setAccessibilityFrameInParentSpace(item.rect)
             if let action = item.seg.action {
                 e.setAccessibilityRole(.button)
-                e.press = { [weak self] in self?.activate(action) }
+                e.press = { [weak self] in self?.activate(action, at: item.rect) }
             } else {
                 e.setAccessibilityRole(.staticText)
             }
@@ -952,16 +1065,28 @@ private final class BarView: NSView {
         pressed = hits.first(where: { $0.rect.contains(p) })
     }
 
+    override func scrollWheel(with event: NSEvent) {
+        let p = convert(event.locationInWindow, from: nil)
+        guard let hit = hits.first(where: { $0.rect.contains(p) }), case .widget(.sound) = hit.action else {
+            super.scrollWheel(with: event); return
+        }
+        let dy = event.hasPreciseScrollingDeltas ? event.scrollingDeltaY / 200 : event.scrollingDeltaY / 16
+        if dy != 0 { bar.nudgeVolume(Double(dy) * (event.isDirectionInvertedFromDevice ? -1 : 1)) }
+    }
+
     override func mouseUp(with event: NSEvent) {
         let p = convert(event.locationInWindow, from: nil)
         defer { pressed = nil }
         guard let hit = pressed, hit.rect.contains(p) else { return }
-        activate(hit.action)
+        activate(hit.action, at: hit.rect)
     }
 
     /// A click, or VoiceOver's press.
-    fileprivate func activate(_ action: Segment.Action) {
+    /// `rect`: where it is in the bar, for the details to point at.
+    fileprivate func activate(_ action: Segment.Action, at rect: CGRect) {
         switch action {
+        case .widget(let w):
+            bar.showDetails(w, at: rect, in: self)
         case .workspace(let i):
             Log.info("bar click: workspace \(i + 1) on screen \(index)")
             bar.onClickWorkspace?(index, i)
@@ -1077,13 +1202,117 @@ enum Wallpaper {
 
 
 extension Bar {
+    private func readKeyboard() {
+        let all = InputSources.enabled(), cur = InputSources.current()
+        guard all != keyboardLayouts || cur != keyboardLayout else { return }
+        keyboardLayouts = all
+        keyboardLayout = cur
+        redraw()
+    }
+
+    private func readDisk() {
+        let free = Disks.startup()?.free
+        guard free != diskFree else { return }
+        diskFree = free
+        redraw()
+    }
+
+    func readAudio() {
+        let out = Audio.defaultOutput()
+        let v = out.flatMap { Audio.volume($0) }
+        let m = out.flatMap { Audio.muted($0) } ?? false
+        let use = Audio.micInUse(), mm = MicMute.isMuted()
+        guard v != volume || m != soundMuted || use != micInUse || mm != micMuted else { return }
+        volume = v; soundMuted = m; micInUse = use; micMuted = mm
+        redraw()
+        details.refresh()
+    }
+
+    /// Scrolling over the sound widget: louder up, quieter down.
+    func nudgeVolume(_ by: Double) {
+        guard let out = Audio.defaultOutput(), Audio.canSetVolume(out) else { return }
+        Audio.setVolume(out, (Audio.volume(out) ?? 0) + by)
+        readAudio()
+    }
+
+    /// A click on a widget: menus for the keyboard and keep awake, mute for
+    /// the microphone, the details popover for the others.
+    func showDetails(_ w: BarWidget, at rect: CGRect, in view: NSView) {
+        switch w {
+        case .keyboard: break
+        case .microphone:
+            details.close()
+            MicMute.toggle()
+            readAudio()
+            return
+        case .keepAwake:
+            details.close()
+            keepAwakeMenu().popUp(positioning: nil, at: NSPoint(x: rect.minX, y: rect.minY - 4), in: view)
+            return
+        default:
+            details.toggle(w, at: rect, in: view)
+            return
+        }
+        details.close()
+        let menu = NSMenu()
+        menu.appearance = NSApp.effectiveAppearance           // the system's, not the bar's
+        for src in keyboardLayouts {
+            let item = NSMenuItem(title: src.name, action: #selector(KeyboardMenuTarget.pick(_:)), keyEquivalent: "")
+            item.target = KeyboardMenuTarget.shared
+            item.representedObject = src.id
+            item.state = src.id == keyboardLayout?.id ? .on : .off
+            menu.addItem(item)
+        }
+        menu.addItem(.separator())
+        let settings = NSMenuItem(title: "Open Keyboard Settings…", action: #selector(KeyboardMenuTarget.openSettings), keyEquivalent: "")
+        settings.target = KeyboardMenuTarget.shared
+        menu.addItem(settings)
+        menu.popUp(positioning: nil, at: NSPoint(x: rect.minX, y: rect.minY - 4), in: view)
+    }
+
+    private func keepAwakeMenu() -> NSMenu {
+        let menu = NSMenu()
+        menu.appearance = NSApp.effectiveAppearance
+        let k = KeepAwake.shared
+        let target = KeepAwakeMenuTarget.shared
+        if k.isOn {
+            let state = NSMenuItem(title: k.until.map { "Keeping awake until \($0.formatted(date: .omitted, time: .shortened))" }
+                                   ?? "Keeping awake until you turn it off", action: nil, keyEquivalent: "")
+            state.isEnabled = false
+            menu.addItem(state)
+            let off = NSMenuItem(title: "Turn Off", action: #selector(KeepAwakeMenuTarget.pick(_:)), keyEquivalent: "")
+            off.target = target
+            off.tag = -1
+            menu.addItem(off)
+            menu.addItem(.separator())
+        }
+        let header = NSMenuItem(title: k.isOn ? "Keep Awake Instead" : "Keep Awake", action: nil, keyEquivalent: "")
+        header.isEnabled = false
+        menu.addItem(header)
+        for (title, minutes) in [("For 15 Minutes", 15), ("For 1 Hour", 60), ("For 2 Hours", 120), ("For 5 Hours", 300),
+                                 ("Until I Turn It Off", 0)] {
+            let item = NSMenuItem(title: title, action: #selector(KeepAwakeMenuTarget.pick(_:)), keyEquivalent: "")
+            item.target = target
+            item.tag = minutes
+            item.indentationLevel = 1
+            menu.addItem(item)
+        }
+        return menu
+    }
+
     /// For README screenshots (`Kachel --render-screenshots`): a bar view with
     /// made-up content, not attached to any screen.
     static func demoView(width: CGFloat, height: CGFloat, settings: BarSettings, content: Content,
                          now: Date, cpu: Double, memory: UInt64, down: Double, up: Double,
                          battery: Battery.State? = Battery.State(percent: 82, charging: false, onPower: false),
-                         badges: [DockBadges.Badge] = [], custom: [String: String] = [:]) -> NSView {
+                         badges: [DockBadges.Badge] = [], custom: [String: String] = [:],
+                         keyboard: [InputSources.Source] = [], micInUse: Bool = false) -> NSView {
         let bar = Bar(demo: true)
+        bar.volume = 0.6
+        bar.micInUse = micInUse
+        bar.diskFree = 245_000_000_000
+        bar.keyboardLayouts = keyboard
+        bar.keyboardLayout = keyboard.first
         bar.badges = badges
         for (name, line) in custom { bar.custom.setDemo(name, line) }
         bar.battery.setDemo(battery)
@@ -1099,6 +1328,36 @@ extension Bar {
     }
 }
 private var demoBarKey = 0
+
+extension Bar {
+    /// Where each built-in widget sits in a drawn demo bar, for the website.
+    static func demoWidgetRects(_ v: NSView) -> [(BarWidget, CGRect)] {
+        guard let b = v as? BarView else { return [] }
+        return b.widgetRects
+    }
+}
+
+final class KeepAwakeMenuTarget: NSObject {
+    static let shared = KeepAwakeMenuTarget()
+    @objc func pick(_ item: NSMenuItem) {
+        switch item.tag {
+        case -1: KeepAwake.shared.stop()
+        case 0: KeepAwake.shared.start(for: nil)
+        default: KeepAwake.shared.start(for: TimeInterval(item.tag * 60))
+        }
+    }
+}
+
+/// Menu items need an Objective-C target.
+final class KeyboardMenuTarget: NSObject {
+    static let shared = KeyboardMenuTarget()
+    @objc func pick(_ item: NSMenuItem) {
+        if let id = item.representedObject as? String { InputSources.select(id) }
+    }
+    @objc func openSettings() {
+        if let u = URL(string: InputSources.settingsURL) { NSWorkspace.shared.open(u) }
+    }
+}
 
 extension Bar {
     /// What VoiceOver hears in a bar view, in order, and which are buttons (tests).

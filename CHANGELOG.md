@@ -7,6 +7,14 @@ taken from its section here.
 
 ## [Unreleased]
 
+### Added
+- Keyboard layout widget (`keyboard`): the layout in use, and a click lists your layouts to switch, like the menu bar's. Shown only with two or more layouts; `bar.keyboard.labels` names them yourself.
+- Disk widget (`disk`): free space on the startup disk; click it for every disk, with eject for external ones.
+- Sound widget (`sound`): the volume; click it for a volume slider, mute and where sound goes, or scroll over it.
+- Microphone widget (`microphone`): shown while an app uses the microphone, or while it's muted; click it to mute or unmute.
+- Keep awake widget (`keep-awake`): keeps the Mac and its display awake for a while or until you turn it off.
+- Clicking the CPU, memory, network, battery, date or clock widget opens its details under it instead of another app: graphs of the last two minutes, your busiest and biggest apps, memory pressure and swap, the connection's name and address, battery time left, condition and cycles, and a month calendar with, if you allow it, the day's events.
+
 ## [0.1.34] - 2026-12-05
 
 The tour, front and centre.

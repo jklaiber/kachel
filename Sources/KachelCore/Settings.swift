@@ -66,9 +66,13 @@ public struct BarWidget: RawRepresentable, Hashable, CaseIterable {
     public static let battery = BarWidget("battery"), date = BarWidget("date"), clock = BarWidget("clock")
     /// Unread counts from the Dock badges of running apps.
     public static let badges = BarWidget("badges")
+    /// The keyboard layout, like the menu bar's input menu.
+    public static let keyboard = BarWidget("keyboard")
+    public static let sound = BarWidget("sound"), keepAwake = BarWidget("keep-awake"), microphone = BarWidget("microphone")
+    public static let disk = BarWidget("disk")
 
     /// The built-in widgets.
-    public static let allCases: [BarWidget] = [workspaces, layout, title, cpu, memory, network, battery, badges, date, clock]
+    public static let allCases: [BarWidget] = [workspaces, layout, title, cpu, memory, network, disk, keyboard, microphone, sound, keepAwake, battery, badges, date, clock]
     public var isBuiltIn: Bool { Self.allCases.contains(self) }
 }
 
@@ -90,7 +94,7 @@ public struct BarSettings: Equatable {
     public var height: Double?
     public var fontSize: Double = 13
     public var left: [BarWidget] = [.workspaces, .layout, .title]
-    public var right: [BarWidget] = [.badges, .network, .cpu, .memory, .battery, .date, .clock]
+    public var right: [BarWidget] = [.badges, .network, .cpu, .memory, .keyboard, .battery, .date, .clock]
     /// Which apps' badges to show (bundle IDs or names); empty: every app with one.
     public var badgeApps: [String] = []
     /// Your own widgets, by name.
@@ -109,6 +113,9 @@ public struct BarSettings: Equatable {
     public var workspaceCounts = false
     /// The battery widget shows the percentage next to its icon.
     public var batteryPercentage = true
+    /// The keyboard widget's short labels for layouts, by name or ID
+    /// ("custom-us-altgr-intl": "US+"); the rest get one made up.
+    public var keyboardLabels: [String: String] = [:]
     /// The layout widget: a small picture of the layout, or its name.
     public var layoutStyle: LayoutStyle = .icon
     public enum LayoutStyle: String { case icon, name }
@@ -524,6 +531,14 @@ public struct Settings {
                     for (_, v2) in try block(v, "bar.battery", keys: ["percentage"], warnings: &s.warnings) {
                         s.bar.batteryPercentage = try bool(v2, "bar.battery.percentage")
                     }
+                case "keyboard":
+                    for (_, v2) in try block(v, "bar.keyboard", keys: ["labels"], warnings: &s.warnings) {
+                        if v2 is NSNull { continue }
+                        guard let m = v2 as? [String: Any] else {
+                            throw SettingsError("bar.keyboard.labels must be a mapping, e.g. {\"Swiss German\": CH}")
+                        }
+                        s.bar.keyboardLabels = m.mapValues { "\($0)" }
+                    }
                 case "date":
                     for (_, v2) in try block(v, "bar.date", keys: ["format"], warnings: &s.warnings) {
                         s.bar.dateFormat = try string(v2, "bar.date.format")
@@ -824,7 +839,7 @@ public struct Settings {
 
     enum BorderKeys { static let all = ["enabled", "width", "radius", "smart", "color"] }
     enum GesturesKeys { static let all = ["enabled", "fingers", "skip-empty", "direction", "swipe-left", "swipe-right", "swipe-up", "swipe-down"] }
-    enum BarKeys { static let all = ["badges", "widgets", "enabled", "height", "font-size", "left", "right", "workspaces", "layout", "title", "stats", "battery", "date", "clock", "background", "appearance", "make-way-for-dock"] }
+    enum BarKeys { static let all = ["badges", "widgets", "enabled", "height", "font-size", "left", "right", "workspaces", "layout", "title", "stats", "keyboard", "battery", "date", "clock", "background", "appearance", "make-way-for-dock"] }
 
     /// "unknown setting 'gapp' ignored (did you mean 'gap'?)"
     static func unknown<C: Collection>(_ path: String, _ allowed: C, last: String? = nil) -> String where C.Element == String {
@@ -942,10 +957,12 @@ bar:
   make-way-for-dock: true # an auto-hidden Dock slides up: the bar fades out until it hides again
 
   # Which widgets, in order, on the left and the right. Leave one out to hide it.
-  # Widgets: workspaces, layout, title, cpu, memory, network, battery, badges, date,
-  # clock, and your own (widgets: below).
+  # Widgets: workspaces, layout, title, cpu, memory, network, disk, keyboard,
+  # microphone, sound, keep-awake, battery, badges, date, clock, and your own
+  # (widgets: below).
+  # Click one for details.
   left: [workspaces, layout, title]
-  right: [badges, network, cpu, memory, battery, date, clock]
+  right: [badges, network, cpu, memory, keyboard, battery, date, clock]
 
   # Each widget's own options
   workspaces:
@@ -960,6 +977,9 @@ bar:
     only-in-full: true    # only in the Full layout, where the others are hidden
   stats:
     interval: 2           # seconds between cpu / memory / network updates
+  keyboard:
+    labels: {}            # short labels for layouts, e.g. {"custom-us-altgr-intl": US+};
+                          # shown only with two or more layouts; click for the list
   battery:
     percentage: true      # the percentage next to the icon; false = icon only
   date:

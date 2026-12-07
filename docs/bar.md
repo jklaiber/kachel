@@ -48,13 +48,25 @@ only each window's app name instead, for the focused window and the tabs.
 | `workspaces` | see above | show it on this display |
 | `layout` | a small picture of the layout, like the ones in [Layouts](/kachel/layouts/); `layout: {show: name}` shows its name (Tall, Wide, …) instead | |
 | `title` | the focused window on that display | |
-| `network` | ↓ / ↑ throughput | Activity Monitor |
-| `cpu` | CPU load | Activity Monitor |
-| `memory` | memory used | Activity Monitor |
-| `battery` | battery level, like the menu bar's icon; a bolt while plugged in, red below 10 %. `battery: {percentage: false}` shows the icon only. Not shown on Macs without a battery | Battery settings |
-| `date`, `clock` | in the format of `date: {format: …}`, `clock: {format: …}` | Calendar |
+| `network` | ↓ / ↑ throughput | the connection's name, IP address and router, with a graph of the last two minutes |
+| `cpu` | CPU load | a graph and the five busiest of your apps |
+| `memory` | memory used | a graph, memory pressure, swap and the five biggest of your apps |
+| `keyboard` | the keyboard layout in use (US, CH, DE, …); only with two or more layouts. `keyboard: {labels: {…}}` names them yourself | the list of your layouts, to switch, like the menu bar's |
+| `disk` | free space on the startup disk, counted like Finder | every disk with how full it is, and eject for the ones you can |
+| `sound` | the volume, as a speaker icon; scroll over it to change it | a volume slider, mute, and where sound goes (speakers, headphones, AirPods, a display) |
+| `microphone` | only while an app uses the microphone (orange), or while it's muted | mutes or unmutes it (macOS doesn't tell which app is listening) |
+| `keep-awake` | a cup, filled while the Mac is kept awake | keep the Mac and its display awake for 15 minutes, 1, 2 or 5 hours, or until you turn it off |
+| `battery` | battery level, like the menu bar's icon; a bolt while plugged in, red below 10 %. `battery: {percentage: false}` shows the icon only. Not shown on Macs without a battery | time left, condition, maximum capacity, cycle count, power adapter, Low Power Mode |
+| `date`, `clock` | in the format of `date: {format: …}`, `clock: {format: …}` | a month calendar; with your permission, the day's events from Calendar |
 | `badges` | unread counts from the Dock icons (Slack, Mail, Outlook, …), with the app's icon; only while there's a number | the app |
 | your own | the first line of a command (see below) | its `click` command |
+
+Clicking a built-in widget opens its details right under it, like Control
+Center's; each has a link to Activity Monitor, Settings or Calendar for more.
+A click anywhere else, or Escape, closes them. The keyboard label is Kachel's
+own: macOS doesn't give apps the menu bar's flag icons. Events in the calendar
+need Kachel to be allowed to read your calendars, which it asks only when you
+click **Show Events from Calendar…**.
 
 ```yaml
 bar:
@@ -68,7 +80,7 @@ bar:
 
   # Which widgets, in order
   left: [workspaces, layout, title]
-  right: [badges, network, cpu, memory, battery, date, clock]
+  right: [badges, network, cpu, memory, keyboard, battery, date, clock]
 
   # Each widget's own options (leave a block out for its defaults)
   workspaces:
@@ -80,6 +92,8 @@ bar:
     only-in-full: true
   stats:
     interval: 2                # seconds between cpu / memory / network updates
+  keyboard:
+    labels: {}                 # e.g. {"custom-us-altgr-intl": US+}
   battery:
     percentage: true           # false: icon only
   date:

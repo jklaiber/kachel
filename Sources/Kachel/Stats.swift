@@ -9,18 +9,44 @@ final class Stats {
     private(set) var down: Double = 0         // bytes/s
     private(set) var up: Double = 0
 
+    /// The last samples, oldest first, for the graphs in the widgets' details.
+    private(set) var cpuHistory: [Double] = []
+    private(set) var memoryHistory: [Double] = []      // 0…1 of memoryTotal
+    private(set) var downHistory: [Double] = []
+    private(set) var upHistory: [Double] = []
+    static let historyLength = 60
+
     private var lastTicks: (busy: UInt64, total: UInt64)?
     private var lastNet: (rx: UInt64, tx: UInt64, at: Date)?
 
     /// Screenshots: fixed numbers instead of measurements.
     func setDemo(cpu: Double, memory: UInt64, down: Double, up: Double) {
         self.cpu = cpu; memoryUsed = memory; self.down = down; self.up = up
+        // A made-up last two minutes, the same every time.
+        let share = Double(memory) / Double(max(memoryTotal, 1))
+        cpuHistory = []; memoryHistory = []; downHistory = []; upHistory = []
+        for i in 0..<Self.historyLength {
+            let x = Double(i)
+            let spike: Double = i % 11 == 0 ? 0.2 : 0
+            cpuHistory.append(0.08 + 0.06 * sin(x / 4) + spike)
+            memoryHistory.append(share - 0.02 * cos(x / 9))
+            downHistory.append(down * (0.5 + 0.5 * abs(sin(x / 5))))
+            upHistory.append(up * (0.4 + 0.6 * abs(cos(x / 6))))
+        }
     }
 
     func sample(cpu wantCPU: Bool, memory wantMemory: Bool, network wantNetwork: Bool) {
-        if wantCPU { sampleCPU() }
-        if wantMemory { sampleMemory() }
-        if wantNetwork { sampleNetwork() }
+        if wantCPU { sampleCPU(); Self.push(cpu, to: &cpuHistory) }
+        if wantMemory {
+            sampleMemory()
+            Self.push(memoryTotal > 0 ? Double(memoryUsed) / Double(memoryTotal) : 0, to: &memoryHistory)
+        }
+        if wantNetwork { sampleNetwork(); Self.push(down, to: &downHistory); Self.push(up, to: &upHistory) }
+    }
+
+    private static func push(_ v: Double, to list: inout [Double]) {
+        list.append(v)
+        if list.count > historyLength { list.removeFirst(list.count - historyLength) }
     }
 
     private func sampleCPU() {

@@ -84,7 +84,7 @@ final class BarConfigTests: XCTestCase {
         let b = try Settings.parse(Settings.defaultYAML).bar
         XCTAssertNil(b.height)
         XCTAssertEqual(b.left, [.workspaces, .layout, .title])
-        XCTAssertEqual(b.right, [.badges, .network, .cpu, .memory, .battery, .date, .clock])
+        XCTAssertEqual(b.right, [.badges, .network, .cpu, .memory, .keyboard, .battery, .date, .clock])
     }
 
     func testHeightAndClockBlock() throws {

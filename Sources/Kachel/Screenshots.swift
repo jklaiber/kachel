@@ -26,6 +26,8 @@ enum Screenshots {
             ("app-rule.png", NSSize(width: 720, height: 230), drawRulePicker),
         ]
         try MainActor.assumeIsolated { try renderWelcome(to: dir.appendingPathComponent("welcome.png")) }
+        try renderWidgets(to: dir)
+        try MainActor.assumeIsolated { try renderSettings(to: dir) }
         for (name, size, draw) in files {
             let data = png(size) { dark.performAsCurrentDrawingAppearance(draw) }
             try data.write(to: dir.appendingPathComponent(name))
@@ -81,7 +83,7 @@ enum Screenshots {
     /// The bar on its own, a little wallpaper above it.
     static func drawBarCloseUp() {
         wallpaper(NSRect(x: 0, y: 0, width: 1200, height: 64), offset: CGPoint(x: 0, y: -600))
-        bar(width: 1200, height: 34, at: .zero, content: demoContent(), right: [.network, .cpu, .memory, .date, .clock],
+        bar(width: 1200, height: 34, at: .zero, content: demoContent(), right: [.cpu, .memory, .disk, .sound, .keepAwake, .battery, .date, .clock],
             fontSize: 14)
     }
 

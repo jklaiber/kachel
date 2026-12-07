@@ -75,10 +75,12 @@ bar:
   make-way-for-dock: true # an auto-hidden Dock slides up: the bar fades out until it hides again
 
   # Which widgets, in order, on the left and the right. Leave one out to hide it.
-  # Widgets: workspaces, layout, title, cpu, memory, network, battery, badges, date,
-  # clock, and your own (widgets: below).
+  # Widgets: workspaces, layout, title, cpu, memory, network, disk, keyboard,
+  # microphone, sound, keep-awake, battery, badges, date, clock, and your own
+  # (widgets: below).
+  # Click one for details.
   left: [workspaces, layout, title]
-  right: [badges, network, cpu, memory, battery, date, clock]
+  right: [badges, network, cpu, memory, keyboard, battery, date, clock]
 
   # Each widget's own options
   workspaces:
@@ -93,6 +95,9 @@ bar:
     only-in-full: true    # only in the Full layout, where the others are hidden
   stats:
     interval: 2           # seconds between cpu / memory / network updates
+  keyboard:
+    labels: {}            # short labels for layouts, e.g. {"custom-us-altgr-intl": US+};
+                          # shown only with two or more layouts; click for the list
   battery:
     percentage: true      # the percentage next to the icon; false = icon only
   date:

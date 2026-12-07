@@ -1,0 +1,68 @@
+[
+  {
+    "image" : "cpu.png",
+    "widget" : "cpu",
+    "width" : 0.054166666666666669,
+    "x" : 0.36333333333333334
+  },
+  {
+    "image" : "memory.png",
+    "widget" : "memory",
+    "width" : 0.066666666666666666,
+    "x" : 0.41916666666666669
+  },
+  {
+    "image" : "network.png",
+    "widget" : "network",
+    "width" : 0.13750000000000001,
+    "x" : 0.48749999999999999
+  },
+  {
+    "image" : "disk.png",
+    "widget" : "disk",
+    "width" : 0.07166666666666667,
+    "x" : 0.62666666666666671
+  },
+  {
+    "image" : "keyboard.png",
+    "widget" : "keyboard",
+    "width" : 0.030833333333333334,
+    "x" : 0.69999999999999996
+  },
+  {
+    "image" : null,
+    "widget" : "microphone",
+    "width" : 0.023333333333333334,
+    "x" : 0.73250000000000004
+  },
+  {
+    "image" : "sound.png",
+    "widget" : "sound",
+    "width" : 0.0275,
+    "x" : 0.75749999999999995
+  },
+  {
+    "image" : "keep-awake.png",
+    "widget" : "keep-awake",
+    "width" : 0.028333333333333332,
+    "x" : 0.78666666666666663
+  },
+  {
+    "image" : "battery.png",
+    "widget" : "battery",
+    "width" : 0.059166666666666666,
+    "x" : 0.81666666666666665
+  },
+  {
+    "image" : "date.png",
+    "widget" : "date",
+    "width" : 0.07166666666666667,
+    "x" : 0.87749999999999995
+  },
+  {
+    "image" : "clock.png",
+    "widget" : "clock",
+    "width" : 0.044166666666666667,
+    "x" : 0.95083333333333331
+  }
+]
