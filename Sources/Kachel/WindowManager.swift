@@ -443,8 +443,10 @@ final class WindowManager {
     /// screen it currently sits on.
     func adoptExistingWindows() {
         let found = system.windows(known: windows)
+        var loadedSameBoot: SavedState?
         if let saved = loadSaved() {
             if abs(saved.boot - system.bootTime) < 1 {
+                loadedSameBoot = saved
                 ss.restore(saved.state, existing: Set(found.keys))
                 Log.info("restored \(ss.allWindows.count) of \(found.count) windows to their workspaces from the last run")
             } else {
@@ -474,6 +476,8 @@ final class WindowManager {
             ss.insert(id, into: target)
         }
         windows = found
+        let sameBoot = loadedSameBoot
+        claimScratchpadsAtStart(saved: sameBoot?.scratchpads ?? [:], parked: Set(sameBoot?.scratchParked ?? []))
         Log.info("adopted \(found.count) windows on \(screens.count) screens")
         render()
         dumpState()

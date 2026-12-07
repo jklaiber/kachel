@@ -229,6 +229,17 @@ extension WindowManager {
                 changed = true
                 continue
             }
+            if let sp = unclaimedScratchpad(for: w) {
+                // A scratchpad's window that Kachel didn't start: the app opened
+                // it again (after a restart of the Mac), or you did.
+                windows[id] = w
+                ss.insert(id)
+                hidden.remove(id)
+                claimScratchpad(sp.name, id, putAway: clock.now < rememberUntil)
+                if !scratchParked.contains(id) { showScratchpad(id, sp) }
+                changed = true
+                continue
+            }
             if let ws = ruleWorkspace(for: w), ws != ss.currentWorkspaceIndex {
                 // A rule sends it elsewhere (xmonad doShift): it appears there, you stay here.
                 ss.insert(id, into: ws)

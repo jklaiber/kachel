@@ -29,6 +29,42 @@ extension WindowManager {
         return nil
     }
 
+    /// A scratchpad that `w` fits (app and title) and that has no window yet.
+    func unclaimedScratchpad(for w: AppWindow) -> Scratchpad? {
+        Config.current.scratchpads.first { sp in
+            scratchWindow[sp.name].flatMap { windows[$0] } == nil && matches(w, sp)
+        }
+    }
+
+    /// `id` is scratchpad `name`'s window from now on: it floats, and is put
+    /// away if `putAway`.
+    func claimScratchpad(_ name: String, _ id: WindowID, putAway: Bool) {
+        scratchWindow[name] = id
+        scratchPending[name] = nil
+        scratchProblems[name] = nil
+        ss.floating.insert(id)
+        if putAway {
+            scratchParked.insert(id)
+            if ss.current.focused == id { ss.focusOther(than: id, excluding: scratchParked) }
+        }
+        Log.info("scratchpad \(name): window \(id)\(putAway ? ", put away" : "")")
+    }
+
+    /// At start: each scratchpad gets its window back. After a restart of
+    /// Kachel the saved one (put away if it was); otherwise an open window that
+    /// fits, put away, as if it had never been out (it was, before Kachel quit
+    /// and brought every window back on screen).
+    func claimScratchpadsAtStart(saved: [String: WindowID], parked: Set<WindowID>) {
+        for sp in Config.current.scratchpads where scratchWindow[sp.name].flatMap({ windows[$0] }) == nil {
+            let taken = Set(scratchWindow.values)
+            if let id = saved[sp.name], !taken.contains(id), let w = windows[id], matches(w, sp, checkTitle: false) {
+                claimScratchpad(sp.name, id, putAway: parked.contains(id))
+            } else if let id = windows.keys.sorted().first(where: { !taken.contains($0) && matches(windows[$0]!, sp) }) {
+                claimScratchpad(sp.name, id, putAway: true)
+            }
+        }
+    }
+
     /// How long a started scratchpad has to show its window.
     static let scratchWait: TimeInterval = 15
 
@@ -105,14 +141,21 @@ extension WindowManager {
         }
     }
 
+    /// Where scratchpads show on display `s`: where tiled windows go, so a
+    /// scratchpad against an edge lines up with them (the outer padding, none
+    /// on the built-in display if so set).
+    func scratchpadArea(_ s: Int) -> CGRect {
+        let cfg = Config.current, scr = screens[s]
+        var pad = CGFloat(cfg.padding ?? cfg.gap)
+        if !cfg.builtinPadding, scr.builtin { pad = 0 }
+        return scr.visible.insetBy(dx: pad, dy: pad)
+    }
+
     /// Float it at its size and position on the current screen, and focus it.
     func showScratchpad(_ id: WindowID, _ sp: Scratchpad) {
         scratchParked.remove(id)
         guard ss.currentScreen < screens.count, let w = windows[id] else { return }
-        let v = screens[ss.currentScreen].visible
-        let size = CGSize(width: v.width * sp.width, height: v.height * sp.height)
-        let y = sp.position == .top ? v.minY + CGFloat(Config.current.gap) : v.midY - size.height / 2
-        w.setFrame(CGRect(x: v.midX - size.width / 2, y: y, width: size.width, height: size.height))
+        w.setFrame(sp.frame(in: scratchpadArea(ss.currentScreen)))
         hidden.remove(id)
         ss.focus(id)
     }
