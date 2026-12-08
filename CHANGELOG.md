@@ -7,6 +7,10 @@ taken from its section here.
 
 ## [Unreleased]
 
+## [0.1.38] - 2026-12-08
+
+Program your window manager: commands for any window, hooks on every event, and a versioned API you can rely on.
+
 ### Added
 - Commands for any window or workspace, not just the one you're on: `kachel shift 3 --window 4127`, `kachel close --window 4127`, `kachel layout bsp --workspace 3`. You stay where you are.
 - Several commands at once, in order, up to the first that fails: `kachel "shift 3; workspace 3"`.
@@ -785,7 +789,8 @@ First release.
 - Configuration in `~/.config/kachel/config.yaml`, applied on save.
 - Homebrew: `brew install --cask jklaiber/tap/kachel`.
 
-[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.37...HEAD
+[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.38...HEAD
+[0.1.38]: https://github.com/jklaiber/kachel/compare/v0.1.37...v0.1.38
 [0.1.37]: https://github.com/jklaiber/kachel/compare/v0.1.36...v0.1.37
 [0.1.36]: https://github.com/jklaiber/kachel/compare/v0.1.35...v0.1.36
 [0.1.35]: https://github.com/jklaiber/kachel/compare/v0.1.34...v0.1.35
