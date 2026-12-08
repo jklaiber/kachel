@@ -7,6 +7,10 @@ taken from its section here.
 
 ## [Unreleased]
 
+## [0.1.39] - 2026-12-08
+
+Keep awake for as long as you like, also by typing caffeinate 8h in the bar menu, and every command finds your Homebrew and Nix tools.
+
 ### Added
 - Keep awake for 8 hours, and your own times: `bar.keep-awake.durations: [30m, 1h, 8h]`, or Settings → Bar → Keep Awake.
 - Keep awake from the bar menu, like Raycast's caffeinate: type `caffeinate 8h` (any time) or `decaffeinate`. Also a command for keys, `kachel` and links: `keep-awake 8h`, `keep-awake`, `keep-awake off`.
@@ -796,7 +800,8 @@ First release.
 - Configuration in `~/.config/kachel/config.yaml`, applied on save.
 - Homebrew: `brew install --cask jklaiber/tap/kachel`.
 
-[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.38...HEAD
+[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.39...HEAD
+[0.1.39]: https://github.com/jklaiber/kachel/compare/v0.1.38...v0.1.39
 [0.1.38]: https://github.com/jklaiber/kachel/compare/v0.1.37...v0.1.38
 [0.1.37]: https://github.com/jklaiber/kachel/compare/v0.1.36...v0.1.37
 [0.1.36]: https://github.com/jklaiber/kachel/compare/v0.1.35...v0.1.36
