@@ -7,7 +7,9 @@
 [![Docs](https://img.shields.io/badge/docs-jklaiber.github.io%2Fkachel-blue)](https://jklaiber.github.io/kachel/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**Tiling windows for macOS, ready in a minute.** Windows arrange themselves
+**The workflow of a Linux tiling window manager. The feel of a Mac app.**
+
+Tiling windows for macOS, ready in a minute. Windows arrange themselves
 side by side as you open them, nine workspaces switch instantly, and a bar,
 window search and scratchpads come built in. Set it up in a Settings window
 like System Settings, or in a YAML file. No turning off SIP, no fighting with
@@ -52,6 +54,10 @@ you've done it. It's in Kachel's menu whenever you want it again.
   to a window, open an app, run a command, work out a sum, or run
   [your own scripts](https://jklaiber.github.io/kachel/scripts/) with
   arguments and choices.
+- **A scripting API**: `kachel` commands for any window or workspace, JSON
+  queries, a stream of events, and hooks in the config that run on them. It's
+  versioned, with a [JSON Schema](schemas/kachel-api-v1.json) the tests hold
+  it to. See [Scripting API](https://jklaiber.github.io/kachel/api/).
 - **Window search** (`mod-p`), **app rules** (`mod-shift-p`) and **scratchpads**
   (`mod-s`).
 - **Trackpad swipes** between workspaces, mouse drag-to-swap, focus border.

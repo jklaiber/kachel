@@ -7,6 +7,17 @@ taken from its section here.
 
 ## [Unreleased]
 
+### Added
+- Commands for any window or workspace, not just the one you're on: `kachel shift 3 --window 4127`, `kachel close --window 4127`, `kachel layout bsp --workspace 3`. You stay where you are.
+- Several commands at once, in order, up to the first that fails: `kachel "shift 3; workspace 3"`.
+- Settings → Scripting: the folders your bar menu scripts come from, and your hooks.
+- Hooks: `hooks:` in the config (or Settings → Scripting) runs a shell command on any event, with the event in environment variables (`KACHEL_EVENT`, `KACHEL_WORKSPACE`, `KACHEL_WINDOW_ID`, …, and `KACHEL_JSON`). No script has to stay running.
+- More events for `kachel subscribe` and hooks: `window-opened`, `window-closed`, `floating`, `fullscreen`, `scratchpad`, `tiling`, `screens` and `config`.
+- An example hook in `examples/hooks`: Zoom's small windows go to workspace 9, floating.
+- Query filters: `kachel query windows --app Safari`, `--workspace 3`, `--floating`; `kachel query workspaces --visible`.
+- `kachel --json …` prints errors as JSON with a code (`no-window`, `no-workspace`, `bad-command`, …) for scripts; `kachel version --json` includes the API version.
+- The API is versioned and described in a JSON Schema (`schemas/kachel-api-v1.json`): within version 1, fields are only added, never renamed or removed. Every event carries `"version": 1`.
+
 ## [0.1.37] - 2026-12-07
 
 Your bar is also a launcher: windows, apps, commands, sums and your own scripts, one key away.

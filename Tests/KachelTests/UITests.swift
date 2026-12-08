@@ -137,6 +137,19 @@ final class UITests: XCTestCase {
         try Snapshot.check(Snapshot.image(of: page(RulesPane(m: m)), size: CGSize(width: 620, height: 700)), "settings-rules")
     }
 
+    func testScriptingPane() throws {
+        let before = Config.current
+        defer { Config.use(before) }
+        Config.use(try Settings.parse("""
+            menu-scripts: [~/.config/kachel/scripts, ~/dotfiles/scripts]
+            hooks:
+              workspace: sketchybar --trigger kachel_workspace
+              window-opened: ~/bin/place-window.sh
+            """))
+        try Snapshot.check(Snapshot.image(of: page(ScriptingPane(m: SettingsModel())), size: CGSize(width: 620, height: 820)),
+                           "settings-scripting")
+    }
+
     func testAboutPane() throws {
         let iconURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .appendingPathComponent("../../docs/images/icon.svg").standardized

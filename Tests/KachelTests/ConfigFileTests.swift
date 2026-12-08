@@ -85,6 +85,50 @@ final class ConfigFileTests: XCTestCase {
         XCTAssertTrue(text().contains("com.example.app"))
     }
 
+    // MARK: Settings → Scripting
+
+    func testHooksFromSettings() {
+        typealias Hook = KSettings.Hook
+        write("gap: 4  # mine\nkeys: {}\n")
+        Config.load(force: true)
+        let m = SettingsModel()
+        m.addHook(Hook(event: "window-opened", command: "~/bin/place.sh"))
+        m.addHook(Hook(event: "workspace", command: #"echo "$KACHEL_WORKSPACE" >> ~/ws\ log"#))
+        m.addHook(Hook(event: "config", command: "   "))
+        // Listed in the order of the events, whatever order they were added in.
+        XCTAssertEqual(Config.current.hookList, [Hook(event: "workspace", command: #"echo "$KACHEL_WORKSPACE" >> ~/ws\ log"#),
+                                                 Hook(event: "window-opened", command: "~/bin/place.sh")])
+        XCTAssertTrue(text().hasPrefix("gap: 4  # mine\n"), "comments stay")
+
+        m.setHook(at: 1, to: Hook(event: "window-closed", command: "~/bin/place.sh"))
+        XCTAssertEqual(Config.current.hooks["window-closed"], ["~/bin/place.sh"])
+        XCTAssertNil(Config.current.hooks["window-opened"])
+
+        m.setHook(at: 0, to: Hook(event: "workspace", command: ""))      // the field emptied
+        XCTAssertEqual(Config.current.hookList.map(\.event), ["window-closed"])
+        m.setHook(at: 0, to: nil)                                         // the bin
+        XCTAssertEqual(Config.current.hooks, [:])
+        m.setHook(at: 5, to: nil)                                         // gone already: nothing happens
+
+        m.undo()
+        XCTAssertEqual(Config.current.hooks["window-closed"], ["~/bin/place.sh"], "undo works here too")
+    }
+
+    func testScriptFoldersFromSettings() {
+        write("gap: 4\nkeys: {}\n")
+        Config.load(force: true)
+        let m = SettingsModel()
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        m.addScriptFolder(home + "/My Scripts")
+        m.addScriptFolder("/opt/tools, odd")
+        m.addScriptFolder(home + "/My Scripts")                          // twice: once
+        XCTAssertEqual(Config.current.menuScripts, ["~/.config/kachel/scripts", "~/My Scripts", "/opt/tools, odd"])
+        m.removeScriptFolder(at: 0)
+        XCTAssertEqual(Config.current.menuScripts, ["~/My Scripts", "/opt/tools, odd"])
+        m.removeScriptFolder(at: 9)
+        XCTAssertEqual(Config.current.menuScripts.count, 2)
+    }
+
     // MARK: Settings' undo (#19)
 
     func testUndoAndRedo() {

@@ -15,7 +15,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Kachel',
-      description: 'A native tiling window manager for macOS with xmonad’s workspace model.',
+      description: 'A tiling window manager for macOS: the workflow of a Linux tiling window manager, the feel of a Mac app.',
       logo: { src: '../docs/images/icon.svg' },
       favicon: '/favicon.svg',
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/jklaiber/kachel' }],
@@ -29,18 +29,29 @@ export default defineConfig({
         { label: 'Getting started', slug: 'getting-started' },
         { label: 'Coming from…', slug: 'coming-from' },
         {
-          label: 'Using Kachel',
+          label: 'Windows and workspaces',
           items: [
             { label: 'Workspaces and displays', slug: 'workspaces' },
             { label: 'Layouts', slug: 'layouts' },
             { label: 'Keys', slug: 'keys' },
+            { label: 'Mouse and trackpad', slug: 'mouse-and-trackpad' },
+            { label: 'Window search and app rules', slug: 'window-search-and-rules' },
+            { label: 'Scratchpads', slug: 'scratchpads' },
+          ],
+        },
+        {
+          label: 'The bar',
+          items: [
             { label: 'The bar', slug: 'bar' },
             { label: 'The bar menu', slug: 'menu' },
             { label: 'Writing scripts', slug: 'scripts' },
-            { label: 'Window search and app rules', slug: 'window-search-and-rules' },
-            { label: 'Scratchpads', slug: 'scratchpads' },
-            { label: 'Mouse and trackpad', slug: 'mouse-and-trackpad' },
+          ],
+        },
+        {
+          label: 'Automation',
+          items: [
             { label: 'Command line', slug: 'command-line' },
+            { label: 'Scripting API', slug: 'api' },
             { label: 'Shortcuts and links', slug: 'shortcuts' },
           ],
         },

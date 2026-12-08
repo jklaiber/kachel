@@ -58,6 +58,14 @@ terminal: open -na Alacritty
 # "# @kachel.title Call in Teams" names one (see the docs: The bar menu).
 menu-scripts: [~/.config/kachel/scripts]
 
+# Run a shell command when something happens; what happened is in KACHEL_…
+# variables (KACHEL_WORKSPACE, KACHEL_WINDOW_APP, …, KACHEL_JSON: all of it).
+# Events: workspace, focus, layout, windows, window-opened, window-closed,
+# floating, fullscreen, scratchpad, tiling, screens, config.
+# hooks:
+#   workspace: sketchybar --trigger kachel_workspace
+#   window-opened: ~/bin/place-window.sh
+
 # Dialogs (windows without a fullscreen button, e.g. preferences, progress
 # windows) float automatically. Terminals are tiled regardless.
 float-dialogs: true

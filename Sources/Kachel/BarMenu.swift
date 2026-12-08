@@ -321,7 +321,7 @@ private final class MenuField: NSTextField {
 }
 
 /// The prompt and the matches, drawn like the bar's own text.
-private final class MenuStrip: NSView {
+final class MenuStrip: NSView {
     var font = NSFont.menuBarFont(ofSize: 13)
     var transparent = true
     var solid = false

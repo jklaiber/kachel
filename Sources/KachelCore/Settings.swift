@@ -244,6 +244,9 @@ public struct Settings {
     public var terminal = "open -na Terminal"
     /// Folders whose scripts the bar menu offers (`mod-d`).
     public var menuScripts = ["~/.config/kachel/scripts"]
+    /// Shell commands run on an event (`hooks: { window-opened: ~/bin/place.sh }`),
+    /// with what happened in `KACHEL_…` variables (API.environment).
+    public var hooks: [String: [String]] = [:]
     public var layouts: [LayoutKind] = [.tall, .mirrorTall, .threeColumn, .column, .full]
     public var menubarIcon = false
     /// What the menu bar icon shows: Kachel's stove, or the workspace you're in.
@@ -284,7 +287,7 @@ public struct Settings {
         }
 
         let known: Set<String> = ["mod", "workspaces", "gap", "ratio", "ratio-step", "mouse-follows-focus",
-                                  "terminal", "menu-scripts", "bar", "keys", "layouts", "menubar-icon", "rules", "gestures",
+                                  "terminal", "menu-scripts", "hooks", "bar", "keys", "layouts", "menubar-icon", "rules", "gestures",
                                   "float-dialogs", "float-small-windows", "start-at-login", "check-for-updates",
                                   "scratchpads", "border", "focus-follows-mouse",
                                   "workspace-back-and-forth", "workspace-screens", "workspace-layouts", "new-windows",
@@ -353,6 +356,18 @@ public struct Settings {
         if let v = dict["menu-scripts"] {
             guard let list = v as? [Any] else { throw SettingsError("menu-scripts must be a list of folders") }
             s.menuScripts = list.map { "\($0)" }
+        }
+        if let v = dict["hooks"] {
+            guard let map = v as? [String: Any] else {
+                throw SettingsError("hooks must be a mapping, like  window-opened: ~/bin/place.sh")
+            }
+            for (event, value) in map {
+                guard API.events.contains(event) else {
+                    throw SettingsError("hooks: there is no event '\(event)'; there are \(API.events.joined(separator: ", "))")
+                }
+                let commands = (value as? [Any])?.map { "\($0)" } ?? ["\(value)"]
+                s.hooks[event] = commands.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+            }
         }
         if let v = dict["layouts"] {
             guard let list = v as? [Any], !list.isEmpty else { throw SettingsError("layouts must be a non-empty list") }
@@ -951,6 +966,14 @@ terminal: open -na Alacritty
 # command or one of your scripts. Scripts come from these folders; a line like
 # "# @kachel.title Call in Teams" names one (see the docs: The bar menu).
 menu-scripts: [~/.config/kachel/scripts]
+
+# Run a shell command when something happens; what happened is in KACHEL_…
+# variables (KACHEL_WORKSPACE, KACHEL_WINDOW_APP, …, KACHEL_JSON: all of it).
+# Events: workspace, focus, layout, windows, window-opened, window-closed,
+# floating, fullscreen, scratchpad, tiling, screens, config.
+# hooks:
+#   workspace: sketchybar --trigger kachel_workspace
+#   window-opened: ~/bin/place-window.sh
 
 # Dialogs (windows without a fullscreen button, e.g. preferences, progress
 # windows) float automatically. Terminals are tiled regardless.

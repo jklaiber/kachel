@@ -265,3 +265,73 @@ public enum KeyConflicts {
         return out
     }
 }
+
+extension Settings {
+    /// One hook as the settings window lists them: an event and a command.
+    public struct Hook: Equatable {
+        public var event: String
+        public var command: String
+        public init(event: String, command: String) { self.event = event; self.command = command }
+    }
+
+    /// The hooks as a list, in the order of `API.events`, then as written.
+    public var hookList: [Hook] {
+        API.events.flatMap { e in (hooks[e] ?? []).map { Hook(event: e, command: $0) } }
+    }
+
+    /// Replace the whole `hooks:` section. Empty commands are left out; an
+    /// event with one command gets `event: command`, with more a list.
+    /// Comments stay, also the commented-out example; with no section yet it
+    /// goes right after that example.
+    public static func setHooks(_ text: String, _ list: [Hook]) -> String {
+        var entries: [String] = []
+        for e in API.events {
+            let cmds = list.filter { $0.event == e }.map { $0.command.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            if cmds.count == 1 {
+                entries.append("  \(e): \(literal(cmds[0]))")
+            } else if cmds.count > 1 {
+                entries.append("  \(e):")
+                entries += cmds.map { "    - \(literal($0))" }
+            }
+        }
+        var lines = text.components(separatedBy: "\n")
+        guard let head = lines.firstIndex(where: { $0.hasPrefix("hooks:") }) else {
+            guard !entries.isEmpty else { return text }
+            let block = ["hooks:"] + entries
+            if let example = lines.firstIndex(where: { $0.hasPrefix("# hooks:") }) {
+                var end = example + 1
+                while end < lines.count, lines[end].hasPrefix("#  ") || lines[end].hasPrefix("#\t") { end += 1 }
+                lines.insert(contentsOf: block, at: end)
+            } else {
+                let at = lines.firstIndex { $0.hasPrefix("# Keys:") } ?? lines.firstIndex { $0.hasPrefix("keys:") } ?? lines.count
+                lines.insert(contentsOf: block + [""], at: at)
+            }
+            return lines.joined(separator: "\n")
+        }
+        var i = head + 1
+        while i < lines.count, lines[i].isEmpty || lines[i].hasPrefix(" ") {
+            let t = lines[i].trimmingCharacters(in: .whitespaces)
+            if !t.isEmpty, !t.hasPrefix("#") { lines.remove(at: i) } else { i += 1 }
+        }
+        lines[head] = entries.isEmpty ? "hooks: {}" : "hooks:"
+        lines.insert(contentsOf: entries, at: head + 1)
+        return lines.joined(separator: "\n")
+    }
+
+    /// `menu-scripts: [~/a, "~/b c"]`.
+    public static func setMenuScripts(_ text: String, _ folders: [String]) -> String {
+        let list = folders.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        return setTopLevel(text, key: "menu-scripts", value: "[" + list.map(literal).joined(separator: ", ") + "]")
+    }
+
+    /// A shell command or path as YAML, exactly as typed: plain when that's
+    /// safe, else single-quoted (no backslash escapes, `'` doubled).
+    static func literal(_ s: String) -> String {
+        let special = ":#{}[],&*!|>'\"%@`"
+        let plain = !s.isEmpty && !s.contains(": ") && !s.contains(" #") && !s.hasSuffix(":")
+            && !special.contains(s.first!) && !"-?".contains(s.first!) && s.allSatisfy { !"{}[],'\"".contains($0) }
+            && !["true", "false", "yes", "no", "on", "off", "null", "~"].contains(s.lowercased())
+            && s.trimmingCharacters(in: .whitespaces) == s
+        return plain ? s : "'" + s.replacingOccurrences(of: "'", with: "''") + "'"
+    }
+}

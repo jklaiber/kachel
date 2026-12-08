@@ -7,32 +7,154 @@ extension WindowManager {
 
     /// One line from `kachel …` (see Ctl.swift).
     func ctl(_ text: String) -> (ok: Bool, output: String) {
+        let r = ctlReply(text)
+        return (r.ok, r.output)
+    }
+
+    /// What goes back over the socket: the output, or the error with its code.
+    func socketAnswer(_ text: String) -> (ok: Bool, output: String) {
+        let r = ctlReply(text)
+        return (r.ok, r.ok ? r.output : Ctl.errorReply(code: r.code ?? .badCommand, message: r.output))
+    }
+
+    /// The same, with why it didn't work (API.ErrorCode) for `kachel --json`.
+    func ctlReply(_ text: String) -> (ok: Bool, output: String, code: API.ErrorCode?) {
         Log.info("kachel command: \(text)")
+        func no(_ code: API.ErrorCode, _ message: String) -> (Bool, String, API.ErrorCode?) { (false, message, code) }
         let parts = text.split(separator: " ").map(String.init)
         switch parts.first {
-        case "version": return (true, "Kachel.app \(AppVersion.string)")
-        case "dump": dumpState(); return (true, "written to ~/Library/Logs/Kachel.log")
-        case "settings": settingsWindow.show(); return (true, "")
+        case "version":
+            if parts.dropFirst().first == "--json" {
+                return (true, Self.json(["app": AppVersion.string, "api": API.version]), nil)
+            }
+            return (true, "Kachel.app \(AppVersion.string)", nil)
+        case "dump": dumpState(); return (true, "written to ~/Library/Logs/Kachel.log", nil)
+        case "settings": settingsWindow.show(); return (true, "", nil)
         case "open-link":
             // A second copy of Kachel was started to open a kachel:// link and
             // hands it over: checked like any link (no shell, no keystrokes).
-            guard parts.count == 2, let url = URL(string: parts[1]) else { return (false, "open-link kachel://…") }
-            return openLink(url)
+            guard parts.count == 2, let url = URL(string: parts[1]) else { return no(.badCommand, "open-link kachel://…") }
+            let r = openLink(url)
+            return (r.ok, r.output, r.ok ? nil : .badCommand)
         case "query":
-            guard managing else { return (false, "Kachel isn't managing windows yet (Accessibility permission)") }
-            guard let what = parts.dropFirst().first, let json = query(what) else {
-                return (false, "query what? workspaces, windows, screens or focused")
-            }
-            return (true, json)
-        default:
+            guard managing else { return no(.notManaging, "Kachel isn't managing windows yet (Accessibility permission)") }
             do {
-                let cmd = try Settings.parseCommand(text, workspaceCount: Config.current.workspaces.count, context: "command")
-                perform(cmd)
-                return (true, "")
+                return (true, try query(Array(parts.dropFirst())), nil)
+            } catch let e as API.TargetError {
+                return no(e.code, e.message)
             } catch {
-                return (false, "\(error)")
+                return no(.badQuery, "\(error)")
             }
+        default:
+            // "shift 3; workspace 3": one after the other, up to the first that fails.
+            let commands = API.commands(text)
+            guard !commands.isEmpty else { return no(.badCommand, "no command") }
+            for line in commands {
+                do {
+                    try run(line)
+                } catch let e as API.TargetError {
+                    return no(e.code, commands.count > 1 ? "\(line): \(e.message)" : e.message)
+                } catch {
+                    return no(.badCommand, commands.count > 1 ? "\(line): \(error)" : "\(error)")
+                }
+            }
+            return (true, "", nil)
         }
+    }
+
+    /// One command, perhaps for a window or workspace other than yours.
+    private func run(_ line: String) throws {
+        let t = try API.target(line)
+        let count = Config.current.workspaces.count
+        if let id = t.window {
+            guard managing else { throw API.TargetError(code: .notManaging, message: "Kachel isn't managing windows yet") }
+            guard windows[id] != nil, ss.workspaceIndex(of: id) != nil else {
+                throw API.TargetError(code: .noWindow, message: "there's no window \(id) (kachel query windows)")
+            }
+            // "focus --window 4127": go there, as from window search.
+            if t.command == "focus" { goToWindow(id); return }
+            let cmd = try Settings.parseCommand(t.command, workspaceCount: count, context: "command")
+            try perform(cmd, window: id)
+        } else if let name = t.workspace {
+            guard let i = workspaceIndex(named: name) else {
+                throw API.TargetError(code: .noWorkspace, message: "there's no workspace \(name) (kachel query workspaces)")
+            }
+            let cmd = try Settings.parseCommand(t.command, workspaceCount: count, context: "command")
+            try perform(cmd, workspace: i)
+        } else {
+            perform(try Settings.parseCommand(t.command, workspaceCount: count, context: "command"))
+        }
+    }
+
+    /// A workspace by its name, or its number (1 is the first).
+    func workspaceIndex(named name: String) -> Int? {
+        if let i = ss.workspaces.firstIndex(where: { $0.tag == name }) { return i }
+        if let n = Int(name), ss.workspaces.indices.contains(n - 1) { return n - 1 }
+        return nil
+    }
+
+    /// `--window`: a command for that window, wherever it is; you stay where you are.
+    func perform(_ cmd: Command, window w: WindowID) throws {
+        func refuse() -> API.TargetError {
+            API.TargetError(code: .badOption, message: "\(cmd.configText) doesn't take --window; these do: "
+                            + "focus, shift, shift-to-screen, shift-to-next-screen, shift-to-prev-screen, toggle-float, "
+                            + "close, swap-master, swap-down, swap-up, taller, shorter")
+        }
+        syncFocusFromSystem(followHidden: false)
+        guard let ws = ss.workspaceIndex(of: w) else { throw API.TargetError(code: .noWindow, message: "there's no window \(w)") }
+        switch cmd {
+        case .close:
+            windows[w]?.close()
+            return
+        case .shift(let i): ss.shift(w, to: i)
+        case .shiftToScreen(let s):
+            guard ss.screenWorkspace.indices.contains(s) else { throw API.TargetError(code: .badCommand, message: "there's no display \(s + 1)") }
+            ss.shift(w, to: ss.screenWorkspace[s])
+        case .shiftToNextScreen: ss.shift(w, to: ss.screenWorkspace[ss.neighbourScreen(+1)])
+        case .shiftToPrevScreen: ss.shift(w, to: ss.screenWorkspace[ss.neighbourScreen(-1)])
+        case .toggleFloat: ss.toggleFloating(w)
+        case .swapMaster: ss.on(workspace: ws, window: w) { $0.swapMaster() }
+        case .swapDown: ss.on(workspace: ws, window: w) { $0.swapDown() }
+        case .swapUp: ss.on(workspace: ws, window: w) { $0.swapUp() }
+        case .taller: ss.on(workspace: ws, window: w) { $0.scaleFocusedWeight(1.25) }
+        case .shorter: ss.on(workspace: ws, window: w) { $0.scaleFocusedWeight(0.8) }
+        default: throw refuse()
+        }
+        Log.info("command \(cmd) for window \(w)")
+        render()
+    }
+
+    /// `--workspace`: a command for that workspace, shown or not; you stay where you are.
+    func perform(_ cmd: Command, workspace i: Int) throws {
+        let cfg = Config.current
+        let op: (inout StackSet) -> Void
+        switch cmd {
+        case .setLayout(let k): op = { $0.setLayout(k) }
+        case .nextLayout: op = { $0.nextLayout(in: cfg.layouts) }
+        case .prevLayout: op = { $0.prevLayout(in: cfg.layouts) }
+        case .resetSizes: op = { $0.resetSizes(ratio: cfg.ratio) }
+        case .incMaster: op = { $0.incMaster(+1) }
+        case .decMaster: op = { $0.incMaster(-1) }
+        case .shrink: op = { $0.adjustRatio(-cfg.ratioStep) }
+        case .expand: op = { $0.adjustRatio(+cfg.ratioStep) }
+        case .toggleFullscreen: op = { $0.toggleFullscreen() }
+        case .greedyView(let j) where j == i, .view(let j) where j == i:
+            perform(cmd)
+            return
+        default:
+            throw API.TargetError(code: .badOption, message: "\(cmd.configText) doesn't take --workspace; these do: "
+                                  + "layout, next-layout, prev-layout, reset-sizes, inc-master, dec-master, shrink, expand, toggle-fullscreen")
+        }
+        syncFocusFromSystem(followHidden: false)
+        ss.on(workspace: i, op)
+        Log.info("command \(cmd) for workspace \(ss.workspaces[i].tag)")
+        render()
+    }
+
+    static func json(_ value: Any, pretty: Bool = true) -> String {
+        let opts: JSONSerialization.WritingOptions = pretty ? [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes] : [.sortedKeys, .withoutEscapingSlashes]
+        guard let data = try? JSONSerialization.data(withJSONObject: value, options: opts) else { return "" }
+        return String(decoding: data, as: UTF8.self)
     }
 
     /// A `kachel://` link (see KachelLink): a window manager command, never a
@@ -51,7 +173,35 @@ extension WindowManager {
         }
     }
 
-    func query(_ what: String) -> String? {
+    /// `query <what> [--app <name>] [--workspace <name>]`: JSON, as documented
+    /// on the command line page (its keys are a promise: see API).
+    func query(_ args: [String]) throws -> String {
+        guard let what = args.first else {
+            throw API.TargetError(code: .badQuery, message: "query what? workspaces, windows, screens or focused")
+        }
+        // --app and --workspace narrow it down; an app's name may have spaces.
+        var filters: [String: String] = [:]
+        var i = 1, key: String?
+        while i < args.count {
+            if args[i].hasPrefix("--") { key = String(args[i].dropFirst(2)); filters[key!] = "" }
+            else if let k = key { filters[k] = filters[k]!.isEmpty ? args[i] : filters[k]! + " " + args[i] }
+            else { throw API.TargetError(code: .badQuery, message: "query \(what) takes no \(args[i])") }
+            i += 1
+        }
+        let allowed: Set<String> = what == "windows" ? ["app", "workspace", "floating"] : what == "workspaces" ? ["visible"] : []
+        if let bad = filters.keys.sorted().first(where: { !allowed.contains($0) }) {
+            throw API.TargetError(code: .badOption, message: allowed.isEmpty
+                ? "query \(what) takes no options"
+                : "query \(what) takes " + allowed.sorted().map { "--\($0)" }.joined(separator: ", ") + ", not --\(bad)")
+        }
+        var wsFilter: Int?
+        if let name = filters["workspace"] {
+            guard let n = workspaceIndex(named: name) else {
+                throw API.TargetError(code: .noWorkspace, message: "there's no workspace \(name)")
+            }
+            wsFilter = n
+        }
+
         func window(_ id: WindowID) -> [String: Any] {
             let w = windows[id]
             var d: [String: Any] = [
@@ -73,8 +223,18 @@ extension WindowManager {
         }
         let value: Any
         switch what {
-        case "workspaces": value = ss.workspaces.indices.map(workspace)
-        case "windows": value = ss.workspaces.flatMap(\.windows).map(window)
+        case "workspaces":
+            value = ss.workspaces.indices.filter { filters["visible"] == nil || ss.screenWorkspace.contains($0) }.map(workspace)
+        case "windows":
+            let app = filters["app"]?.lowercased()
+            value = ss.workspaces.indices.filter { wsFilter == nil || $0 == wsFilter }
+                .flatMap { ss.workspaces[$0].windows }
+                .filter { filters["floating"] == nil || ss.floating.contains($0) }
+                .map(window)
+                .filter { d in
+                    guard let app, !app.isEmpty else { return true }
+                    return (d["app"] as? String)?.lowercased() == app || (d["bundle-id"] as? String)?.lowercased() == app
+                }
         case "screens":
             value = screens.enumerated().map { i, s -> [String: Any] in
                 ["index": i + 1, "name": s.name, "builtin": s.builtin, "focused": ss.currentScreen == i,
@@ -84,9 +244,9 @@ extension WindowManager {
         case "focused":
             value = ["workspace": workspace(ss.currentWorkspaceIndex),
                      "window": ss.current.focused.map(window) ?? NSNull()] as [String: Any]
-        default: return nil
+        default:
+            throw API.TargetError(code: .badQuery, message: "query what? workspaces, windows, screens or focused")
         }
-        guard let data = try? JSONSerialization.data(withJSONObject: value, options: [.prettyPrinted, .sortedKeys]) else { return nil }
-        return String(decoding: data, as: UTF8.self)
+        return Self.json(value)
     }
 }

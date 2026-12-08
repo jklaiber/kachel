@@ -6,7 +6,7 @@ import SwiftUI
 /// by the app's own pane views. The sidebar is drawn here: the real one is a
 /// material, which comes out blank offscreen. Writes `<dir>/settings/<pane>.png`.
 extension Screenshots {
-    static let settingsPanes: [SettingsPane] = [.general, .bar, .shortcuts, .rules, .scratchpads]
+    static let settingsPanes: [SettingsPane] = [.general, .bar, .shortcuts, .rules, .scratchpads, .scripting]
 
     @MainActor static func renderSettings(to dir: URL) throws {
         let out = dir.appendingPathComponent("settings")
@@ -41,6 +41,10 @@ extension Screenshots {
           - app: com.microsoft.teams2
             title-not: ["Microsoft Teams", teams.microsoft.com]
             hide: minimize
+        hooks:
+          workspace: sketchybar --trigger kachel_workspace
+          window-opened: ~/bin/place-window.sh
+          config: osascript -e 'display notification "Config reloaded" with title "Kachel"'
         """
 
     /// Like `hosted(_:)`, at a fixed size (forms scroll, so they have no size of their own).
@@ -114,6 +118,7 @@ private struct SettingsPicture: View {
         case .shortcuts: ShortcutsPane(m: m)
         case .rules: RulesPane(m: m)
         case .scratchpads: ScratchpadsPane(m: m)
+        case .scripting: ScriptingPane(m: m)
         case .about: AboutPane(m: m)
         }
     }

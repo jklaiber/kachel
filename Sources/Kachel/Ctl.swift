@@ -1,4 +1,5 @@
 import Foundation
+import KachelCore
 
 /// The `kachel` command: talks to the running Kachel over a Unix socket that
 /// only your user can open (~/Library/Application Support/Kachel/kachel.sock).
@@ -9,58 +10,139 @@ enum Ctl {
     static let socketPath = Watchdog.dir.appendingPathComponent("kachel.sock").path
 
     static let usage = """
-    Usage: kachel <command>
+    Usage: kachel [--json] <command>
 
       kachel <command>              run a command, as in the config's keys:
                                     workspace 2, shift 3, focus-down, next-layout,
                                     toggle-float, scratchpad notes, reload, …
-      kachel query workspaces       JSON: every workspace, its layout and windows
+        --window <id>               … for that window, wherever it is:
+                                    kachel shift 3 --window 4127
+        --workspace <name>          … for that workspace: kachel layout bsp --workspace 3
+      kachel "<cmd>; <cmd>"         several, in order, up to the first that fails
+      kachel query workspaces       JSON: every workspace (--visible: only shown ones)
       kachel query windows          JSON: every managed window
+                                    (--app <name>, --workspace <name>, --floating)
       kachel query screens          JSON: every display and the workspace on it
       kachel query focused          JSON: the focused window and workspace
       kachel subscribe [events]     a JSON line on every change, until you stop it:
-                                    workspace, focus, layout, windows (all if none)
+                                    workspace, focus, layout, windows, window-opened,
+                                    window-closed, floating, fullscreen, scratchpad,
+                                    tiling, screens, config (all if none)
+      --json                        errors as JSON too: {"error":"no-window","message":…}
       kachel menu                   open the bar menu (apps, commands, your scripts)
       … | kachel menu [-p prompt]   like dmenu: pick one of the lines in the bar;
                                     it's printed (exit 1 on esc)
       kachel settings               open Kachel's settings
-      kachel version                Kachel's version (this command's and the app's)
+      kachel version [--json]       Kachel's version (and the API's, with --json)
       kachel dump                   write Kachel's state to ~/Library/Logs/Kachel.log
 
     All commands: https://jklaiber.github.io/kachel/keys/#all-commands
+    The API:      https://jklaiber.github.io/kachel/api/
     """
 
     // MARK: - client
 
     /// Runs the command line and exits: 0 done, 1 Kachel said no, 2 not running.
-    static func client(_ args: [String]) -> Never {
+    static func client(_ arguments: [String]) -> Never {
+        let (asJSON, args) = options(arguments)
         if args.first == "menu", stdinHasLines { pickClient(Array(args.dropFirst())) }
         let text = args.joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        if text == "subscribe" || text.hasPrefix("subscribe ") {
+            let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+            guard fd >= 0, connect(fd, socketPath) else { finish(notRunning(json: asJSON)) }
+            sendAll(fd, text + "\n")
+            stream(fd, json: asJSON)
+        }
+        finish(outcome(arguments, version: ownVersion) { line in
+            let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+            guard fd >= 0, connect(fd, socketPath) else { return nil }
+            sendAll(fd, line + "\n")
+            defer { close(fd) }
+            return readAll(fd)
+        })
+    }
+
+    /// What a `kachel` command line prints, and its exit status.
+    struct Outcome: Equatable {
+        var status: Int32
+        var stdout = ""
+        var stderr = ""
+    }
+
+    /// `--json` in front: errors as JSON on standard output, for scripts.
+    /// Only in front, so `spawn tool --json` keeps its own.
+    static func options(_ arguments: [String]) -> (json: Bool, args: [String]) {
+        let asJSON = arguments.first == "--json" || arguments == ["version", "--json"]
+        var args = arguments.first == "--json" ? Array(arguments.dropFirst()) : arguments
+        if asJSON, args == ["version"] { args = ["version", "--json"] }
+        return (asJSON, args)
+    }
+
+    /// The command line's answer. `send` hands one line to Kachel and returns
+    /// its reply, or nil when Kachel isn't running.
+    static func outcome(_ arguments: [String], version: String, send: (String) -> String?) -> Outcome {
+        let (asJSON, args) = options(arguments)
+        let text = args.joined(separator: " ").trimmingCharacters(in: .whitespaces)
         if text.isEmpty || ["help", "-h", "--help"].contains(text) {
-            print(usage)
-            exit(text.isEmpty ? 1 : 0)
+            return Outcome(status: text.isEmpty ? 1 : 0, stdout: usage + "\n")
         }
-        if text == "version" || text == "--version" {
-            print("kachel \(ownVersion)")
+        // `kachel version`: this command's, then the app's (if it's running).
+        let own = text == "version" || text == "--version" ? "kachel \(version)\n" : ""
+        guard let reply = send(text) else {
+            var o = notRunning(json: asJSON)
+            o.stdout = own + o.stdout
+            return o
         }
-        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
-        guard fd >= 0, connect(fd, socketPath) else {
-            FileHandle.standardError.write("kachel: Kachel isn't running (no \(socketPath))\n".data(using: .utf8)!)
-            exit(2)
-        }
-        sendAll(fd, text + "\n")
-        if text == "subscribe" || text.hasPrefix("subscribe ") { stream(fd) }
-        let reply = readAll(fd)
-        close(fd)
         // First line: "ok" or "error"; then the output.
         let status = reply.prefix { $0 != "\n" }
-        let out = reply.drop { $0 != "\n" }.dropFirst()
+        let out = String(reply.drop { $0 != "\n" }.dropFirst())
         if status == "ok" {
-            if !out.isEmpty { print(out, terminator: out.hasSuffix("\n") ? "" : "\n") }
-            exit(0)
+            return Outcome(status: 0, stdout: own + (out.isEmpty ? "" : out.hasSuffix("\n") ? out : out + "\n"))
         }
-        FileHandle.standardError.write("kachel: \(out)\n".data(using: .utf8)!)
-        exit(1)
+        let (code, message) = parseError(out)
+        return failure(code, message, json: asJSON, status: 1)
+    }
+
+    static func notRunning(json: Bool) -> Outcome {
+        failure(.notRunning, "Kachel isn't running (no \(socketPath))", json: json, status: 2)
+    }
+
+    static func failure(_ code: API.ErrorCode, _ message: String, json: Bool, status: Int32) -> Outcome {
+        json ? Outcome(status: status, stdout: errorJSON(code, message) + "\n")
+             : Outcome(status: status, stderr: "kachel: \(message)\n")
+    }
+
+    private static func finish(_ o: Outcome) -> Never {
+        if !o.stdout.isEmpty { FileHandle.standardOutput.write(o.stdout.data(using: .utf8)!) }
+        if !o.stderr.isEmpty { FileHandle.standardError.write(o.stderr.data(using: .utf8)!) }
+        exit(o.status)
+    }
+
+    /// What `kachel --json` prints when something didn't work.
+    static func errorJSON(_ code: API.ErrorCode, _ message: String) -> String {
+        WindowManager.json(["error": code.rawValue, "message": message], pretty: false)
+    }
+
+    /// A reply as it goes over the socket: "ok" or "error", then the output.
+    static func wire(_ r: (ok: Bool, output: String)) -> String { (r.ok ? "ok" : "error") + "\n" + r.output }
+
+    /// `subscribe a b`: why not, if an event isn't one there is.
+    static func subscribeProblem(_ text: String) -> String? {
+        let asked = text.split(separator: " ").dropFirst().map(String.init)
+        guard let bad = asked.first(where: { !WindowManager.eventKinds.contains($0) }) else { return nil }
+        return errorReply(code: .badOption, message: "no event \"\(bad)\"; there are \(WindowManager.eventKinds.joined(separator: ", "))")
+    }
+
+    /// An error as Kachel sends it: its code, a line break, the message.
+    static func errorReply(code: API.ErrorCode, message: String) -> String { code.rawValue + "\n" + message }
+
+    /// And read back. Without a code (a Kachel from before codes): bad-command.
+    static func parseError(_ text: String) -> (API.ErrorCode, String) {
+        let first = text.prefix { $0 != "\n" }
+        if let code = API.ErrorCode(rawValue: String(first)), first.count < text.count {
+            return (code, String(text.dropFirst(first.count + 1)))
+        }
+        return (.badCommand, text)
     }
 
     /// Lines piped in or read from a file: `kachel menu` picks from them.
@@ -154,12 +236,12 @@ enum Ctl {
 
     /// `kachel subscribe`: after "ok", every line Kachel sends goes straight
     /// to standard output, until Kachel quits (exit 0) or you stop it.
-    private static func stream(_ fd: Int32) -> Never {
+    private static func stream(_ fd: Int32, json: Bool) -> Never {
         let status = readLine(fd)
         guard status == "ok" else {
             let why = readAll(fd).trimmingCharacters(in: .whitespacesAndNewlines)
-            FileHandle.standardError.write("kachel: \(status == "error" ? why : "no answer")\n".data(using: .utf8)!)
-            exit(1)
+            let (code, message) = status == "error" ? parseError(why) : (.notRunning, "no answer")
+            finish(failure(code, message, json: json, status: 1))
         }
         var buf = [UInt8](repeating: 0, count: 16 * 1024)
         while true {
@@ -244,7 +326,7 @@ enum Ctl {
             }
             if text.hasPrefix("menu-pick ") { pick(c, String(text.dropFirst(10))); return }
             let r = DispatchQueue.main.sync { handle(text) }
-            sendAll(c, (r.ok ? "ok" : "error") + "\n" + r.output)
+            sendAll(c, wire(r))
             close(c)
         }
         src.resume()
@@ -271,8 +353,8 @@ enum Ctl {
 
     private static func subscribe(_ c: Int32, _ text: String, current: @escaping () -> [(kind: String, line: String)]) {
         let asked = text.split(separator: " ").dropFirst().map(String.init)
-        if let bad = asked.first(where: { !WindowManager.eventKinds.contains($0) }) {
-            sendAll(c, "error\nno event \"\(bad)\"; there are \(WindowManager.eventKinds.joined(separator: ", "))")
+        if let problem = subscribeProblem(text) {
+            sendAll(c, "error\n" + problem)
             close(c)
             return
         }
@@ -288,7 +370,7 @@ enum Ctl {
             events.async {
                 func refuse() { close(c); DispatchQueue.main.async { subscribed -= 1 } }
                 guard subscribers.count < maxSubscribers else {
-                    sendAll(c, "error\ntoo many subscribers (\(maxSubscribers))")
+                    sendAll(c, "error\n" + errorReply(code: .badCommand, message: "too many subscribers (\(maxSubscribers))"))
                     refuse()
                     return
                 }

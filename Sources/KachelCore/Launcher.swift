@@ -283,13 +283,16 @@ public enum Launcher {
         return words.prefix(1).uppercased() + words.dropFirst()
     }
 
+    /// Where Homebrew and Nix put tools: apps only get the system's PATH.
+    public static let toolPath = "/opt/homebrew/bin:/usr/local/bin:$HOME/.nix-profile/bin:/etc/profiles/per-user/$USER/bin:/run/current-system/sw/bin"
+
     /// The shell line that runs `script` with `arguments` (single-quoted),
     /// from its own folder, with the usual places for Homebrew and Nix tools
     /// on the PATH (scripts started by an app only see the system's).
     public static func shellLine(_ script: Script, arguments: [String], executable: Bool) -> String {
         let dir = (script.path as NSString).deletingLastPathComponent
         let run = executable ? quote(script.path) : (script.interpreter ?? "/bin/sh") + " " + quote(script.path)
-        let path = "/opt/homebrew/bin:/usr/local/bin:$HOME/.nix-profile/bin:/etc/profiles/per-user/$USER/bin:/run/current-system/sw/bin"
+        let path = toolPath
         return "PATH=\"\(path):$PATH\"; cd \(quote(dir)) && exec \(run)" + arguments.map { " " + quote($0) }.joined()
     }
 
@@ -329,7 +332,7 @@ public enum Launcher {
 
     /// A script's choices command, run like the script: from its folder, with the same PATH.
     public static func choicesLine(_ script: Script, command: String) -> String {
-        let path = "/opt/homebrew/bin:/usr/local/bin:$HOME/.nix-profile/bin:/etc/profiles/per-user/$USER/bin:/run/current-system/sw/bin"
+        let path = toolPath
         return "PATH=\"\(path):$PATH\"; cd \(quote(script.folder)) && \(command)"
     }
 

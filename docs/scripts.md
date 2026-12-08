@@ -259,8 +259,8 @@ chmod +x ~/.config/kachel/scripts/tz.py
 ## More folders
 
 `~/.config/kachel/scripts` is where Kachel looks. To keep scripts somewhere
-else, your dotfiles for instance, list the folders in the
-[configuration](/kachel/configuration/):
+else, your dotfiles for instance, add the folder in Settings → Scripting, or
+list the folders in the [configuration](/kachel/configuration/):
 
 ```yaml
 menu-scripts: [~/.config/kachel/scripts, ~/dotfiles/scripts]

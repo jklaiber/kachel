@@ -1,0 +1,619 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/jklaiber/kachel/main/schemas/kachel-api-v1.json",
+  "title": "Kachel API, version 1",
+  "description": "What kachel query, kachel subscribe and kachel --json print. Within version 1, fields are only ever added, never renamed, removed or changed in type.",
+  "$defs": {
+    "frame": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "description": "Points, from the top left of the main display."
+    },
+    "window": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "app": {
+          "type": "string"
+        },
+        "bundle-id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "pid": {
+          "type": "integer"
+        },
+        "workspace": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "floating": {
+          "type": "boolean"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "focused": {
+          "type": "boolean"
+        },
+        "frame": {
+          "$ref": "#/$defs/frame"
+        }
+      },
+      "required": [
+        "id",
+        "app",
+        "bundle-id",
+        "title",
+        "pid",
+        "workspace",
+        "floating",
+        "visible",
+        "focused"
+      ],
+      "description": "kachel query windows: one per managed window."
+    },
+    "workspace": {
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "layout": {
+          "type": "string"
+        },
+        "screen": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "focused": {
+          "type": "boolean"
+        },
+        "windows": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "focused-window": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "index",
+        "name",
+        "layout",
+        "screen",
+        "visible",
+        "focused",
+        "windows",
+        "focused-window"
+      ],
+      "description": "kachel query workspaces: one per workspace."
+    },
+    "screen": {
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "builtin": {
+          "type": "boolean"
+        },
+        "focused": {
+          "type": "boolean"
+        },
+        "workspace": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "frame": {
+          "$ref": "#/$defs/frame"
+        }
+      },
+      "required": [
+        "index",
+        "name",
+        "builtin",
+        "focused",
+        "workspace",
+        "frame"
+      ],
+      "description": "kachel query screens: one per display."
+    },
+    "focused": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "$ref": "#/$defs/workspace"
+        },
+        "window": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/window"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "workspace",
+        "window"
+      ],
+      "description": "kachel query focused."
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "string",
+          "enum": [
+            "not-running",
+            "not-managing",
+            "bad-command",
+            "bad-option",
+            "no-window",
+            "no-workspace",
+            "bad-query"
+          ]
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "error",
+        "message"
+      ],
+      "description": "kachel --json \u2026, when it didn't work."
+    },
+    "version": {
+      "type": "object",
+      "properties": {
+        "api": {
+          "type": "integer"
+        },
+        "app": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "api",
+        "app"
+      ],
+      "description": "kachel version --json."
+    },
+    "event-workspace": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "workspace"
+        },
+        "version": {
+          "const": 1
+        },
+        "workspace": {
+          "type": "string"
+        },
+        "previous": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "screen": {
+          "type": "integer"
+        },
+        "visible": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "event",
+        "version",
+        "workspace",
+        "previous",
+        "screen",
+        "visible"
+      ],
+      "description": "You switched workspace, or a display shows another one."
+    },
+    "event-focus": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "focus"
+        },
+        "version": {
+          "const": 1
+        },
+        "workspace": {
+          "type": "string"
+        },
+        "window": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "app": {
+                  "type": "string"
+                },
+                "bundle-id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "app",
+                "bundle-id",
+                "title"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "event",
+        "version",
+        "workspace",
+        "window"
+      ],
+      "description": "Another window has focus, or its title changed."
+    },
+    "event-layout": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "layout"
+        },
+        "version": {
+          "const": 1
+        },
+        "workspace": {
+          "type": "string"
+        },
+        "layout": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "event",
+        "version",
+        "workspace",
+        "layout"
+      ],
+      "description": "A workspace's layout changed."
+    },
+    "event-windows": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "windows"
+        },
+        "version": {
+          "const": 1
+        },
+        "workspace": {
+          "type": "string"
+        },
+        "windows": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "required": [
+        "event",
+        "version",
+        "workspace",
+        "windows"
+      ],
+      "description": "A workspace's windows changed."
+    },
+    "event-window-opened": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "window-opened"
+        },
+        "version": {
+          "const": 1
+        },
+        "window": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer"
+            },
+            "app": {
+              "type": "string"
+            },
+            "bundle-id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "workspace": {
+              "type": "string"
+            },
+            "floating": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "app",
+            "bundle-id",
+            "title",
+            "workspace",
+            "floating"
+          ]
+        }
+      },
+      "required": [
+        "event",
+        "version",
+        "window"
+      ],
+      "description": "Kachel manages a new window."
+    },
+    "event-window-closed": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "window-closed"
+        },
+        "version": {
+          "const": 1
+        },
+        "window": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer"
+            },
+            "app": {
+              "type": "string"
+            },
+            "bundle-id": {
+              "type": "string"
+            },
+            "workspace": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "app",
+            "bundle-id",
+            "workspace"
+          ]
+        }
+      },
+      "required": [
+        "event",
+        "version",
+        "window"
+      ],
+      "description": "A window is gone."
+    },
+    "event-floating": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "floating"
+        },
+        "version": {
+          "const": 1
+        },
+        "window": {
+          "type": "integer"
+        },
+        "floating": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "event",
+        "version",
+        "window",
+        "floating"
+      ],
+      "description": "A window floats, or is tiled again."
+    },
+    "event-fullscreen": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "fullscreen"
+        },
+        "version": {
+          "const": 1
+        },
+        "workspace": {
+          "type": "string"
+        },
+        "fullscreen": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "event",
+        "version",
+        "workspace",
+        "fullscreen"
+      ],
+      "description": "A workspace went fullscreen, or back."
+    },
+    "event-scratchpad": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "scratchpad"
+        },
+        "version": {
+          "const": 1
+        },
+        "name": {
+          "type": "string"
+        },
+        "visible": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "event",
+        "version",
+        "name",
+        "visible"
+      ],
+      "description": "A scratchpad was shown or put away."
+    },
+    "event-tiling": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "tiling"
+        },
+        "version": {
+          "const": 1
+        },
+        "paused": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "event",
+        "version",
+        "paused"
+      ],
+      "description": "Tiling was paused or resumed."
+    },
+    "event-screens": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "screens"
+        },
+        "version": {
+          "const": 1
+        },
+        "screens": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "index": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "workspace": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "index",
+              "name",
+              "workspace"
+            ]
+          }
+        }
+      },
+      "required": [
+        "event",
+        "version",
+        "screens"
+      ],
+      "description": "A display was connected or disconnected."
+    },
+    "event-config": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "config"
+        },
+        "version": {
+          "const": 1
+        },
+        "reloaded": {
+          "type": "boolean"
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "event",
+        "version",
+        "reloaded",
+        "error"
+      ],
+      "description": "The config was read again (error: why it was refused)."
+    }
+  }
+}

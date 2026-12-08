@@ -155,6 +155,37 @@ final class SettingsModel: ObservableObject {
     }
 
     func top(_ key: String, _ value: String) { edit { KSettings.setTopLevel($0, key: key, value: value) } }
+
+    // Scripting: hooks and the bar menu's script folders.
+
+    /// Changes hook `i` (in `hookList` order); an empty command removes it.
+    func setHook(at i: Int, to new: KSettings.Hook?) {
+        var list = s.hookList
+        guard list.indices.contains(i) else { return }
+        if let new, !new.command.trimmingCharacters(in: .whitespaces).isEmpty { list[i] = new } else { list.remove(at: i) }
+        edit { KSettings.setHooks($0, list) }
+    }
+
+    func addHook(_ hook: KSettings.Hook) {
+        guard !hook.command.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        let list = s.hookList + [hook]
+        edit { KSettings.setHooks($0, list) }
+    }
+
+    /// A folder for bar menu scripts, as `~/…` when it's in your home folder.
+    func addScriptFolder(_ path: String) {
+        let short = (path as NSString).abbreviatingWithTildeInPath
+        guard !s.menuScripts.contains(short) else { return }
+        let list = s.menuScripts + [short]
+        edit { KSettings.setMenuScripts($0, list) }
+    }
+
+    func removeScriptFolder(at i: Int) {
+        var list = s.menuScripts
+        guard list.indices.contains(i) else { return }
+        list.remove(at: i)
+        edit { KSettings.setMenuScripts($0, list) }
+    }
     func nested(_ section: String, _ key: String, _ value: String) {
         edit { KSettings.setNested($0, section: section, key: key, value: value) }
     }
@@ -175,6 +206,7 @@ final class SettingsModel: ObservableObject {
 enum SettingsPane: String, CaseIterable, Identifiable {
     case general = "General", bar = "Bar", border = "Focus Border", trackpad = "Trackpad"
     case shortcuts = "Shortcuts", rules = "App Rules", scratchpads = "Scratchpads"
+    case scripting = "Scripting"
     case about = "About"
     var id: String { rawValue }
     var icon: String {
@@ -186,6 +218,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .shortcuts: return "keyboard"
         case .rules: return "macwindow.on.rectangle"
         case .scratchpads: return "rectangle.on.rectangle.angled"
+        case .scripting: return "terminal"
         case .about: return "info.circle"
         }
     }
@@ -231,6 +264,7 @@ struct SettingsView: View {
                     case .shortcuts: ShortcutsPane(m: model)
                     case .rules: RulesPane(m: model)
                     case .scratchpads: ScratchpadsPane(m: model)
+                    case .scripting: ScriptingPane(m: model)
                     case .about: AboutPane(m: model)
                     }
                 }
@@ -1130,6 +1164,152 @@ struct ScratchpadsPane: View {
     private func uniqueName() -> String {
         let names = Set(m.s.scratchpads.map(\.name))
         return (1...).lazy.map { $0 == 1 ? "pad" : "pad\($0)" }.first { !names.contains($0) }!
+    }
+}
+
+/// Your scripts in the bar menu, and hooks: commands Kachel runs when
+/// something happens. The rest of the API is the `kachel` command.
+struct ScriptingPane: View {
+    @ObservedObject var m: SettingsModel
+    @State private var draft: KSettings.Hook?
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(Array(m.s.menuScripts.enumerated()), id: \.offset) { i, folder in
+                    HStack {
+                        Image(systemName: "folder").foregroundStyle(.secondary)
+                        Text(folder).lineLimit(1).truncationMode(.middle)
+                        Spacer()
+                        Button("Show in Finder") { Self.reveal(folder) }.controlSize(.small)
+                        Button(role: .destructive) { m.removeScriptFolder(at: i) } label: { Label("Remove", systemImage: "trash") }
+                            .buttonStyle(.borderless).labelStyle(.iconOnly).help("Stop taking scripts from this folder")
+                    }
+                }
+                Button { addFolder() } label: { Label("Add a Folder…", systemImage: "plus") }
+            } header: {
+                Text("Scripts in the bar menu")
+            } footer: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Every executable file in these folders is in the bar menu (mod-d). A line like “# @kachel.title Call in Teams” names it; @kachel.argument asks for an argument.")
+                        .foregroundStyle(.secondary)
+                    Link("Writing scripts", destination: URL(string: "https://jklaiber.github.io/kachel/scripts/")!)
+                }
+                .font(.caption)
+            }
+
+            Section {
+                ForEach(Array(m.s.hookList.enumerated()), id: \.offset) { i, hook in
+                    HookRow(hook: hook, save: { m.setHook(at: i, to: $0) }, remove: { m.setHook(at: i, to: nil) })
+                        .id("\(i) \(hook.event) \(hook.command)")
+                }
+                if let d = draft {
+                    HookRow(hook: d, isDraft: true,
+                            save: { new in
+                                draft = nil
+                                m.addHook(new)
+                            },
+                            remove: { draft = nil })
+                } else {
+                    Button { draft = KSettings.Hook(event: "window-opened", command: "") } label: {
+                        Label("Add a Hook", systemImage: "plus")
+                    }
+                }
+            } header: {
+                Text("Hooks")
+            } footer: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("A shell command Kachel runs when something happens. What happened is in variables: $KACHEL_WORKSPACE, $KACHEL_WINDOW_ID, $KACHEL_WINDOW_APP, and $KACHEL_JSON for all of it. Homebrew's tools, like kachel and jq, are on the PATH.")
+                        .foregroundStyle(.secondary)
+                    Link("Hooks and the scripting API", destination: URL(string: "https://jklaiber.github.io/kachel/api/#hooks")!)
+                }
+                .font(.caption)
+            }
+        }
+    }
+
+    private func addFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.prompt = "Add"
+        panel.message = "A folder with scripts for the bar menu"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        m.addScriptFolder(url.path)
+    }
+
+    /// Opens the folder, making it first if it isn't there yet (the default one).
+    static func reveal(_ folder: String) {
+        let url = URL(fileURLWithPath: (folder as NSString).expandingTildeInPath)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        NSWorkspace.shared.open(url)
+    }
+}
+
+/// One hook: when, and what to run. The command applies when you leave the field.
+struct HookRow: View {
+    var hook: KSettings.Hook
+    var isDraft = false
+    var save: (KSettings.Hook) -> Void
+    var remove: () -> Void
+    @State private var command = ""
+    @FocusState private var focused: Bool
+
+    static let events: [(String, String)] = [
+        ("workspace", "Workspace switched"), ("focus", "Focus changed"), ("layout", "Layout changed"),
+        ("windows", "Windows on a workspace changed"), ("window-opened", "Window opened"),
+        ("window-closed", "Window closed"), ("floating", "Window floats or tiles"),
+        ("fullscreen", "Fullscreen on or off"), ("scratchpad", "Scratchpad shown or hidden"),
+        ("tiling", "Tiling paused or resumed"), ("screens", "Display connected or removed"),
+        ("config", "Config reloaded"),
+    ]
+
+    @State private var event = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                // A new hook is kept here until Add; one in the file changes at once.
+                Picker("When", selection: Binding(get: { event }, set: { e in
+                    event = e
+                    if !isDraft { save(KSettings.Hook(event: e, command: hook.command)) }
+                })) {
+                    ForEach(Self.events, id: \.0) { Text($0.1).tag($0.0) }
+                }
+                Button(role: .destructive) { remove() } label: {
+                    Label(isDraft ? "Cancel" : "Remove", systemImage: isDraft ? "xmark" : "trash")
+                }
+                .buttonStyle(.borderless).labelStyle(.iconOnly).help(isDraft ? "Don't add it" : "Remove this hook")
+            }
+            if isDraft {
+                HStack {
+                    TextField("Run", text: $command, prompt: Text("shell command, e.g. ~/bin/place-window.sh"))
+                        .font(.system(.body, design: .monospaced))
+                        .focused($focused)
+                        .onSubmit(add)
+                    Button("Add", action: add)
+                        .disabled(command.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .keyboardShortcut(.defaultAction)
+                }
+            } else {
+                TextField("Run", text: $command, prompt: Text("shell command"))
+                    .font(.system(.body, design: .monospaced))
+                    .commitOnLeave {
+                        if command != hook.command { save(KSettings.Hook(event: hook.event, command: command)) }
+                    }
+            }
+        }
+        .onAppear {
+            command = hook.command
+            event = hook.event
+            if isDraft { focused = true }
+        }
+    }
+
+    private func add() {
+        guard !command.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        save(KSettings.Hook(event: event, command: command))
     }
 }
 

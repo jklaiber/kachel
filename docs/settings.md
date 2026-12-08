@@ -11,7 +11,7 @@ as soon as you save. You can edit it by hand, use the settings window, or both.
 **Settings…** is in the bar's right-click menu (or the `settings` command, also
 `kachel settings` in a terminal). It
 looks and works like System Settings: General, Bar, Focus Border, Trackpad,
-Shortcuts, App Rules, Scratchpads and About.
+Shortcuts, App Rules, Scratchpads, Scripting and About.
 
 - Every change is written into `config.yaml` straight away, **comments
   included**, and applies at once. Edits in the file show up in the window.
@@ -19,6 +19,8 @@ Shortcuts, App Rules, Scratchpads and About.
   menus. Kachel asks before taking keys that are already in use.
 - **Scratchpads**: add, rename, resize, and fill in app and title from the
   focused window.
+- **Scripting**: the folders your [bar menu scripts](/kachel/scripts/) come
+  from, and [hooks](/kachel/api/#hooks): pick an event, type the command.
 - **About**: the version, whether there's a newer one (**Check Now**), links
   to these docs, the changelog and to report a problem, and where your config
   and log are.

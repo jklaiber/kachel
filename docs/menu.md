@@ -6,9 +6,7 @@ Press **mod-d** and the bar of the display you're on turns into a menu,
 like dmenu: a prompt, what you type, and what matches on the same line. Nothing
 opens over your windows.
 
-```
-🔍 saf      Safari   Safari Technology Preview
-```
+![The bar menu with "no" typed: the Notes window on workspace 3 first, then the Notes app, the notes scratchpad and Kachel's commands](images/screenshots/bar-menu.png)
 
 It finds:
 

@@ -100,7 +100,27 @@ public struct StackSet {
 
     // MARK: queries
 
-    public var currentWorkspaceIndex: Int { screenWorkspace[currentScreen] }
+    public var currentWorkspaceIndex: Int { redirect ?? screenWorkspace[currentScreen] }
+    /// While `on(workspace:)` runs: the workspace that counts as current.
+    private var redirect: Int?
+
+    /// Runs `body` as if workspace `i` were the one you're on, and `window`
+    /// (one of its windows) the focused one: `layout bsp --workspace 2`,
+    /// `swap-master --window 4127`. What you see and where focus is stay as
+    /// they were (a window that's gone takes its focus with it).
+    public mutating func on(workspace i: Int, window: WindowID? = nil, _ body: (inout StackSet) -> Void) {
+        guard workspaces.indices.contains(i) else { return }
+        let before = redirect, focusedBefore = workspaces[i].focused
+        redirect = i
+        if let window { workspaces[i].focused = window }
+        body(&self)
+        redirect = before
+        if window != nil {
+            let ws = workspaces[i]
+            if let f = focusedBefore, ws.windows.contains(f) { workspaces[i].focused = f }
+            else if focusedBefore == nil || !ws.windows.contains(focusedBefore!) { workspaces[i].focused = ws.windows.first }
+        }
+    }
     public var current: Workspace { workspaces[currentWorkspaceIndex] }
     public var allWindows: [WindowID] { workspaces.flatMap(\.windows) }
 

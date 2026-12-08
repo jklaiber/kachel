@@ -40,7 +40,7 @@ const shots = { bar, window_search };
 // Settings: the window with each of a few panes, rendered by the app itself
 // (ScreenshotsSettings.swift). Its sidebar lists every pane, in this order;
 // the ones with a picture can be clicked.
-const SETTINGS_SIDEBAR = ['General', 'Bar', 'Focus Border', 'Trackpad', 'Shortcuts', 'App Rules', 'Scratchpads', 'About'];
+const SETTINGS_SIDEBAR = ['General', 'Bar', 'Focus Border', 'Trackpad', 'Shortcuts', 'App Rules', 'Scratchpads', 'Scripting', 'About'];
 const settingsPics = import.meta.glob('../../../docs/images/screenshots/settings/*.png', { eager: true, import: 'default' });
 const settingsPanes = SETTINGS_SIDEBAR.map((name, i) => ({
   name, row: i,
@@ -84,7 +84,7 @@ const docs = `${home}getting-started/`;
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kachel — tiling for macOS</title>
-<meta name="description" content="A native tiling window manager for macOS with xmonad's workspace model.">
+<meta name="description" content="A tiling window manager for macOS: the workflow of a Linux tiling window manager, the feel of a Mac app.">
 <link rel="icon" href={`${home}favicon.svg`}>
 <style is:global>
 :root {
@@ -482,6 +482,13 @@ footer .grow { flex: 1; }
 .bm-script a { color: var(--blue); }
 .bm-script .cli { margin: 0; font-size: 14px; }
 .cli .k { color: #a5d6ff; }
+.api-pts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; margin-top: 46px; }
+.api-pt { background: var(--card); border: 1px solid var(--line); border-radius: 26px; padding: 26px 24px; display: flex; flex-direction: column; min-width: 0; }
+.api-pt h3 { font-size: 22px; letter-spacing: -.03em; line-height: 1.15; margin: 0 0 8px; }
+.api-pt p { margin: 0 0 18px; color: var(--muted); font-size: 16px; }
+.api-pt .cli { margin: auto 0 0; font-size: 12.5px; }
+#api .bm-script code, #features .tile code { font-size: .9em; }
+@media (max-width: 600px) { .api-pts { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .bm-script { grid-template-columns: 1fr; } .bm-hint, .bm-lay { display: none; } }
 @media (prefers-reduced-motion: reduce) { .bm-typed::after { animation: none; } }
 
@@ -516,6 +523,7 @@ footer .grow { flex: 1; }
       <a href="#layouts">Layouts</a>
       <a href="#widgets">Bar</a>
       <a href="#menu">Menu</a>
+      <a href="#api">API</a>
       <a href="#features">Features</a>
       <a href="#tour">Tour</a>
       <a href={docs}>Documentation</a>
@@ -529,7 +537,7 @@ footer .grow { flex: 1; }
   <img class="icon" src={icon.src} alt="Kachel's icon: a green tiled stove">
   <p class="eyebrow">Kachel for macOS</p>
   <h1>Every window<br><span class="grad">in its place.</span></h1>
-  <p class="lead">A native tiling window manager with xmonad's workspaces. Nine of them, on every display, one key away.</p>
+  <p class="lead">The workflow of a Linux tiling window manager. The feel of a Mac app. xmonad's workspaces, nine of them on every display, one key away.</p>
   <div class="cta" id="install">
     <div class="brew"><span><span class="dollar">$</span> brew install --cask jklaiber/tap/kachel</span><button id="copy">Copy</button></div>
   </div>
@@ -689,7 +697,52 @@ echo "Calling $1"</pre>
   </div>
 </section>
 
-<section id="features">
+<section id="api">
+  <div class="wrap center reveal">
+    <p class="kicker">Make it yours</p>
+    <h2>A window manager you can program.</h2>
+    <p class="sub">Everything Kachel does, a script can do too, in any language. And when something happens, Kachel tells your scripts.</p>
+  </div>
+  <div class="wrap">
+    <div class="api-pts">
+      <div class="api-pt reveal">
+        <h3>Any window, any workspace.</h3>
+        <p>Every command works on a window or workspace you're not on. You stay where you are.</p>
+        <pre class="cli"><span class="p">❯</span> kachel close --window 4127
+<span class="p">❯</span> kachel layout bsp --workspace 3</pre>
+      </div>
+      <div class="api-pt reveal">
+        <h3>Hooks, no daemon.</h3>
+        <p>Name an event, give a command. Kachel runs it with what happened in variables.</p>
+        <pre class="cli"><span class="k">hooks:</span>
+  <span class="k">window-opened:</span> ~/bin/place.sh</pre>
+      </div>
+      <div class="api-pt reveal">
+        <h3>A contract, not a guess.</h3>
+        <p>Versioned JSON with a schema the tests check. Fields are added, never taken away.</p>
+        <pre class="cli"><span class="p">❯</span> kachel version --json
+<span class="o">{'{"api":1, …}'}</span></pre>
+      </div>
+    </div>
+  </div>
+  <div class="wrap reveal">
+    <div class="bm-script">
+      <div>
+        <h3>Your own rules, in four lines.</h3>
+        <p>Zoom's small windows land on workspace 9, floating. The main window stays where you are. It's a hook: Kachel runs it for every new window, with the window's details in <code>$KACHEL_WINDOW_…</code> variables.</p>
+        <p>Also: <code>kachel subscribe</code> for a stream of events, <code>kachel query</code> for where everything is, and <code>--json</code> errors with a code.</p>
+        <p><a href={`${home}api/`}>The scripting API</a> · <a href="https://github.com/jklaiber/kachel/tree/main/examples/hooks">The example</a> · <a href="https://github.com/jklaiber/kachel/blob/main/schemas/kachel-api-v1.json">JSON Schema</a></p>
+      </div>
+      <pre class="cli"><span class="o">#!/bin/sh  ~/bin/zoom-to-9.sh</span>
+[ "$KACHEL_WINDOW_BUNDLE_ID" = us.zoom.xos ] || exit 0
+[ "$KACHEL_WINDOW_TITLE" = "Zoom Workplace" ] &amp;&amp; exit 0
+id=$KACHEL_WINDOW_ID
+kachel <span class="k">"shift 9 --window $id; toggle-float --window $id"</span></pre>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="features">
   <div class="wrap reveal">
     <p class="kicker">And everything around it</p>
     <h2>Made for the Mac you have.</h2>
@@ -716,12 +769,11 @@ echo "Calling $1"</pre>
         <img src={shots.window_search.src} alt="Window search">
       </div>
       <div class="tile w3 reveal">
-        <div class="ic">⌨︎</div>
-        <h3>Scriptable.</h3>
-        <p>Every command from the terminal, and everything Kachel knows as JSON for launchers and other bars.</p>
-        <div class="cli"><span class="p">~ ❯</span> kachel workspace 3
-<span class="p">~ ❯</span> kachel query workspaces | jq '.[0]'
-<span class="o">{'{ "tag": "1", "layout": "tall", "windows": 3 }'}</span></div>
+        <div class="ic">🔗</div>
+        <h3>A link for every command.</h3>
+        <p>Switch workspaces from the Shortcuts app, a Focus automation, Siri, a Stream Deck key or a note: every command is also a <code>kachel://</code> link.</p>
+        <pre class="cli"><span class="p">❯</span> open kachel://workspace/3
+<span class="p">❯</span> open kachel://layout/three-column</pre>
       </div>
       <div class="tile reveal">
         <div class="ic">✋</div>
@@ -758,7 +810,7 @@ echo "Calling $1"</pre>
   </div>
 </section>
 
-<section class="alt" id="tour">
+<section id="tour">
   <div class="wrap tour-row">
     <div class="reveal">
       <p class="kicker">New to tiling?</p>
@@ -782,7 +834,7 @@ echo "Calling $1"</pre>
   </div>
 </section>
 
-<section>
+<section class="alt">
   <div class="wrap reveal">
     <p class="kicker">Get started</p>
     <h2>Up and tiling in a minute.</h2>

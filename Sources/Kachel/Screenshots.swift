@@ -24,6 +24,7 @@ enum Screenshots {
             ("window-search.png", NSSize(width: 720, height: 520), { drawSearch(query: "") }),
             ("window-search-query.png", NSSize(width: 720, height: 300), { drawSearch(query: "term") }),
             ("app-rule.png", NSSize(width: 720, height: 230), drawRulePicker),
+            ("bar-menu.png", NSSize(width: 760, height: 46), { drawBarMenu(query: "no") }),
         ]
         try MainActor.assumeIsolated { try renderWelcome(to: dir.appendingPathComponent("welcome.png")) }
         try renderWidgets(to: dir)
@@ -85,6 +86,56 @@ enum Screenshots {
         wallpaper(NSRect(x: 0, y: 0, width: 1200, height: 64), offset: CGPoint(x: 0, y: -600))
         bar(width: 1200, height: 34, at: .zero, content: demoContent(), right: [.cpu, .memory, .disk, .sound, .keepAwake, .battery, .date, .clock],
             fontSize: 14)
+    }
+
+    /// The bar menu open, with `query` typed: the real strip and the real
+    /// ranking, over made-up windows, apps and Kachel's own commands.
+    static func drawBarMenu(query: String) {
+        wallpaper(NSRect(x: 0, y: 0, width: 760, height: 46), offset: CGPoint(x: -120, y: -600))
+        let windows: [(String, String, String, NSImage)] = [
+            ("Terminal", "kachel — zsh", "1", appIcon("terminal", .darkGray)),
+            ("Safari", "Kachel — a tiling window manager", "1", appIcon("safari", .systemBlue)),
+            ("Notes", "Ideas for the weekend", "3", appIcon("note.text", .systemYellow)),
+            ("Mail", "Inbox — 3 unread", "2", appIcon("envelope.fill", .systemBlue)),
+        ]
+        var icons: [String: NSImage] = [:]
+        var items: [Launcher.Item] = []
+        for (i, w) in windows.enumerated() {
+            let item = Launcher.Item.window(id: WindowID(i + 1), pid: 0, app: w.0, title: w.1, workspace: w.2, focused: i == 0)
+            items.append(item)
+            icons[item.key] = w.3
+        }
+        for (name, symbol, color) in [("Notes", "note.text", NSColor.systemYellow), ("Numbers", "chart.bar.fill", .systemGreen),
+                                      ("Safari", "safari", .systemBlue), ("Terminal", "terminal", .darkGray),
+                                      ("Mail", "envelope.fill", .systemBlue), ("Music", "music.note", .systemPink)] {
+            let item = Launcher.Item(title: name, kind: .app(path: "/Applications/\(name).app"))
+            items.append(item)
+            icons[item.key] = appIcon(symbol, color)
+        }
+        items += Launcher.commands(workspaces: (1...9).map(String.init), scratchpads: ["notes", "term"],
+                                   layouts: ["tall", "wide", "three-column", "column", "full"].compactMap(LayoutKind.init(configName:)))
+        let shown = Launcher.results(query, in: items)
+        let font = NSFont.menuBarFont(ofSize: 14)
+        let strip = MenuStrip(frame: NSRect(x: 0, y: 0, width: 760, height: 34))
+        strip.font = font
+        strip.appearance = dark
+        strip.set(prompt: "", items: shown, selected: 0, hint: false, icon: { item in
+            if let i = icons[item.key] { return i }
+            return NSImage(systemSymbolName: "square.grid.3x3.square", accessibilityDescription: nil)
+        })
+        place(strip, at: NSPoint(x: 0, y: 6))
+        // What you typed, where the field is, with the bar text's shadow.
+        let shadow = NSShadow()
+        shadow.shadowColor = NSColor.black.withAlphaComponent(0.35)
+        shadow.shadowBlurRadius = 2
+        shadow.shadowOffset = NSSize(width: 0, height: -0.5)
+        let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.white, .shadow: shadow]
+        let lineH = font.ascender - font.descender
+        let y = (6 + 17 - lineH / 2).rounded()
+        (query as NSString).draw(at: CGPoint(x: strip.fieldX + 2, y: y), withAttributes: attrs)
+        let caretX = strip.fieldX + 3 + (query as NSString).size(withAttributes: attrs).width
+        NSColor.white.setFill()
+        NSRect(x: caretX, y: y + 1, width: 1.5, height: lineH - 2).fill()
     }
 
     /// Window search rising from the bar.

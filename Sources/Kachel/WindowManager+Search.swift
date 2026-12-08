@@ -83,6 +83,7 @@ extension WindowManager {
             Config.setRule(app: existing?.app ?? key, rule: keep, comment: name)
             Config.load(force: true)
             self.applySettings(rebindKeys: false)
+            self.announceConfig()
             self.applyRuleNow(bundleID: w.bundleID, appName: name)
         }
         rulePicker.open(app: name, icon: NSRunningApplication(processIdentifier: w.pid)?.icon,

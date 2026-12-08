@@ -262,7 +262,7 @@ final class WindowManager {
         }
         // Picks up config edits; does the AX safety-net refresh once managing.
         pollTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [unowned self] _ in
-            if Config.load() { self.applySettings() }
+            self.checkConfigFile()
             self.pollTick += 1
             if self.managing, self.pollTick % 2 == 0 { self.pollRefresh(); self.updateBar() }
             if self.managing, !self.locked, !self.asleep, self.pollTick % 300 == 0 { self.rememberWindows() }
@@ -447,6 +447,18 @@ final class WindowManager {
     func reload() {
         Config.load(force: true)
         applySettings()
+        announceConfig()
+    }
+
+    /// Once a second: the config file changed (saved in an editor or by
+    /// Settings)? Then apply it, and tell hooks and subscribers.
+    func checkConfigFile() {
+        if Config.load() { applySettings(); announceConfig() }
+    }
+
+    /// The `config` event: the file was read again, and whether it was refused.
+    func announceConfig() {
+        announce("config", ["reloaded": true, "error": Config.error.map { "\($0)" } ?? NSNull()])
     }
 
     /// On startup every existing window joins the workspace shown on the
