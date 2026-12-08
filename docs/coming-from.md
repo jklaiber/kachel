@@ -86,5 +86,7 @@ Same idea for hiding windows (a screen corner instead of Spaces), and
 tiles xmonad-style (master and stack) instead of i3's tree, and `mod-N` swaps
 displays (`greedyView`) instead of focusing the other display.
 `exec-on-workspace-change` and `on-focus-changed` are
-[`kachel subscribe`](/kachel/command-line/#events): a line of JSON for each
-change, to read in your own script.
+[`hooks:`](/kachel/api/#hooks) in the config, e.g.
+`workspace: sketchybar --trigger kachel_workspace`, with what happened in
+`KACHEL_…` variables. To follow every change from a script of your own,
+[`kachel subscribe`](/kachel/command-line/#events) prints a line of JSON for each.

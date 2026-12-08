@@ -13,6 +13,8 @@ as soon as you save. You can edit it by hand, use the settings window, or both.
 looks and works like System Settings: General, Bar, Focus Border, Trackpad,
 Shortcuts, App Rules, Scratchpads, Scripting and About.
 
+![Kachel's settings window on the General pane: the modifier key, which keys, the shortcut overview and the workspaces](images/screenshots/settings/general.png)
+
 - Every change is written into `config.yaml` straight away, **comments
   included**, and applies at once. Edits in the file show up in the window.
 - **Shortcuts**: click a shortcut and press new keys; pick what it does from
@@ -28,6 +30,11 @@ Shortcuts, App Rules, Scratchpads, Scripting and About.
   file is changed elsewhere (in an editor, from the bar's menu), Settings
   forgets them, so an undo never brings back an old file over your edit.
 - A change that wouldn't load is rolled back and shown at the top of the window.
+
+![The Shortcuts pane: every shortcut with its keys and what it does](images/screenshots/settings/shortcuts.png "Shortcuts")
+![The App Rules pane: each app's workspace, floating and minimize](images/screenshots/settings/app-rules.png "App Rules")
+![The Scratchpads pane: each scratchpad's app, command, size and position](images/screenshots/settings/scratchpads.png "Scratchpads")
+![The Scripting pane: script folders and hooks](images/screenshots/settings/scripting.png "Scripting")
 
 ## Editing the file
 

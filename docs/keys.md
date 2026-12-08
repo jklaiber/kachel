@@ -112,8 +112,9 @@ In a terminal:
 | `menu` | [the bar menu](/kachel/menu/) |
 | `window-search`, `app-rule` | search windows, set an app rule |
 | `scratchpad NAME` | show / hide a scratchpad |
-| `terminal`, `spawn COMMAND` | run something |
+| `terminal`, `spawn COMMAND` | run something: a shell command, with Homebrew's and Nix's tools on the `PATH` |
 | `send-key KEYS` | press a key combination in the front app, e.g. `send-key cmd-w` |
+| `keep-awake [TIME]`, `keep-awake off` | keep the Mac awake for a time (`8h`, `1h30m`) or until turned off; also `caffeinate`, `decaffeinate` |
 | `shortcuts`, `settings`, `welcome` | Kachel's windows |
 | `tour` | start the tour (again: end it) |
 | `refresh`, `reload`, `restart`, `quit` | Kachel itself |

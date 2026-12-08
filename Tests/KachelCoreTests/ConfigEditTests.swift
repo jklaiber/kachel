@@ -137,6 +137,38 @@ final class BatteryWidgetTests: XCTestCase {
     }
 }
 
+final class KeepAwakeDurationsTests: XCTestCase {
+    func testDefaultIncludesEightHours() throws {
+        XCTAssertEqual(try Settings.parse(Settings.defaultYAML).bar.keepAwakeMinutes, [15, 60, 120, 300, 480])
+        XCTAssertEqual(try Settings.parse("bar:\n  enabled: true").bar.keepAwakeMinutes, [15, 60, 120, 300, 480])
+    }
+
+    func testYourOwnTimes() throws {
+        let b = try Settings.parse("bar:\n  keep-awake:\n    durations: [8h, 30m, 1h30m, 1.5h, 2h, 45m]").bar
+        XCTAssertEqual(b.keepAwakeMinutes, [30, 45, 90, 120, 480], "sorted, each once")
+        XCTAssertEqual(try Settings.parse("bar:\n  keep-awake:\n    durations: []").bar.keepAwakeMinutes, [])
+        XCTAssertEqual(try Settings.parse("bar:\n  keep-awake:\n    durations:").bar.keepAwakeMinutes, [])
+    }
+
+    func testWrongTimesAreErrors() {
+        for bad in ["[30]", "[2 hours]", "[0m]", "[8d]", "[200h]", "[1.25m]", "8h"] {
+            XCTAssertThrowsError(try Settings.parse("bar:\n  keep-awake:\n    durations: \(bad)"), bad)
+        }
+        XCTAssertEqual(try Settings.parse("bar:\n  keep-awake:\n    duration: [8h]").warnings,
+                       ["unknown setting 'bar.keep-awake.duration' ignored (did you mean 'durations'?)"])
+    }
+
+    func testWrittenLikeTheConfigAndTitledForTheMenu() throws {
+        XCTAssertEqual([15, 60, 90, 480].map(BarSettings.durationText), ["15m", "1h", "1h30m", "8h"])
+        XCTAssertEqual([1, 15, 60, 90, 480].map(BarSettings.durationTitle),
+                       ["1 Minute", "15 Minutes", "1 Hour", "1 Hour 30 Minutes", "8 Hours"])
+        let list = Settings.flowList([20, 480].map(BarSettings.durationText))
+        let t = Settings.setNested(Settings.defaultYAML, section: "bar", block: "keep-awake", key: "durations", value: list)
+        XCTAssertEqual(try Settings.parse(t).bar.keepAwakeMinutes, [20, 480])
+        XCTAssertTrue(t.contains("\"until I turn it off\" is always there"), "the comment stays")
+    }
+}
+
 final class MakeWayForDockTests: XCTestCase {
     func testDefaultOnAndCanBeTurnedOff() throws {
         XCTAssertTrue(try Settings.parse(Settings.defaultYAML).bar.makeWayForDock)

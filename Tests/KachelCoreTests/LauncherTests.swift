@@ -103,6 +103,41 @@ final class LauncherTests: XCTestCase {
                      "one display: nowhere to move to")
     }
 
+    func testKeepAwakeCommand() throws {
+        func parse(_ s: String) throws -> Command { try Settings.parseCommand(s, workspaceCount: 9, context: "t") }
+        XCTAssertEqual(try parse("keep-awake 8h"), .keepAwake(minutes: 480))
+        XCTAssertEqual(try parse("caffeinate 1h30m"), .keepAwake(minutes: 90))
+        XCTAssertEqual(try parse("keep-awake"), .keepAwake(minutes: nil))
+        XCTAssertEqual(try parse("keep-awake off"), .keepAwakeOff)
+        XCTAssertEqual(try parse("decaffeinate"), .keepAwakeOff)
+        XCTAssertThrowsError(try parse("keep-awake forever"))
+        for c in [Command.keepAwake(minutes: 90), .keepAwake(minutes: nil), .keepAwakeOff] {
+            XCTAssertEqual(try parse(c.configText), c, "configText reads back")
+        }
+        XCTAssertTrue(KachelLink.allowed(.keepAwake(minutes: 480)), "kachel://keep-awake/8h works")
+    }
+
+    /// Like Raycast's caffeinate: "caffeinate 8 hours", "decaffeinate".
+    func testKeepAwakeInTheMenu() {
+        let items = Launcher.commands(workspaces: ["1", "2"], scratchpads: [], layouts: [], keepAwake: [60, 480])
+        XCTAssertEqual(Launcher.results("caffeinate 8", in: items).first?.kind, .command("keep-awake 8h"))
+        XCTAssertEqual(Launcher.results("keep awake 8 hours", in: items).first?.kind, .command("keep-awake 8h"))
+        XCTAssertEqual(Launcher.results("decaffeinate", in: items).first?.kind, .command("keep-awake off"))
+        XCTAssertEqual(Launcher.results("caffeinate off", in: items).first?.kind, .command("keep-awake off"))
+        XCTAssertNotNil(items.first { $0.kind == .command("keep-awake") }, "until turned off")
+        XCTAssertNil(items.first { $0.kind == .command("keep-awake 2h") }, "only your times")
+
+        // Any time you type, also ones that aren't in the list.
+        XCTAssertEqual(Launcher.keepAwake("caffeinate 3 hours")?.kind, .command("keep-awake 3h"))
+        XCTAssertEqual(Launcher.keepAwake("Caffeinate for 1 hour 30 minutes")?.kind, .command("keep-awake 1h30m"))
+        XCTAssertEqual(Launcher.keepAwake("keep awake 45 min")?.kind, .command("keep-awake 45m"))
+        XCTAssertEqual(Launcher.keepAwake("caffeinate 8")?.kind, .command("keep-awake 8h"), "a bare number is hours")
+        XCTAssertEqual(Launcher.keepAwake("caffeinate 3 hours")?.title, "Keep awake for 3 hours")
+        for not in ["caffeinate", "caffeinate off", "caffeinate soon", "safari 3h", "caffeinate 9 days"] {
+            XCTAssertNil(Launcher.keepAwake(not), not)
+        }
+    }
+
     func testSilentScripts() {
         XCTAssertTrue(Launcher.script(path: "/s/call.sh", text: raycast).silent)
         XCTAssertFalse(Launcher.script(path: "/s/x.sh", text: "# @raycast.mode compact\n").silent)
@@ -203,6 +238,16 @@ final class LauncherTests: XCTestCase {
         XCTAssertTrue(line.contains("/opt/homebrew/bin"))
         let viaShebang = Launcher.shellLine(s, arguments: [], executable: false)
         XCTAssertTrue(viaShebang.hasSuffix("exec /bin/bash '/Users/me/My Scripts/call.sh'"), viaShebang)
+    }
+
+    /// spawn, the terminal, scratchpads and bar widgets find Homebrew's and
+    /// Nix's tools like scripts and hooks do, before the system's.
+    func testToolEnvironment() {
+        let env = Launcher.toolEnvironment(["HOME": "/Users/me", "USER": "me", "PATH": "/usr/bin:/bin:/opt/homebrew/bin", "LANG": "de_CH.UTF-8"])
+        XCTAssertEqual(env["PATH"], "/opt/homebrew/bin:/usr/local/bin:/Users/me/.nix-profile/bin:/etc/profiles/per-user/me/bin:/run/current-system/sw/bin:/usr/bin:/bin")
+        XCTAssertEqual(env["LANG"], "de_CH.UTF-8")
+        XCTAssertEqual(env["HOME"], "/Users/me")
+        XCTAssertTrue(Launcher.toolEnvironment(["HOME": "/Users/me", "USER": "me"])["PATH"]!.hasSuffix(":/usr/bin:/bin:/usr/sbin:/sbin"))
     }
 
     func testKachelCommands() {

@@ -113,6 +113,9 @@ bar:
                           # shown only with two or more layouts; click for the list
   battery:
     percentage: true      # the percentage next to the icon; false = icon only
+  keep-awake:
+    durations: [15m, 1h, 2h, 5h, 8h]   # the choices when you click it (m, h);
+                                       # "until I turn it off" is always there
   date:
     format: "EEE d MMM"   # Unicode date patterns
   clock:
@@ -228,6 +231,7 @@ rules:
 #   refresh  close  terminal  reload  restart  quit
 #   spawn <shell command>
 #   send-key <keys>        press keys in the front app, e.g. send-key cmd-w (like skhd --key)
+#   keep-awake [8h|off]    keep the Mac awake for that long, until turned off, or stop
 # A key mapped to ~ is unbound. This section replaces the defaults as a whole.
 #
 # Amethyst-style: mod is Amethyst's mod1 (Option), mod-shift its mod2 (Option+Shift).

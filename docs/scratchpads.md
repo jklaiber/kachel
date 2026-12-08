@@ -63,8 +63,9 @@ Window* fills in the details.
 ```
 
 :::tip[Tools from Homebrew or Nix]
-Commands started by Kachel only see the system `PATH`. Start such tools
-through your login shell (`zsh -lc '…'`), as in the last example.
+`run` finds tools from Homebrew and Nix. A terminal started with `open` doesn't
+get that from Kachel, though: a command it runs for you (`-e nvim …`) goes
+through your login shell, `zsh -lc '…'`, as in the last example.
 :::
 
 ## Good to know

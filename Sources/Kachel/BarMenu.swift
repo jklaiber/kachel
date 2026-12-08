@@ -168,6 +168,11 @@ final class BarMenu: NSObject, NSTextFieldDelegate, NSWindowDelegate {
             }
         } else {
             shown = Launcher.results(text, in: items, recent: recent)
+            // "caffeinate 3h": that time first, even if it isn't one of the usual ones.
+            if !picking, let k = Launcher.keepAwake(text) {
+                shown.removeAll { $0.key == k.key }
+                shown.insert(k, at: 0)
+            }
             if !picking, let v = Calculator.evaluate(text) {
                 let r = Calculator.format(v)
                 shown.insert(Launcher.Item(title: "= " + r, kind: .result(r)), at: 0)
@@ -487,6 +492,7 @@ enum MenuShell {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/sh")
         p.arguments = ["-c", line]
+        p.environment = Launcher.toolEnvironment()
         p.standardInput = FileHandle.nullDevice
         let out = Pipe(), err = Pipe()
         p.standardOutput = out

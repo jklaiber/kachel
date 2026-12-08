@@ -85,6 +85,7 @@ final class CustomWidgetRunner {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/sh")
         p.arguments = ["-c", command]
+        p.environment = Launcher.toolEnvironment()
         let out = Pipe()
         p.standardOutput = out
         p.standardError = FileHandle.nullDevice
@@ -111,6 +112,7 @@ final class CustomWidgetRunner {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/sh")
         p.arguments = ["-c", command]
+        p.environment = Launcher.toolEnvironment()
         try? p.run()
     }
 }

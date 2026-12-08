@@ -545,6 +545,8 @@ struct BarPane: View {
     @State private var date = ""
     @State private var clock = ""
     @State private var badgeApps = ""
+    @State private var awakeTimes = ""
+    @State private var awakeProblem: String?
 
     private static let stats: Set<BarWidget> = [.cpu, .memory, .network]
 
@@ -789,7 +791,24 @@ struct BarPane: View {
                 Text("The volume. Click it for a volume slider and where sound goes; scroll over it to turn it up or down.")
                     .font(.caption).foregroundStyle(.secondary)
             case .keepAwake:
-                Text("Keeps the Mac and its display from sleeping, for a while or until you turn it off. Click it to choose.")
+                TextField("Choices", text: $awakeTimes, prompt: Text("15m 1h 2h 5h 8h")).commitOnLeave {
+                    do {
+                        let words = awakeTimes.split(whereSeparator: { $0 == " " || $0 == "," }).map(String.init)
+                        let minutes = try BarSettings.durations(words)
+                        awakeProblem = nil
+                        awakeTimes = minutes.map(BarSettings.durationText).joined(separator: " ")
+                        if minutes != m.s.bar.keepAwakeMinutes {
+                            block("keep-awake", "durations", KSettings.flowList(minutes.map(BarSettings.durationText)))
+                        }
+                    } catch {
+                        awakeProblem = "\(error)".replacingOccurrences(of: "bar.keep-awake.durations: ", with: "")
+                    }
+                }
+                .onAppear { awakeTimes = m.s.bar.keepAwakeMinutes.map(BarSettings.durationText).joined(separator: " ") }
+                if let awakeProblem {
+                    Text(awakeProblem).font(.caption).foregroundStyle(.orange)
+                }
+                Text("Keeps the Mac and its display from sleeping. Click it to choose how long: these times, separated by spaces (m = minutes, h = hours, e.g. 1h30m), or until you turn it off.")
                     .font(.caption).foregroundStyle(.secondary)
             case .microphone:
                 Text("Shown while an app uses the microphone, or while it's muted. Click it to mute or unmute.")
@@ -1500,6 +1519,13 @@ struct CommandPicker: View {
                         askKeys = true
                     }
                     item(.toggleFocusFollowsMouse)
+                    Menu("Keep Awake") {
+                        ForEach(settings.bar.keepAwakeMinutes, id: \.self) { m in
+                            Button("For " + BarSettings.durationTitle(m)) { onPick(.keepAwake(minutes: m)) }
+                        }
+                        Button("Until I Turn It Off") { onPick(.keepAwake(minutes: nil)) }
+                        Button("Stop Keeping Awake") { onPick(.keepAwakeOff) }
+                    }
                     item(.shortcuts); item(.settings); item(.welcome); item(.tour)
                     item(.refresh); item(.reload); item(.restart); item(.quit)
                 }

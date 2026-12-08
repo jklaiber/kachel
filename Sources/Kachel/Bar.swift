@@ -1301,8 +1301,9 @@ extension Bar {
         let header = NSMenuItem(title: k.isOn ? "Keep Awake Instead" : "Keep Awake", action: nil, keyEquivalent: "")
         header.isEnabled = false
         menu.addItem(header)
-        for (title, minutes) in [("For 15 Minutes", 15), ("For 1 Hour", 60), ("For 2 Hours", 120), ("For 5 Hours", 300),
-                                 ("Until I Turn It Off", 0)] {
+        // Your times from bar.keep-awake.durations, then always "until off".
+        let choices = settings.keepAwakeMinutes.map { ("For " + BarSettings.durationTitle($0), $0) } + [("Until I Turn It Off", 0)]
+        for (title, minutes) in choices {
             let item = NSMenuItem(title: title, action: #selector(KeepAwakeMenuTarget.pick(_:)), keyEquivalent: "")
             item.target = target
             item.tag = minutes

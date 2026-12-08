@@ -56,9 +56,9 @@ extension Screenshots {
             return AnyView(MenuPicture(items: [.check("Swiss German", false), .check("U.S.", true), .separator,
                                                .plain("Open Keyboard Settings…")]))
         case .keepAwake:
-            return AnyView(MenuPicture(items: [.header("Keep Awake"), .indented("For 15 Minutes"), .indented("For 1 Hour"),
-                                               .indented("For 2 Hours"), .indented("For 5 Hours"),
-                                               .indented("Until I Turn It Off")]))
+            // The default times, as the menu shows them.
+            let times = BarSettings().keepAwakeMinutes.map { MenuPicture.Item.indented("For " + BarSettings.durationTitle($0)) }
+            return AnyView(MenuPicture(items: [.header("Keep Awake")] + times + [.indented("Until I Turn It Off")]))
         case .microphone:
             return nil
         default:

@@ -43,7 +43,7 @@ extension WindowManager {
     func menuCommandsAndScripts() -> [Launcher.Item] {
         let cfg = Config.current
         return Launcher.commands(workspaces: cfg.workspaces, scratchpads: cfg.scratchpads.map(\.name), layouts: cfg.layouts,
-                                 screens: screens.count)
+                                 screens: screens.count, keepAwake: cfg.bar.keepAwakeMinutes)
             + Self.scripts(in: cfg.menuScripts)
     }
 

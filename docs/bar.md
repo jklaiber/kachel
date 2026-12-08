@@ -55,7 +55,7 @@ only each window's app name instead, for the focused window and the tabs.
 | `disk` | free space on the startup disk, counted like Finder | every disk with how full it is, and eject for the ones you can |
 | `sound` | the volume, as a speaker icon; scroll over it to change it | a volume slider, mute, and where sound goes (speakers, headphones, AirPods, a display) |
 | `microphone` | only while an app uses the microphone (orange), or while it's muted | mutes or unmutes it (macOS doesn't tell which app is listening) |
-| `keep-awake` | a cup, filled while the Mac is kept awake | keep the Mac and its display awake for 15 minutes, 1, 2 or 5 hours, or until you turn it off |
+| `keep-awake` | a cup, filled while the Mac is kept awake | keep the Mac and its display awake for 15 minutes, 1, 2, 5 or 8 hours, or until you turn it off. `keep-awake: {durations: [30m, 1h, 8h]}` sets your own times. Also from [the bar menu](/kachel/menu/) (`caffeinate 8h`) or the `keep-awake 8h` command |
 | `battery` | battery level, like the menu bar's icon; a bolt while plugged in, red below 10 %. `battery: {percentage: false}` shows the icon only. Not shown on Macs without a battery | time left, condition, maximum capacity, cycle count, power adapter, Low Power Mode |
 | `date`, `clock` | in the format of `date: {format: …}`, `clock: {format: …}` | a month calendar; with your permission, the day's events from Calendar |
 | `badges` | unread counts from the Dock icons (Slack, Mail, Outlook, …), with the app's icon; only while there's a number | the app |
@@ -67,6 +67,16 @@ A click anywhere else, or Escape, closes them. The keyboard label is Kachel's
 own: macOS doesn't give apps the menu bar's flag icons. Events in the calendar
 need Kachel to be allowed to read your calendars, which it asks only when you
 click **Show Events from Calendar…**.
+
+![CPU: a graph of the last two minutes and the five busiest apps](images/screenshots/widgets/cpu.png "CPU")
+![Memory: a graph, memory pressure, swap and the biggest apps](images/screenshots/widgets/memory.png "Memory")
+![Network: throughput as a graph, the connection, IP address and router](images/screenshots/widgets/network.png "Network")
+![Disk: every disk, how full it is, and eject](images/screenshots/widgets/disk.png "Disk")
+![Sound: volume, mute and the output device](images/screenshots/widgets/sound.png "Sound")
+![Battery: time left, condition, maximum capacity and cycle count](images/screenshots/widgets/battery.png "Battery")
+![Date and clock: a month calendar with the day's events](images/screenshots/widgets/date.png "Date and clock")
+![Keyboard: your keyboard layouts, to switch](images/screenshots/widgets/keyboard.png "Keyboard")
+![Keep awake: for 15 minutes, 1, 2, 5 or 8 hours, or until you turn it off](images/screenshots/widgets/keep-awake.png "Keep awake")
 
 ```yaml
 bar:
@@ -96,6 +106,8 @@ bar:
     labels: {}                 # e.g. {"custom-us-altgr-intl": US+}
   battery:
     percentage: true           # false: icon only
+  keep-awake:
+    durations: [15m, 1h, 2h, 5h, 8h]   # the choices; "until I turn it off" is always there
   date:
     format: "EEE d MMM"
   clock:
@@ -136,28 +148,23 @@ bar:
       click: "open -a 'Cisco Secure Client'"              # optional
 ```
 
-- The command runs with `/bin/sh`; tools from Homebrew or Nix need your login
-  shell: `run: "zsh -lc 'mytool status'"`.
+- The command runs with `/bin/sh`, with Homebrew's and Nix's tools on the
+  `PATH`. Your `.zshrc` isn't read: for an alias or a function, use
+  `run: "zsh -lc 'mytool status'"`.
 - It's stopped after 2 seconds, and only the first 40 characters of its first
   line are shown. Nothing printed: nothing shown.
 - It only runs while the widget is in the bar.
 
-With the Dock set to hide automatically (recommended), it slides up over the
-bar when you move the pointer to the bottom edge. `make-way-for-dock` fades the
-bar out on that screen while the Dock is there, and back in once it hides again.
-Set it to `false` to keep the bar in place.
+## Settings, right-click menu and Dock
 
-**Settings → Bar** shows the same: the appearance, then each side's widgets in
-order with their options beneath them. Drag a widget by its grip to reorder it,
+**Settings → Bar** has all of this page: the appearance, then each side's
+widgets in order with their options beneath them. Drag a widget by its grip to reorder it,
 also to the other side, or right-click it.
 
 Right-click the bar for **Show in Bar** (switch widgets on and off), Settings,
 the shortcut overview, the welcome window, [the tour](/kachel/getting-started/#the-tour), **Pause Tiling** (checked while
 paused; windows stay where they are), Re-tile, Reload Config, Edit Config,
 Show Log and Quit.
-
-Problems (no Accessibility permission, a config error, a hotkey another app
-has taken) show up in the bar in orange.
 
 `menubar-icon: true` adds the same menu as an icon to the top menu bar.
 `menubar-icon: workspace` shows the workspace you're in there instead (just
@@ -168,7 +175,15 @@ how many windows it has (click one to go there). Also in Settings → General.
 menubar-icon: workspace   # true: the Kachel icon; workspace: the workspace you're in; false: none
 ```
 
+Problems (no Accessibility permission, a config error, a hotkey another app
+has taken) show up in the bar in orange.
+
 Drag a window by its title bar onto a workspace in the bar to send it there.
+
+With the Dock set to hide automatically (recommended), it slides up over the
+bar when you move the pointer to the bottom edge. `make-way-for-dock` fades the
+bar out on that screen while the Dock is there, and back in once it hides again.
+Set it to `false` to keep the bar in place.
 
 ## VoiceOver and display settings
 

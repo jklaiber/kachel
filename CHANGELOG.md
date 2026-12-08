@@ -7,6 +7,13 @@ taken from its section here.
 
 ## [Unreleased]
 
+### Added
+- Keep awake for 8 hours, and your own times: `bar.keep-awake.durations: [30m, 1h, 8h]`, or Settings → Bar → Keep Awake.
+- Keep awake from the bar menu, like Raycast's caffeinate: type `caffeinate 8h` (any time) or `decaffeinate`. Also a command for keys, `kachel` and links: `keep-awake 8h`, `keep-awake`, `keep-awake off`.
+
+### Changed
+- `spawn`, the `terminal`, scratchpads' `run` and your own bar widgets now find tools from Homebrew and Nix (`jq`, `gh`, …), like scripts and hooks already did: no more `zsh -lc '…'` just for the `PATH`.
+
 ## [0.1.38] - 2026-12-08
 
 Program your window manager: commands for any window, hooks on every event, and a versioned API you can rely on.

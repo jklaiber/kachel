@@ -21,8 +21,12 @@ public enum Launcher {
         public var kind: Kind
         /// Shown dimmer after the title: a window's workspace.
         public var detail: String?
+        /// Other words it's found by ("caffeinate" for keep awake).
+        public var aliases: [String] = []
 
-        public init(title: String, kind: Kind, detail: String? = nil) { self.title = title; self.kind = kind; self.detail = detail }
+        public init(title: String, kind: Kind, detail: String? = nil, aliases: [String] = []) {
+            self.title = title; self.kind = kind; self.detail = detail; self.aliases = aliases
+        }
 
         /// Remembered by this, for "used recently".
         public var key: String {
@@ -43,7 +47,7 @@ public enum Launcher {
             switch kind {
             case .script(let s): return [title] + s.keywords
             case .window(_, _, let app, let t, _): return [app, t]
-            default: return [title]
+            default: return [title] + aliases
             }
         }
 
@@ -286,9 +290,22 @@ public enum Launcher {
     /// Where Homebrew and Nix put tools: apps only get the system's PATH.
     public static let toolPath = "/opt/homebrew/bin:/usr/local/bin:$HOME/.nix-profile/bin:/etc/profiles/per-user/$USER/bin:/run/current-system/sw/bin"
 
+    /// The environment every shell command Kachel starts runs with (spawn,
+    /// the terminal, scratchpads, bar widgets, scripts, hooks): `env` with
+    /// Homebrew's and Nix's tools on the PATH, before the system's.
+    public static func toolEnvironment(_ env: [String: String] = ProcessInfo.processInfo.environment) -> [String: String] {
+        var env = env
+        let home = env["HOME"] ?? NSHomeDirectory(), user = env["USER"] ?? NSUserName()
+        let tools = toolPath.replacingOccurrences(of: "$HOME", with: home).replacingOccurrences(of: "$USER", with: user)
+        let system = env["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin"
+        let rest = system.split(separator: ":").map(String.init).filter { !tools.split(separator: ":").map(String.init).contains($0) }
+        env["PATH"] = ([tools] + rest).joined(separator: ":")
+        return env
+    }
+
     /// The shell line that runs `script` with `arguments` (single-quoted),
     /// from its own folder, with the usual places for Homebrew and Nix tools
-    /// on the PATH (scripts started by an app only see the system's).
+    /// on the PATH (see toolEnvironment; set here too for the script's own children).
     public static func shellLine(_ script: Script, arguments: [String], executable: Bool) -> String {
         let dir = (script.path as NSString).deletingLastPathComponent
         let run = executable ? quote(script.path) : (script.interpreter ?? "/bin/sh") + " " + quote(script.path)
@@ -342,7 +359,8 @@ public enum Launcher {
 
     /// The commands worth picking from a menu: going places, layouts,
     /// scratchpads, and Kachel's windows.
-    public static func commands(workspaces: [String], scratchpads: [String], layouts: [LayoutKind], screens: Int = 1) -> [Item] {
+    public static func commands(workspaces: [String], scratchpads: [String], layouts: [LayoutKind], screens: Int = 1,
+                                keepAwake: [Int] = BarSettings().keepAwakeMinutes) -> [Item] {
         var out: [Command] = workspaces.indices.map { .greedyView($0) }
         out += scratchpads.map { .scratchpad($0) }
         out += layouts.map { .setLayout($0) }
@@ -352,12 +370,34 @@ public enum Launcher {
         out += workspaces.indices.map { .shift($0) }
         out += [.close, .swapMaster]
         if screens > 1 { out += [.shiftToNextScreen, .shiftToPrevScreen] }
+        // Keep awake, also as "caffeinate 8h" / "decaffeinate" (like Raycast's).
+        out += keepAwake.map { .keepAwake(minutes: $0) } + [.keepAwake(minutes: nil), .keepAwakeOff]
         return out.map { c in
             var title = ShortcutList.describe(c).label
+            var aliases: [String] = []
             if case .greedyView(let i) = c, i < workspaces.count { title = "Workspace \(workspaces[i])" }
             if case .shift(let i) = c, i < workspaces.count { title = "Move window to workspace \(workspaces[i])" }
             if case .settings = c { title = "Kachel Settings" }
-            return Item(title: title, kind: .command(c.configText))
+            if case .keepAwake(let m) = c { aliases = ["caffeinate" + (m.map { " " + BarSettings.durationText($0) } ?? "")] }
+            if case .keepAwakeOff = c { aliases = ["decaffeinate", "caffeinate off"] }
+            return Item(title: title, kind: .command(c.configText), aliases: aliases)
         }
+    }
+
+    /// "caffeinate 3 hours", "keep awake 90m", "caffeinate 8": keep awake for
+    /// exactly that long, whatever the menu's usual times are. A bare number
+    /// is hours. nil when the text isn't that.
+    public static func keepAwake(_ query: String) -> Item? {
+        let q = query.lowercased().trimmingCharacters(in: .whitespaces)
+        guard let prefix = ["caffeinate", "keep-awake", "keep awake", "awake"].first(where: { q.hasPrefix($0 + " ") }) else { return nil }
+        var spoken = String(q.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces)
+        if spoken.hasPrefix("for ") { spoken = String(spoken.dropFirst(4)) }
+        if Double(spoken) != nil { spoken += "h" }
+        let words: [(String, String)] = [("hours", "h"), ("hour", "h"), ("hrs", "h"), ("hr", "h"),
+                                         ("minutes", "m"), ("minute", "m"), ("mins", "m"), ("min", "m"), (" and ", ""), (" ", "")]
+        for (long, short) in words { spoken = spoken.replacingOccurrences(of: long, with: short) }
+        guard let m = try? BarSettings.durations([spoken]).first else { return nil }
+        let c = Command.keepAwake(minutes: m)
+        return Item(title: ShortcutList.describe(c).label, kind: .command(c.configText))
     }
 }

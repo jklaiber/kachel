@@ -5,6 +5,7 @@
 // - The layouts table (first column "Layout") becomes a gallery of cards,
 //   each with a little picture of the layout.
 // - Counts marked data-stat are filled in from the code (see STATS).
+// - A paragraph of nothing but titled images becomes a gallery with captions.
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -83,6 +84,21 @@ export default {
     if (value !== node.value) ctx.replaceNode(node, { type: 'raw', value });
   },
   element: [
+    {
+      // A paragraph of nothing but images with a title (![alt](src "Title"))
+      // becomes a gallery of cards, each captioned with its title.
+      filter: ['p'],
+      visit(node, ctx) {
+        const kids = node.children.filter((c) => !(c.type === 'text' && !c.value.trim()));
+        if (kids.length < 2 || !kids.every((c) => c.type === 'element' && c.tagName === 'img' && c.properties?.title)) return;
+        // Bar panels (transparent, light text) get a desktop behind them; windows have their own frame.
+        const kind = String(kids[0].properties.src).includes('/widgets/') ? 'panels' : 'windows';
+        ctx.replaceNode(node, el('div', { className: ['shots', kind, 'not-content'] }, kids.map((img) => {
+          const { title, ...properties } = img.properties;
+          return el('figure', {}, [el('div', { className: ['shot'] }, [{ ...img, properties }]), el('figcaption', {}, [{ type: 'text', value: title }])]);
+        })));
+      },
+    },
     {
       filter: ['table'],
       visit(node, ctx) {

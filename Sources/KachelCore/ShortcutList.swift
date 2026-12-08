@@ -110,6 +110,8 @@ public enum ShortcutList {
         case .increaseWindowLimit: return ("More tiled windows", "Layout")
         case .decreaseWindowLimit: return ("Fewer tiled windows", "Layout")
         case .toggleFocusFollowsMouse: return ("Focus follows pointer on / off", "Tools")
+        case .keepAwake(let m): return ("Keep awake " + (m.map { "for " + BarSettings.durationTitle($0).lowercased() } ?? "until turned off"), "Tools")
+        case .keepAwakeOff: return ("Stop keeping awake", "Tools")
         }
     }
 
@@ -166,6 +168,8 @@ extension Command {
         case .sendKey(let c): return "send-key \(c.description)"
         case .spawn(let cmd): return "spawn \(cmd)"
         case .setLayout(let k): return "layout \(k.configName)"
+        case .keepAwake(let m): return "keep-awake" + (m.map { " " + BarSettings.durationText($0) } ?? "")
+        case .keepAwakeOff: return "keep-awake off"
         default:
             // The rest are single words: focusDown → focus-down.
             return String(describing: self).reduce(into: "") { s, ch in

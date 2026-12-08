@@ -49,6 +49,10 @@ extension WindowManager {
         case .nextLayout: act { $0.nextLayout(in: Config.current.layouts) }
         case .prevLayout: act { $0.prevLayout(in: Config.current.layouts) }
         case .setLayout(let k): act { $0.setLayout(k) }
+        case .keepAwake(let m):
+            KeepAwake.shared.start(for: m.map { TimeInterval($0 * 60) })
+        case .keepAwakeOff:
+            KeepAwake.shared.stop()
         case .toggleTiling:
             tilingPaused.toggle()
             Log.info(tilingPaused ? "tiling paused: windows stay where they are" : "tiling resumed")

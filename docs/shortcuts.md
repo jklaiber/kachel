@@ -77,3 +77,5 @@ A shortcut's name is how you start it: name one "Mail workspace" and say
 - **Links**: launchers, buttons, Shortcuts and Focus automations.
 - **[The `kachel` command](/kachel/command-line/)**: scripts, other bars,
   answers as JSON, and following every change with `kachel subscribe`.
+- **[Hooks](/kachel/api/#hooks)**: Kachel runs a command of yours when
+  something happens, like switching workspaces or a window opening.

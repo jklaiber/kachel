@@ -16,6 +16,9 @@ It finds:
 - Kachel's own **commands**: a workspace, a layout, a scratchpad, Settings;
 - things to do with **the window you're in**: `move 4` (to workspace 4),
   `close`, `master`, `float`, `full`, and to the next display when you have two;
+- **keep awake**, like Raycast's caffeinate: `caffeinate 8h` (or `caffeinate 3 hours`,
+  any time you like) keeps the Mac awake and fills the cup in the bar,
+  `decaffeinate` stops it;
 - your **scripts**;
 - **sums**: `12*7.5` shows `= 90` first, and ↩ copies it.
 

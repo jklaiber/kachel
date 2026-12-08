@@ -49,6 +49,9 @@ public enum Command: Equatable {
     case sendKey(KeyChord)          // send-key cmd-w: post that key combination to the front app
     case setLayout(LayoutKind)          // layout <name>: straight to that layout
     case prevLayout, toggleTiling, toggleFocusFollowsMouse, increaseWindowLimit, decreaseWindowLimit
+    /// keep-awake [8h]: keep the Mac and its display awake, for that long or
+    /// (nil) until turned off; keep-awake off stops it. Also `caffeinate`.
+    case keepAwake(minutes: Int?), keepAwakeOff
 }
 
 /// A widget in the bar: one of the built-in ones, or one of yours, defined
@@ -113,6 +116,8 @@ public struct BarSettings: Equatable {
     public var workspaceCounts = false
     /// The battery widget shows the percentage next to its icon.
     public var batteryPercentage = true
+    /// The keep-awake widget's choices, in minutes, shortest first.
+    public var keepAwakeMinutes = [15, 60, 120, 300, 480]
     /// The keyboard widget's short labels for layouts, by name or ID
     /// ("custom-us-altgr-intl": "US+"); the rest get one made up.
     public var keyboardLabels: [String: String] = [:]
@@ -125,6 +130,44 @@ public struct BarSettings: Equatable {
     /// The bar fades out while an auto-hidden Dock slides up over it.
     public var makeWayForDock = true
     public init() {}
+
+    /// "15m", "2h", "1h30m", "1.5h" → minutes, shortest first, each once.
+    /// From 1 minute to a week.
+    public static func durations(_ words: [String]) throws -> [Int] {
+        let minutes = try words.map { word -> Int in
+            let w = word.trimmingCharacters(in: .whitespaces).lowercased()
+            guard let m = duration(w), (1...7 * 24 * 60).contains(m) else {
+                throw SettingsError("bar.keep-awake.durations: '\(word)' isn't a duration like 15m, 2h or 1h30m (up to a week)")
+            }
+            return m
+        }
+        return Array(Set(minutes)).sorted()
+    }
+    private static func duration(_ w: String) -> Int? {
+        let scanner = Scanner(string: w)
+        var total = 0.0, any = false
+        while !scanner.isAtEnd {
+            guard let n = scanner.scanDouble(), n >= 0 else { return nil }
+            if scanner.scanString("h") != nil { total += n * 60 }
+            else if scanner.scanString("m") != nil { total += n }
+            else { return nil }
+            any = true
+        }
+        let m = total.rounded()
+        return any && m == total ? Int(m) : nil
+    }
+    /// 90 → "1h30m", the way the config writes it.
+    public static func durationText(_ minutes: Int) -> String {
+        let h = minutes / 60, m = minutes % 60
+        return h == 0 ? "\(m)m" : m == 0 ? "\(h)h" : "\(h)h\(m)m"
+    }
+    /// 90 → "1 Hour 30 Minutes", for the menu.
+    public static func durationTitle(_ minutes: Int) -> String {
+        let h = minutes / 60, m = minutes % 60
+        let hours = h == 0 ? nil : "\(h) Hour" + (h == 1 ? "" : "s")
+        let mins = m == 0 ? nil : "\(m) Minute" + (m == 1 ? "" : "s")
+        return [hours, mins].compactMap { $0 }.joined(separator: " ")
+    }
 
     public enum WindowsStyle: String, CaseIterable {
         case off, position, dots, tabs
@@ -557,6 +600,14 @@ public struct Settings {
                     for (_, v2) in try block(v, "bar.battery", keys: ["percentage"], warnings: &s.warnings) {
                         s.bar.batteryPercentage = try bool(v2, "bar.battery.percentage")
                     }
+                case "keep-awake":
+                    for (_, v2) in try block(v, "bar.keep-awake", keys: ["durations"], warnings: &s.warnings) {
+                        if v2 is NSNull { s.bar.keepAwakeMinutes = []; continue }
+                        guard let list = v2 as? [Any] else {
+                            throw SettingsError("bar.keep-awake.durations must be a list, e.g. [15m, 1h, 8h]")
+                        }
+                        s.bar.keepAwakeMinutes = try BarSettings.durations(list.map { "\($0)" })
+                    }
                 case "keyboard":
                     for (_, v2) in try block(v, "bar.keyboard", keys: ["labels"], warnings: &s.warnings) {
                         if v2 is NSNull { continue }
@@ -772,6 +823,14 @@ public struct Settings {
                 throw SettingsError("\(context): send-key takes real modifiers (cmd, ctrl, alt, shift), not mod")
             }
             return .sendKey(try parseChord(arg, mod: []))
+        case "keep-awake", "caffeinate":
+            if arg.isEmpty { return .keepAwake(minutes: nil) }
+            if arg.lowercased() == "off" { return .keepAwakeOff }
+            guard let m = try? BarSettings.durations([arg]).first else {
+                throw SettingsError("\(context): '\(name)' takes how long (15m, 2h, 1h30m) or off")
+            }
+            return .keepAwake(minutes: m)
+        case "decaffeinate": return try noArg(.keepAwakeOff)
         case "focus", "swap":
             // focus left / swap right … (focus-down / swap-down without a space
             // are the stack's next/previous and stay as they are)
@@ -866,7 +925,7 @@ public struct Settings {
 
     enum BorderKeys { static let all = ["enabled", "width", "radius", "smart", "color"] }
     enum GesturesKeys { static let all = ["enabled", "fingers", "skip-empty", "direction", "swipe-left", "swipe-right", "swipe-up", "swipe-down"] }
-    enum BarKeys { static let all = ["badges", "widgets", "enabled", "height", "font-size", "left", "right", "workspaces", "layout", "title", "stats", "keyboard", "battery", "date", "clock", "background", "appearance", "make-way-for-dock"] }
+    enum BarKeys { static let all = ["badges", "widgets", "enabled", "height", "font-size", "left", "right", "workspaces", "layout", "title", "stats", "keyboard", "battery", "keep-awake", "date", "clock", "background", "appearance", "make-way-for-dock"] }
 
     /// "unknown setting 'gapp' ignored (did you mean 'gap'?)"
     static func unknown<C: Collection>(_ path: String, _ allowed: C, last: String? = nil) -> String where C.Element == String {
@@ -1022,6 +1081,9 @@ bar:
                           # shown only with two or more layouts; click for the list
   battery:
     percentage: true      # the percentage next to the icon; false = icon only
+  keep-awake:
+    durations: [15m, 1h, 2h, 5h, 8h]   # the choices when you click it (m, h);
+                                       # "until I turn it off" is always there
   date:
     format: "EEE d MMM"   # Unicode date patterns
   clock:
@@ -1137,6 +1199,7 @@ rules:
 #   refresh  close  terminal  reload  restart  quit
 #   spawn <shell command>
 #   send-key <keys>        press keys in the front app, e.g. send-key cmd-w (like skhd --key)
+#   keep-awake [8h|off]    keep the Mac awake for that long, until turned off, or stop
 # A key mapped to ~ is unbound. This section replaces the defaults as a whole.
 #
 # Amethyst-style: mod is Amethyst's mod1 (Option), mod-shift its mod2 (Option+Shift).

@@ -218,6 +218,7 @@ final class AXWindowSystem: WindowSystem {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/sh")
         p.arguments = ["-c", command]
+        p.environment = Launcher.toolEnvironment()
         let err = Pipe()
         p.standardError = err
         p.standardOutput = FileHandle.nullDevice
