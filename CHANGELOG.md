@@ -7,6 +7,9 @@ taken from its section here.
 
 ## [Unreleased]
 
+### Added
+- Display setups: name the displays of each desk (the MacBook alone, the desk at home) and give each its own workspace layouts and pins. Kachel recognises the displays you connect and applies the matching setup, again every time you switch. Settings → Setups makes one from the displays connected now; in the config it's `setups:`. A `setup` event and `kachel query setup` tell scripts which setup is active.
+
 ## [0.1.39] - 2026-12-08
 
 Keep awake for as long as you like, also by typing caffeinate 8h in the bar menu, and every command finds your Homebrew and Nix tools.

@@ -127,11 +127,8 @@ extension WindowManager {
 
     /// The screen a workspace is pinned to, if that screen is connected.
     func assignedScreen(of i: Int) -> Int? {
-        let cfg = Config.current
-        guard ss.workspaces.indices.contains(i),
-              let pattern = cfg.workspaceScreens[ss.workspaces[i].tag] ?? cfg.workspaceScreens["\(i + 1)"] else { return nil }
-        let infos = screens.map { ScreenInfo(name: $0.name, builtin: $0.builtin, main: $0.main) }
-        return ScreenMatcher.index(for: pattern, in: infos)
+        guard ss.workspaces.indices.contains(i), let pattern = effectiveConfig.configuredScreen(forWorkspace: i) else { return nil }
+        return ScreenMatcher.index(for: pattern, in: screenInfos)
     }
     func view(_ i: Int)       { syncFocusFromSystem(followHidden: false); ss.view(i); render() }
 

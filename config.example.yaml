@@ -47,6 +47,20 @@ workspace-screens: {}
 workspace-layouts: {}
 #   "1": full
 #   "9": three-column
+
+# Setups: layouts and pins for one set of displays. While exactly a setup's
+# displays are connected, its workspace-layouts and workspace-screens apply
+# (over the ones above), and each time you plug in or unplug into a setup its
+# layouts are set again. Displays: builtin, or part of a display's name.
+# Settings → Setups makes one from the displays connected now.
+setups: []
+#   - name: Home office
+#     displays: [LG ULTRAWIDE, DELL U2723QE]   # no builtin: the lid is closed
+#     workspace-layouts: {"9": three-column}
+#     workspace-screens: {"9": LG, "8": DELL}
+#   - name: MacBook
+#     displays: [builtin]
+#     workspace-layouts: {"9": full}
 menubar-icon: false       # icon in the top menu bar: true (Kachel), workspace (its number), false
 
 # Used by the `terminal` command. Examples: "open -na Ghostty",

@@ -177,7 +177,7 @@ extension WindowManager {
     /// on the command line page (its keys are a promise: see API).
     func query(_ args: [String]) throws -> String {
         guard let what = args.first else {
-            throw API.TargetError(code: .badQuery, message: "query what? workspaces, windows, screens or focused")
+            throw API.TargetError(code: .badQuery, message: "query what? workspaces, windows, screens, focused or setup")
         }
         // --app and --workspace narrow it down; an app's name may have spaces.
         var filters: [String: String] = [:]
@@ -244,8 +244,11 @@ extension WindowManager {
         case "focused":
             value = ["workspace": workspace(ss.currentWorkspaceIndex),
                      "window": ss.current.focused.map(window) ?? NSNull()] as [String: Any]
+        case "setup":
+            value = ["setup": activeSetup?.name ?? NSNull(), "displays": Setup.displays(of: screenInfos),
+                     "setups": Config.current.setups.map(\.name)] as [String: Any]
         default:
-            throw API.TargetError(code: .badQuery, message: "query what? workspaces, windows, screens or focused")
+            throw API.TargetError(code: .badQuery, message: "query what? workspaces, windows, screens, focused or setup")
         }
         return Self.json(value)
     }

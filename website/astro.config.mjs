@@ -32,6 +32,7 @@ export default defineConfig({
           label: 'Windows and workspaces',
           items: [
             { label: 'Workspaces and displays', slug: 'workspaces' },
+            { label: 'Display setups', slug: 'setups' },
             { label: 'Layouts', slug: 'layouts' },
             { label: 'Keys', slug: 'keys' },
             { label: 'Mouse and trackpad', slug: 'mouse-and-trackpad' },

@@ -6,7 +6,7 @@ import SwiftUI
 /// by the app's own pane views. The sidebar is drawn here: the real one is a
 /// material, which comes out blank offscreen. Writes `<dir>/settings/<pane>.png`.
 extension Screenshots {
-    static let settingsPanes: [SettingsPane] = [.general, .bar, .shortcuts, .rules, .scratchpads, .scripting]
+    static let settingsPanes: [SettingsPane] = [.general, .setups, .bar, .shortcuts, .rules, .scratchpads, .scripting]
 
     @MainActor static func renderSettings(to dir: URL) throws {
         let out = dir.appendingPathComponent("settings")
@@ -15,6 +15,10 @@ extension Screenshots {
         let before = Config.current
         defer { Config.use(before) }
         Config.use(try Settings.parse(demoSettings))
+        SetupsPane.Now.demo = .init(screens: [ScreenInfo(name: "LG ULTRAWIDE", builtin: false, main: false),
+                                              ScreenInfo(name: "DELL U2723QE", builtin: false, main: true)],
+                                    active: "Home office")
+        defer { SetupsPane.Now.demo = nil }
         let m = SettingsModel()
         for pane in settingsPanes {
             m.pane = pane
@@ -41,6 +45,14 @@ extension Screenshots {
           - app: com.microsoft.teams2
             title-not: ["Microsoft Teams", teams.microsoft.com]
             hide: minimize
+        setups:
+          - name: Home office
+            displays: [LG ULTRAWIDE, DELL U2723QE]
+            workspace-layouts: {"1": tall, "3": column, "9": three-column}
+            workspace-screens: {"8": DELL U2723QE, "9": LG ULTRAWIDE}
+          - name: MacBook
+            displays: [builtin]
+            workspace-layouts: {"9": full}
         hooks:
           workspace: sketchybar --trigger kachel_workspace
           window-opened: ~/bin/place-window.sh
@@ -118,6 +130,7 @@ private struct SettingsPicture: View {
         case .shortcuts: ShortcutsPane(m: m)
         case .rules: RulesPane(m: m)
         case .scratchpads: ScratchpadsPane(m: m)
+        case .setups: SetupsPane(m: m)
         case .scripting: ScriptingPane(m: m)
         case .about: AboutPane(m: m)
         }

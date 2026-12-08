@@ -19,6 +19,8 @@ struct EventState: Equatable {
     /// Each scratchpad that has a window: showing (true) or put away.
     var scratchpads: [String: Bool] = [:]
     var screenNames: [String] = []
+    /// The active setup's name.
+    var setup: String?
 }
 
 struct KnownWindow: Equatable {
@@ -42,7 +44,8 @@ extension WindowManager {
                           fullscreen: ss.workspaces.map(\.fullscreen),
                           paused: tilingPaused,
                           scratchpads: scratchWindow.filter { windows[$0.value] != nil }.mapValues { !scratchParked.contains($0) },
-                          screenNames: screens.map(\.name))
+                          screenNames: screens.map(\.name),
+                          setup: activeSetup?.name)
     }
 
     private func knownWindows() -> [WindowID: KnownWindow] {
@@ -132,6 +135,10 @@ extension WindowManager {
                 emit("scratchpad", ["name": name, "visible": now.scratchpads[name]!])
             }
             if before.paused != now.paused { emit("tiling", ["paused": now.paused]) }
+            if before.setup != now.setup {
+                emit("setup", ["setup": now.setup ?? NSNull(), "previous": before.setup ?? NSNull(),
+                               "displays": Setup.displays(of: screenInfos)])
+            }
             if before.screenNames != now.screenNames {
                 emit("screens", ["screens": now.screenNames.enumerated().map { i, n -> [String: Any] in
                     ["index": i + 1, "name": n, "workspace": now.screens.indices.contains(i) ? tag(now.screens[i]) : NSNull()]

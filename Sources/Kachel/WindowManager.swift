@@ -196,6 +196,8 @@ final class WindowManager {
     var restoredOrder: [WindowID: Int] = [:]
     /// workspace-layouts as last applied, to apply only what changed.
     var appliedLayouts: [Int: LayoutKind] = [:]
+    /// The setup for the displays connected now (`setups:`), if one fits.
+    var activeSetup: Setup?
     var hoverGeneration = 0
     var systemFocusPending = false
 
@@ -405,7 +407,15 @@ final class WindowManager {
         }
         let old = screens
         screens = system.screens(reserveBottom: cfg.bar.enabled && !headless ? Bar.height(for: cfg.bar) : 0)
-        assignWorkspaces(after: old)
+        // The setup first: its pins decide where workspaces go on new displays.
+        let switched = updateActiveSetup()
+        // Another setup (or none) applies: every display shows its pinned
+        // workspace, also one that was already connected. Displays often come
+        // one at a time, and only the last makes the setup fit.
+        assignWorkspaces(after: old, pinsFirst: switched)
+        // Coming into a setup sets its layouts again, also ones you changed
+        // since; otherwise only what changed in the config (also in the setup).
+        applyWorkspaceLayouts(force: switched)
         if !headless { bar.place(on: screens, settings: cfg.bar) }
         if managing {
             hidden.removeAll()       // geometry may have changed: re-park from scratch
@@ -417,14 +427,35 @@ final class WindowManager {
         }
     }
 
+    /// The config with the active setup's layouts and pins over the top-level ones.
+    var effectiveConfig: Settings { Config.current.applying(activeSetup) }
+
+    var screenInfos: [ScreenInfo] { screens.map { ScreenInfo(name: $0.name, builtin: $0.builtin, main: $0.main) } }
+
+    /// Which setup fits the displays now; true when that changed (also when
+    /// one was renamed, or the last one went away).
+    @discardableResult
+    func updateActiveSetup() -> Bool {
+        let now = screens.isEmpty ? nil : Setup.active(Config.current.setups, screens: screenInfos)
+        defer { activeSetup = now }
+        guard now?.name != activeSetup?.name else { return false }
+        Log.info("setup: " + (now.map { "\($0.name) (\($0.displays.joined(separator: ", ")))" } ?? "none for these displays")
+                 + (activeSetup.map { ", was \($0.name)" } ?? ""))
+        return true
+    }
+
     /// workspace-layouts: set what's configured, at the start (`force`) or
     /// when the config changed for that workspace.
     func applyWorkspaceLayouts(force: Bool = false) {
-        let cfg = Config.current
+        let cfg = effectiveConfig
         for i in ss.workspaces.indices {
             let want = cfg.configuredLayout(forWorkspace: i)
             if let want, force || appliedLayouts[i] != want {
                 ss.setLayout(want, workspace: i)
+            } else if want == nil, force, appliedLayouts[i] != nil, let first = cfg.layouts.first {
+                // Leaving a setup that set this workspace's layout, for one
+                // that says nothing about it: back to the first layout.
+                ss.setLayout(first, workspace: i)
             }
             appliedLayouts[i] = want
         }

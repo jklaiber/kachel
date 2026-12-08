@@ -54,6 +54,12 @@ export const ICONS = {
     <rect x="9" y="9" width="6" height="6" rx="1.5"/>`),
 
   // Settings: sliders whose knobs are tiles.
+  // Two desks: a display and a laptop, the one in use solid.
+  setups: svg(`<rect x="2" y="3" width="13" height="9.5" rx="2"/>
+    <rect x="7.5" y="12.5" width="2" height="3.5" ${light}/>
+    <rect x="5" y="16" width="7" height="1.75" rx=".875" ${light}/>
+    <rect x="14" y="10" width="8" height="6" rx="1.5" ${light}/>
+    <rect x="12.5" y="17.25" width="11" height="1.75" rx=".875" ${light}/>`),
   settings: svg(`
     <rect x="3" y="4.75" width="18" height="2.5" rx="1.25" ${light}/>
     <rect x="3" y="10.75" width="18" height="2.5" rx="1.25" ${light}/>

@@ -12,7 +12,7 @@ public enum API {
     public static let events = [
         "workspace", "focus", "layout", "windows",
         "window-opened", "window-closed", "floating", "fullscreen",
-        "scratchpad", "tiling", "screens", "config",
+        "scratchpad", "tiling", "screens", "setup", "config",
     ]
 
     /// Why a command didn't work, for scripts: `kachel --json` prints it.

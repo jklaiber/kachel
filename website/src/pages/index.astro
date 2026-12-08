@@ -41,7 +41,7 @@ const shots = { bar, window_search };
 // Settings: the window with each of a few panes, rendered by the app itself
 // (ScreenshotsSettings.swift). Its sidebar lists every pane, in this order;
 // the ones with a picture can be clicked.
-const SETTINGS_SIDEBAR = ['General', 'Bar', 'Focus Border', 'Trackpad', 'Shortcuts', 'App Rules', 'Scratchpads', 'Scripting', 'About'];
+const SETTINGS_SIDEBAR = ['General', 'Setups', 'Bar', 'Focus Border', 'Trackpad', 'Shortcuts', 'App Rules', 'Scratchpads', 'Scripting', 'About'];
 const settingsPics = import.meta.glob('../../../docs/images/screenshots/settings/*.png', { eager: true, import: 'default' });
 const settingsPanes = SETTINGS_SIDEBAR.map((name, i) => ({
   name, row: i,
@@ -76,6 +76,11 @@ const widgets = widgetRects.filter((w) => WIDGET_TEXT[w.widget] && w.widget !== 
 });
 // Every layout, as in the docs; names as in config.yaml.
 const layouts = Object.keys(LAYOUTS).map((name) => ({ name, blurb: BLURBS[name], ...layoutShapes(name) }));
+// Display setups: the same workspace at two desks.
+const desks = [
+  { name: 'MacBook', what: 'Workspace 9 in Full', ...layoutShapes('full') },
+  { name: 'Home office', what: 'Workspace 9 in Column, on the widescreen', ...layoutShapes('column') },
+];
 const home = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const docs = `${home}getting-started/`;
 ---
@@ -298,6 +303,21 @@ h2 { font-size: clamp(34px, 5.4vw, 56px); line-height: 1.07; letter-spacing: -.0
 .lay .pic rect.cut { fill: var(--card); opacity: 1; }
 .lay b { display: block; margin-top: 12px; font-size: 15px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-weight: 600; letter-spacing: -.01em; }
 .lay span { font-size: 13px; color: var(--muted); }
+.desks-block { margin-top: 72px; text-align: center; }
+.desks-block .ic { display: inline-flex; color: var(--link); }
+.desks-block .ic svg { width: 34px; height: 34px; display: block; }
+.desks-block h3 { letter-spacing: -.03em; }
+.desks-block h3 { font-size: 26px; margin: 10px 0 8px; }
+.desks-block > p { max-width: 640px; margin: 0 auto; color: var(--muted); }
+.desks { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 26px; flex-wrap: wrap; }
+.desk { width: 220px; text-align: center; }
+.desk .pic { display: block; width: 100%; height: auto; }
+.desk .pic rect { fill: var(--green-2); opacity: .35; }
+.desk .pic rect.master { fill: var(--green); opacity: .9; }
+.desk b { display: block; margin-top: 10px; font-size: 15px; }
+.desk span { font-size: 13px; color: var(--muted); }
+.desk-arrow { font-size: 28px; color: var(--muted); display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.desk-arrow small { font-size: 12px; margin-top: 6px; }
 
 /* bento */
 .bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px; margin-top: 54px; }
@@ -587,6 +607,24 @@ footer .grow { flex: 1; }
     </div>
     <div class="ws-keys" id="wskeys"></div>
     <p class="explain" id="explain">Click a display to work on it, then pick a workspace.</p>
+  </div>
+  <div class="wrap reveal desks-block">
+    <div class="ic" set:html={ICONS.setups} />
+    <h3>Every desk, the way you left it.</h3>
+    <p>Make a setup for the MacBook alone and one for your desk at home, with the lid closed. Plug in, and Kachel recognises the displays and arranges your workspaces for that desk: the layouts, and which workspace goes on which display. Unplug, and the MacBook's way is back. <a href={`${home}setups/`}>Display setups</a></p>
+        <div class="desks" aria-hidden="true">
+          {desks.map((d, i) => (
+            <>
+              {i > 0 && <div class="desk-arrow">⇄<small>plug in, unplug</small></div>}
+              <div class="desk">
+                <svg class="pic" viewBox={`0 0 ${d.W} ${d.H}`}>
+                  {d.shapes.map((b) => <rect x={b.x} y={b.y} width={b.w} height={b.h} rx="5" class={b.role} />)}
+                </svg>
+                <b>{d.name}</b><span>{d.what}</span>
+              </div>
+            </>
+          ))}
+        </div>
   </div>
 </section>
 

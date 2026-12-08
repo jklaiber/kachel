@@ -74,6 +74,13 @@ Kachel recognises displays by name, not by their position:
   last time it was connected (docking a laptop gives you back what you had).
 - Focus stays on the display it was on.
 
+## Display setups
+
+Different desks, different arrangements: the MacBook alone, or your desk at
+home with the lid closed. A [display setup](/kachel/setups/) names a set of
+displays and the layouts and pins for it, and Kachel applies it when you plug
+in or unplug.
+
 ## After a restart
 
 Kachel remembers which workspace every window is on. Quit and start Kachel

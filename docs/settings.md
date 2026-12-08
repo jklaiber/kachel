@@ -10,7 +10,7 @@ as soon as you save. You can edit it by hand, use the settings window, or both.
 
 **Settings…** is in the bar's right-click menu (or the `settings` command, also
 `kachel settings` in a terminal). It
-looks and works like System Settings: General, Bar, Focus Border, Trackpad,
+looks and works like System Settings: General, Setups, Bar, Focus Border, Trackpad,
 Shortcuts, App Rules, Scratchpads, Scripting and About.
 
 ![Kachel's settings window on the General pane: the modifier key, which keys, the shortcut overview and the workspaces](images/screenshots/settings/general.png)
@@ -21,6 +21,8 @@ Shortcuts, App Rules, Scratchpads, Scripting and About.
   menus. Kachel asks before taking keys that are already in use.
 - **Scratchpads**: add, rename, resize, and fill in app and title from the
   focused window.
+- **Setups**: [display setups](/kachel/setups/), made from
+  the displays connected now; a layout and a display per workspace.
 - **Scripting**: the folders your [bar menu scripts](/kachel/scripts/) come
   from, and [hooks](/kachel/api/#hooks): pick an event, type the command.
 - **About**: the version, whether there's a newer one (**Check Now**), links

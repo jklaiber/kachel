@@ -93,6 +93,7 @@ final class APISchemaTests: WindowManagerTestCase {
         check(wm.ctl("query focused").output, "focused")
         try run("workspace 5")
         check(wm.ctl("query focused").output, "focused")
+        check(wm.ctl("query setup").output, "setup")
         check(wm.ctl("version --json").output, "version")
         for code in [API.ErrorCode.noWindow, .notRunning] { check(Ctl.errorJSON(code, "why"), "error") }
     }
@@ -103,6 +104,9 @@ final class APISchemaTests: WindowManagerTestCase {
           - name: notes
             app: com.apple.Notes
             run: open -a Notes
+        setups:
+          - name: MacBook
+            displays: [builtin]
         keys: {}
 
         """)

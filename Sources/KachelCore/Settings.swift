@@ -278,6 +278,9 @@ public struct Settings {
     public var workspaceScreens: [String: String] = [:]
     /// The layout a workspace starts with, by name or number ("9", "mail").
     public var workspaceLayouts: [String: LayoutKind] = [:]
+    /// Display setups: while exactly a setup's displays are connected, its
+    /// layouts and pins apply (see Setups.swift).
+    public var setups: [Setup] = []
 
     /// Workspace `i`'s layout from `workspace-layouts`, if it has one.
     public func configuredLayout(forWorkspace i: Int) -> LayoutKind? {
@@ -333,7 +336,7 @@ public struct Settings {
                                   "terminal", "menu-scripts", "hooks", "bar", "keys", "layouts", "menubar-icon", "rules", "gestures",
                                   "float-dialogs", "float-small-windows", "start-at-login", "check-for-updates",
                                   "scratchpads", "border", "focus-follows-mouse",
-                                  "workspace-back-and-forth", "workspace-screens", "workspace-layouts", "new-windows",
+                                  "workspace-back-and-forth", "workspace-screens", "workspace-layouts", "setups", "new-windows",
                                   "haptics", "shortcut-overview", "padding", "builtin-display-padding",
                                   "smart-gaps", "window-limit", "follow-moved-windows", "follow-focus-screen"]
         s.warnings = []
@@ -380,21 +383,7 @@ public struct Settings {
             s.newWindows = p
         }
         if let v = dict["workspace-back-and-forth"] { s.workspaceBackAndForth = try bool(v, "workspace-back-and-forth") }
-        if let v = dict["workspace-screens"] {
-            if v is NSNull { s.workspaceScreens = [:] }
-            else {
-                guard let m = v as? [String: Any] else {
-                    throw SettingsError("workspace-screens must map workspaces to screens, e.g. \"9\": external")
-                }
-                s.workspaceScreens = [:]
-                for (k, val) in m {
-                    guard s.workspaces.contains(k) || Int(k).map({ $0 >= 1 && $0 <= s.workspaces.count }) == true else {
-                        throw SettingsError("workspace-screens: there is no workspace '\(k)'")
-                    }
-                    s.workspaceScreens[k] = "\(val)"
-                }
-            }
-        }
+        if let v = dict["workspace-screens"] { s.workspaceScreens = try workspaceScreens(v, in: s, "workspace-screens") }
         if let v = dict["terminal"] { s.terminal = try string(v, "terminal") }
         if let v = dict["menu-scripts"] {
             guard let list = v as? [Any] else { throw SettingsError("menu-scripts must be a list of folders") }
@@ -421,24 +410,8 @@ public struct Settings {
                 return l
             }
         }
-        if let v = dict["workspace-layouts"], !(v is NSNull) {
-            guard let m = v as? [String: Any] else {
-                throw SettingsError("workspace-layouts must map workspaces to layouts, e.g. \"9\": full")
-            }
-            s.workspaceLayouts = [:]
-            for (k, val) in m {
-                guard s.workspaces.contains(k) || Int(k).map({ $0 >= 1 && $0 <= s.workspaces.count }) == true else {
-                    throw SettingsError("workspace-layouts: there is no workspace '\(k)'")
-                }
-                guard let kind = LayoutKind(configName: "\(val)") else {
-                    throw SettingsError("workspace-layouts: unknown layout '\(val)' for workspace \(k)")
-                }
-                guard s.layouts.contains(kind) else {
-                    throw SettingsError("workspace-layouts: '\(val)' for workspace \(k) isn't in layouts: (add it there)")
-                }
-                s.workspaceLayouts[k] = kind
-            }
-        }
+        if let v = dict["workspace-layouts"], !(v is NSNull) { s.workspaceLayouts = try workspaceLayouts(v, in: s, "workspace-layouts") }
+        if let v = dict["setups"] { s.setups = try setups(v, in: s) }
         if let v = dict["float-dialogs"] { s.floatDialogs = try bool(v, "float-dialogs") }
         if let v = dict["float-small-windows"] {
             if let b = v as? Bool { s.floatSmallWindows = b ? 500 : 0 }
@@ -912,6 +885,44 @@ public struct Settings {
         if let i = v as? Int { return Double(i) }
         throw SettingsError("\(k) must be a number")
     }
+    /// `"9": external`: workspace → display. `what` names it in errors.
+    static func workspaceScreens(_ v: Any, in s: Settings, _ what: String) throws -> [String: String] {
+        if v is NSNull { return [:] }
+        guard let m = v as? [String: Any] else {
+            throw SettingsError("\(what) must map workspaces to screens, e.g. \"9\": external")
+        }
+        var out: [String: String] = [:]
+        for (k, val) in m {
+            guard s.workspaces.contains(k) || Int(k).map({ $0 >= 1 && $0 <= s.workspaces.count }) == true else {
+                throw SettingsError("\(what): there is no workspace '\(k)'")
+            }
+            out[k] = "\(val)"
+        }
+        return out
+    }
+
+    /// `"9": full`: workspace → layout, one of `layouts:`.
+    static func workspaceLayouts(_ v: Any, in s: Settings, _ what: String) throws -> [String: LayoutKind] {
+        if v is NSNull { return [:] }
+        guard let m = v as? [String: Any] else {
+            throw SettingsError("\(what) must map workspaces to layouts, e.g. \"9\": full")
+        }
+        var out: [String: LayoutKind] = [:]
+        for (k, val) in m {
+            guard s.workspaces.contains(k) || Int(k).map({ $0 >= 1 && $0 <= s.workspaces.count }) == true else {
+                throw SettingsError("\(what): there is no workspace '\(k)'")
+            }
+            guard let kind = LayoutKind(configName: "\(val)") else {
+                throw SettingsError("\(what): unknown layout '\(val)' for workspace \(k)")
+            }
+            guard s.layouts.contains(kind) else {
+                throw SettingsError("\(what): '\(val)' for workspace \(k) isn't in layouts: (add it there)")
+            }
+            out[k] = kind
+        }
+        return out
+    }
+
     /// A widget's block under `bar:`, e.g. `battery: {percentage: true}`; an
     /// empty block is fine, unknown keys aren't.
     private static func block(_ v: Any, _ k: String, keys: Set<String>, warnings: inout [String]) throws -> [String: Any] {
@@ -1015,6 +1026,20 @@ workspace-screens: {}
 workspace-layouts: {}
 #   "1": full
 #   "9": three-column
+
+# Setups: layouts and pins for one set of displays. While exactly a setup's
+# displays are connected, its workspace-layouts and workspace-screens apply
+# (over the ones above), and each time you plug in or unplug into a setup its
+# layouts are set again. Displays: builtin, or part of a display's name.
+# Settings → Setups makes one from the displays connected now.
+setups: []
+#   - name: Home office
+#     displays: [LG ULTRAWIDE, DELL U2723QE]   # no builtin: the lid is closed
+#     workspace-layouts: {"9": three-column}
+#     workspace-screens: {"9": LG, "8": DELL}
+#   - name: MacBook
+#     displays: [builtin]
+#     workspace-layouts: {"9": full}
 menubar-icon: false       # icon in the top menu bar: true (Kachel), workspace (its number), false
 
 # Used by the `terminal` command. Examples: "open -na Ghostty",

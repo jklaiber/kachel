@@ -68,6 +68,7 @@ kachel "workspace 2; layout tall; spawn open -a Safari"
 | `workspaces` | every workspace: `index`, `name`, `layout`, `screen`, `visible`, `focused`, `windows`, `focused-window` | `--visible` |
 | `screens` | every display: `index`, `name`, `builtin`, `focused`, `workspace`, `frame` | |
 | `focused` | `workspace` and `window` (`null` on an empty workspace) | |
+| `setup` | the [display setup](/kachel/setups/) that applies: `setup` (`null` if none), `displays` (connected now, as a setup names them), `setups` (every setup's name) | |
 
 ```bash
 kachel query windows --app Safari | jq -r '.[].title'
@@ -94,6 +95,7 @@ Right away you get where things are now: `workspace`, `layout` and `focus`.
 | `scratchpad` | a scratchpad is shown or put away | `name`, `visible` |
 | `tiling` | tiling is paused or resumed | `paused` |
 | `screens` | a display is connected or disconnected | `screens` (`index`, `name`, `workspace` each) |
+| `setup` | another [display setup](/kachel/setups/) applies, or none | `setup`, `previous` (names or `null`), `displays` |
 | `config` | the config was read again | `reloaded`, `error` (why it was refused, or `null`) |
 
 Every event also has `event` (its name) and `version`. `window-opened` comes

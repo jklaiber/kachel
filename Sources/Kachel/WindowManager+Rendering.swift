@@ -20,7 +20,9 @@ extension WindowManager {
     ///  - one that comes gets its pinned workspace (workspace-screens), else
     ///    the one it showed when it was last connected, else a free one;
     ///  - focus stays on the display it was on.
-    func assignWorkspaces(after old: [Screen]) {
+    /// `pinsFirst` (another setup applies): every display with a pinned
+    /// workspace shows it, also one that stays.
+    func assignWorkspaces(after old: [Screen], pinsFirst: Bool = false) {
         // At launch there's nothing to keep (the saved state comes later).
         guard !old.isEmpty else {
             ss.setScreenCount(screens.count)
@@ -34,7 +36,12 @@ extension WindowManager {
         var shown = [Int?](repeating: nil, count: screens.count)
         var used = Set<Int>()
         func take(_ s: Int, _ w: Int) { shown[s] = w; used.insert(w) }
-        for (s, key) in newKeys.enumerated() {
+        if pinsFirst {
+            for s in screens.indices {
+                if let w = ss.workspaces.indices.first(where: { !used.contains($0) && assignedScreen(of: $0) == s }) { take(s, w) }
+            }
+        }
+        for (s, key) in newKeys.enumerated() where shown[s] == nil {
             if let o = oldKeys.firstIndex(of: key), o < oldShown.count, !used.contains(oldShown[o]) { take(s, oldShown[o]) }
         }
         for s in screens.indices where shown[s] == nil {

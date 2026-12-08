@@ -185,6 +185,38 @@
       ],
       "description": "kachel query focused."
     },
+    "setup": {
+      "type": "object",
+      "properties": {
+        "setup": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The active setup's name; null when no setup is for exactly these displays."
+        },
+        "displays": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The displays connected now, as a setup names them: builtin, or the display's name."
+        },
+        "setups": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Every setup's name, as in the config."
+        }
+      },
+      "required": [
+        "setup",
+        "displays",
+        "setups"
+      ],
+      "description": "kachel query setup: the display setup that applies now."
+    },
     "error": {
       "type": "object",
       "properties": {
@@ -208,7 +240,7 @@
         "error",
         "message"
       ],
-      "description": "kachel --json \u2026, when it didn't work."
+      "description": "kachel --json …, when it didn't work."
     },
     "version": {
       "type": "object",
@@ -587,6 +619,43 @@
         "screens"
       ],
       "description": "A display was connected or disconnected."
+    },
+    "event-setup": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "setup"
+        },
+        "version": {
+          "const": 1
+        },
+        "setup": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "previous": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "displays": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "event",
+        "version",
+        "setup",
+        "previous",
+        "displays"
+      ],
+      "description": "Displays were plugged in or out and another setup applies (or none)."
     },
     "event-config": {
       "type": "object",

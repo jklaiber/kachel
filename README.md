@@ -49,6 +49,8 @@ you've done it. It's in Kachel's menu whenever you want it again.
   Spaces and without disabling SIP.
 - **Eleven layouts**, from Tall and Three-column to BSP, a starting layout per
   workspace; drag edges to resize.
+- **Display setups**: layouts and pinned workspaces for each desk, applied
+  when you plug in or unplug.
 - **A bar along the bottom** of every display, in the style of the menu bar.
 - **The bar menu** (`mod-d`): the bar turns into a prompt, like dmenu, to go
   to a window, open an app, run a command, work out a sum, or run

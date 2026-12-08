@@ -204,7 +204,7 @@ final class SettingsModel: ObservableObject {
 // MARK: - window
 
 enum SettingsPane: String, CaseIterable, Identifiable {
-    case general = "General", bar = "Bar", border = "Focus Border", trackpad = "Trackpad"
+    case general = "General", setups = "Setups", bar = "Bar", border = "Focus Border", trackpad = "Trackpad"
     case shortcuts = "Shortcuts", rules = "App Rules", scratchpads = "Scratchpads"
     case scripting = "Scripting"
     case about = "About"
@@ -212,6 +212,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .general: return "gearshape"
+        case .setups: return "display.2"
         case .bar: return "menubar.rectangle"
         case .border: return "square.dashed"
         case .trackpad: return "hand.draw"
@@ -264,6 +265,7 @@ struct SettingsView: View {
                     case .shortcuts: ShortcutsPane(m: model)
                     case .rules: RulesPane(m: model)
                     case .scratchpads: ScratchpadsPane(m: model)
+                    case .setups: SetupsPane(m: model)
                     case .scripting: ScriptingPane(m: model)
                     case .about: AboutPane(m: model)
                     }
@@ -1186,6 +1188,210 @@ struct ScratchpadsPane: View {
     }
 }
 
+/// Display setups: layouts and pins for one set of displays, applied by
+/// themselves when exactly those displays are connected (issue #23).
+struct SetupsPane: View {
+    @ObservedObject var m: SettingsModel
+    /// Displays come and go without the config changing: look again then.
+    @State private var now = SetupsPane.Now.read()
+
+    struct Now: Equatable {
+        var screens: [ScreenInfo] = []
+        var active: String?
+        var displays: [String] { Setup.displays(of: screens) }
+        /// The website's picture: a desk with two displays (Screenshots).
+        static var demo: Now?
+        static func read() -> Now {
+            if let demo { return demo }
+            let wm = WindowManager.shared
+            return Now(screens: wm.screenInfos, active: wm.activeSetup?.name)
+        }
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent("Displays connected", value: now.displays.map(SetupsPane.readable).joined(separator: ", "))
+                LabeledContent("Setup now", value: now.active ?? "None for these displays")
+                if let match = m.s.setups.first(where: { $0.matches(screens) }) {
+                    Text("“\(match.name)” is for exactly these displays.").font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Button { newSetup() } label: { Label("New Setup from These Displays", systemImage: "plus") }
+                }
+            } footer: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("A setup is for one set of displays, like the MacBook alone or your desk at home with the lid closed. When exactly those displays are connected, its layouts and pins apply, and every time you plug in or unplug into it they're set again. Workspaces it leaves out keep the ones from General.")
+                        .foregroundStyle(.secondary)
+                    Link("Display setups", destination: URL(string: "https://jklaiber.github.io/kachel/setups/")!)
+                }
+                .font(.caption)
+            }
+            ForEach(Array(m.s.setups.enumerated()), id: \.element.name) { i, setup in
+                SetupEditor(m: m, setup: setup, index: i, now: now, screens: screens)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)) { _ in
+            // After Kachel has looked at the new displays itself.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { now = Now.read() }
+        }
+        .onChange(of: m.s.setups) { _, _ in DispatchQueue.main.async { now = Now.read() } }
+    }
+
+    private var screens: [ScreenInfo] { now.screens }
+
+    /// "builtin" → "Built-in display".
+    static func readable(_ display: String) -> String {
+        Setup.display(display, is: ScreenInfo(name: "", builtin: true, main: false)) ? "Built-in display" : display
+    }
+
+    private func newSetup() {
+        let names = Set(m.s.setups.map { $0.name.lowercased() })
+        let base = now.displays == ["builtin"] ? "MacBook" : now.displays.contains("builtin") ? "Desk" : "Docked"
+        let name = (1...).lazy.map { $0 == 1 ? base : "\(base) \($0)" }.first { !names.contains($0.lowercased()) }!
+        m.edit { KSettings.setSetups($0, m.s.setups + [Setup(name: name, displays: now.displays)]) }
+    }
+}
+
+/// One setup: its name, its displays, and per workspace a layout and a display.
+struct SetupEditor: View {
+    @ObservedObject var m: SettingsModel
+    var setup: Setup
+    var index: Int
+    var now: SetupsPane.Now
+    var screens: [ScreenInfo]
+    @State private var name = ""
+    @State private var confirmDelete = false
+
+    private var isActive: Bool { now.active == setup.name }
+
+    var body: some View {
+        Section {
+            TextField("Name", text: $name).commitOnLeave { rename() }
+            LabeledContent("Displays") {
+                VStack(alignment: .trailing, spacing: 2) {
+                    ForEach(Array(setup.displays.enumerated()), id: \.offset) { _, d in
+                        let connected = screens.contains { Setup.display(d, is: $0) }
+                        HStack(spacing: 4) {
+                            Text(SetupsPane.readable(d))
+                            Image(systemName: connected ? "checkmark.circle.fill" : "circle.dashed")
+                                .foregroundStyle(connected ? Color.green : Color.secondary)
+                                .help(connected ? "Connected" : "Not connected now")
+                        }
+                    }
+                }
+            }
+            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
+                GridRow {
+                    Text("Workspace").font(.caption).foregroundStyle(.secondary)
+                    Text("Layout").font(.caption).foregroundStyle(.secondary)
+                    Text("Always on").font(.caption).foregroundStyle(.secondary)
+                }
+                ForEach(Array(m.s.workspaces.enumerated()), id: \.element) { i, tag in
+                    GridRow {
+                        Text(tag).monospacedDigit()
+                        Picker("Layout of workspace \(tag)", selection: Binding(get: { layoutKey(i).flatMap { setup.workspaceLayouts[$0]?.configName } ?? "" },
+                                                                               set: { v in setLayout(i, v) })) {
+                            Text("As in General").tag("")
+                            ForEach(m.s.layouts, id: \.self) { Text($0.rawValue).tag($0.configName) }
+                        }
+                        .labelsHidden()
+                        .frame(width: 170, alignment: .leading)
+                        Picker("Display of workspace \(tag)", selection: Binding(get: { pinKey(i).flatMap { setup.workspaceScreens[$0] } ?? "" },
+                                                                                set: { v in setPin(i, v) })) {
+                            Text("Any display").tag("")
+                            ForEach(setup.displays, id: \.self) { Text(SetupsPane.readable($0)).tag($0) }
+                            if let p = pinKey(i).flatMap({ setup.workspaceScreens[$0] }), !setup.displays.contains(p) { Text(p).tag(p) }
+                        }
+                        .labelsHidden()
+                        .frame(width: 200, alignment: .leading)
+                        .disabled(setup.displays.count < 2 && pinKey(i) == nil)
+                    }
+                }
+            }
+            HStack {
+                Button("Take from Now") { takeFromNow() }
+                    .disabled(!isActive)
+                    .help(isActive ? "Each workspace's layout now, and the workspace each display shows, pinned there"
+                                   : "Connect this setup's displays first")
+                Button("Use the Displays Connected Now") { save { $0.displays = now.displays } }
+                    .disabled(now.displays == setup.displays)
+                Spacer()
+                Button("Delete Setup", role: .destructive) { confirmDelete = true }
+            }
+            .confirmationDialog("Delete “\(setup.name)”?", isPresented: $confirmDelete) {
+                Button("Delete", role: .destructive) { m.edit { KSettings.setSetups($0, m.s.setups.filter { $0.name != setup.name }) } }
+            } message: { Text("Its layouts and pins no longer apply. ⌘Z brings it back.") }
+        } header: {
+            HStack {
+                Text(setup.name)
+                if isActive {
+                    Text("Active").font(.caption.weight(.semibold)).padding(.horizontal, 6).padding(.vertical, 1)
+                        .background(Capsule().fill(Color.green.opacity(0.2))).foregroundStyle(.green)
+                }
+            }
+        }
+        .onAppear { name = setup.name }
+        .onChange(of: setup.name) { _, n in name = n }
+    }
+
+    /// The key the setup uses for workspace `i`, if it has one (by name or number).
+    private func layoutKey(_ i: Int) -> String? { key(i, in: setup.workspaceLayouts.keys) }
+    private func pinKey(_ i: Int) -> String? { key(i, in: setup.workspaceScreens.keys) }
+    private func key(_ i: Int, in keys: Dictionary<String, some Any>.Keys) -> String? {
+        let tag = m.s.workspaces[i]
+        return keys.contains(tag) ? tag : keys.contains("\(i + 1)") ? "\(i + 1)" : nil
+    }
+
+    private func setLayout(_ i: Int, _ v: String) {
+        save { s in
+            if let k = layoutKey(i) { s.workspaceLayouts[k] = nil }
+            if let kind = LayoutKind(configName: v) { s.workspaceLayouts[m.s.workspaces[i]] = kind }
+        }
+    }
+
+    private func setPin(_ i: Int, _ v: String) {
+        save { s in
+            if let k = pinKey(i) { s.workspaceScreens[k] = nil }
+            if !v.isEmpty { s.workspaceScreens[m.s.workspaces[i]] = v }
+        }
+    }
+
+    /// The snapshot: every workspace's layout as it is, and with more than one
+    /// display, the workspace each one shows pinned there.
+    private func takeFromNow() {
+        let wm = WindowManager.shared
+        save { s in
+            s.workspaceLayouts = [:]
+            for (i, ws) in wm.ss.workspaces.enumerated() where m.s.layouts.contains(ws.layout) && i < m.s.workspaces.count {
+                s.workspaceLayouts[m.s.workspaces[i]] = ws.layout
+            }
+            s.workspaceScreens = [:]
+            let infos = wm.screenInfos
+            if infos.count > 1 {
+                for (d, w) in wm.ss.screenWorkspace.enumerated() where d < infos.count && w < m.s.workspaces.count {
+                    s.workspaceScreens[m.s.workspaces[w]] = Setup.displays(of: [infos[d]])[0]
+                }
+            }
+        }
+    }
+
+    private func rename() {
+        let n = name.trimmingCharacters(in: .whitespaces)
+        guard !n.isEmpty, n != setup.name else { name = setup.name; return }
+        guard !m.s.setups.contains(where: { $0.name.lowercased() == n.lowercased() && $0.name != setup.name }) else {
+            NSSound.beep(); name = setup.name; return
+        }
+        save { $0.name = n }
+    }
+
+    private func save(_ change: (inout Setup) -> Void) {
+        var list = m.s.setups
+        guard list.indices.contains(index) else { return }
+        change(&list[index])
+        m.edit { KSettings.setSetups($0, list) }
+    }
+}
+
 /// Your scripts in the bar menu, and hooks: commands Kachel runs when
 /// something happens. The rest of the API is the `kachel` command.
 struct ScriptingPane: View {
@@ -1281,6 +1487,7 @@ struct HookRow: View {
         ("window-closed", "Window closed"), ("floating", "Window floats or tiles"),
         ("fullscreen", "Fullscreen on or off"), ("scratchpad", "Scratchpad shown or hidden"),
         ("tiling", "Tiling paused or resumed"), ("screens", "Display connected or removed"),
+        ("setup", "Display setup changed"),
         ("config", "Config reloaded"),
     ]
 

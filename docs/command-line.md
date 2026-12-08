@@ -42,6 +42,7 @@ Shortcuts app: see [Shortcuts and links](/kachel/shortcuts/).
 | `kachel query windows` | every managed window: app, title, workspace, floating, frame |
 | `kachel query screens` | every display: name, built-in or not, the workspace on it |
 | `kachel query focused` | the workspace you're on and its focused window |
+| `kachel query setup` | the display setup that applies now, and the displays connected |
 
 Narrow them down with `--app`, `--workspace` or `--floating` (windows) and
 `--visible` (workspaces); all the fields are in the [Scripting API](/kachel/api/#queries).
@@ -77,7 +78,7 @@ kachel subscribe workspace focus
 ```
 
 There are events for workspaces, focus, layouts, windows opening and
-closing, floating, fullscreen, scratchpads, displays and the config. Or let
+closing, floating, fullscreen, scratchpads, displays, display setups and the config. Or let
 Kachel run a command on any of them with `hooks:` in the config. Both are in
 the [Scripting API](/kachel/api/#events).
 
