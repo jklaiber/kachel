@@ -29,12 +29,12 @@ swift test                          # the model, and the window manager against 
 ```
 
 Without a signing certificate, every rebuild asks for Accessibility again. The
-[Development page](https://jklaiber.github.io/kachel/development/) explains how
+[Development page](https://kachel.app/development/) explains how
 to sign builds so the permission sticks.
 
 ## How the code fits together
 
-Start with [Architecture](https://jklaiber.github.io/kachel/architecture/): the
+Start with [Architecture](https://kachel.app/architecture/): the
 model and the window manager, what happens on a key press or a new window, how
 it's tested, and every place a new command, setting, layout or bar widget
 touches.
@@ -43,7 +43,7 @@ touches.
 
 Kachel's window manager is tested against a made-up macOS: fake windows,
 displays, apps and time, so nothing moves on your screen. How that works and
-how to write a test: [Testing](https://jklaiber.github.io/kachel/testing/).
+how to write a test: [Testing](https://kachel.app/testing/).
 
 ## Pull requests
 

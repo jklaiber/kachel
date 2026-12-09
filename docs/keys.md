@@ -45,12 +45,12 @@ Turn the option off in that app, or use a `mod` that isn't one-sided.
 | `mod-h` / `mod-l` | narrower / wider master |
 | `mod-shift-h` / `mod-shift-l` | shorter / taller window in its column |
 | `mod-shift-space` | next layout |
-| `mod-shift-f` | Kachel's fullscreen: Full layout until pressed again ([macOS fullscreen](/kachel/workspaces/#fullscreen) is different) |
+| `mod-shift-f` | Kachel's fullscreen: Full layout until pressed again ([macOS fullscreen](/workspaces/#fullscreen) is different) |
 | `mod-t` | float / tile the window |
 | `mod-,` / `mod-.` | focus next / previous display |
 | `mod-shift-,` / `mod-shift-.` | send the window to the next / previous display |
 | `mod-p` | search windows |
-| `mod-d` | [the bar menu](/kachel/menu/): apps, commands, your scripts |
+| `mod-d` | [the bar menu](/menu/): apps, commands, your scripts |
 | `mod-shift-p` | always open this app on a workspace |
 | `mod-s` | terminal scratchpad |
 | `mod-z` | re-tile |
@@ -109,7 +109,7 @@ In a terminal:
 | `shrink`, `expand`, `inc-master`, `dec-master` | the master area |
 | `taller`, `shorter`, `reset-sizes` | window sizes |
 | `toggle-float`, `close` | the focused window |
-| `menu` | [the bar menu](/kachel/menu/) |
+| `menu` | [the bar menu](/menu/) |
 | `window-search`, `app-rule` | search windows, set an app rule |
 | `scratchpad NAME` | show / hide a scratchpad |
 | `terminal`, `spawn COMMAND` | run something: a shell command, with Homebrew's and Nix's tools on the `PATH` |

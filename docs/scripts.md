@@ -3,7 +3,7 @@ title: "Writing scripts"
 description: "Your own commands in the bar menu: a file, a few comment lines, and what it prints shows in the bar."
 ---
 
-A script in the [bar menu](/kachel/menu/) is any program in a file: bash,
+A script in the [bar menu](/menu/) is any program in a file: bash,
 Python, Ruby, JavaScript, whatever runs on your Mac. Put it in
 `~/.config/kachel/scripts/`, and the next time you open the menu (mod-d), it's
 there. A few comment lines at the top give it a name and arguments; what it
@@ -260,7 +260,7 @@ chmod +x ~/.config/kachel/scripts/tz.py
 
 `~/.config/kachel/scripts` is where Kachel looks. To keep scripts somewhere
 else, your dotfiles for instance, add the folder in Settings → Scripting, or
-list the folders in the [configuration](/kachel/configuration/):
+list the folders in the [configuration](/configuration/):
 
 ```yaml
 menu-scripts: [~/.config/kachel/scripts, ~/dotfiles/scripts]

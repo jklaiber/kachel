@@ -1222,7 +1222,7 @@ struct SetupsPane: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("A setup is for one set of displays, like the MacBook alone or your desk at home with the lid closed. When exactly those displays are connected, its layouts and pins apply, and every time you plug in or unplug into it they're set again. Workspaces it leaves out keep the ones from General.")
                         .foregroundStyle(.secondary)
-                    Link("Display setups", destination: URL(string: "https://jklaiber.github.io/kachel/setups/")!)
+                    Link("Display setups", destination: URL(string: "https://kachel.app/setups/")!)
                 }
                 .font(.caption)
             }
@@ -1418,7 +1418,7 @@ struct ScriptingPane: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Every executable file in these folders is in the bar menu (mod-d). A line like “# @kachel.title Call in Teams” names it; @kachel.argument asks for an argument.")
                         .foregroundStyle(.secondary)
-                    Link("Writing scripts", destination: URL(string: "https://jklaiber.github.io/kachel/scripts/")!)
+                    Link("Writing scripts", destination: URL(string: "https://kachel.app/scripts/")!)
                 }
                 .font(.caption)
             }
@@ -1446,7 +1446,7 @@ struct ScriptingPane: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("A shell command Kachel runs when something happens. What happened is in variables: $KACHEL_WORKSPACE, $KACHEL_WINDOW_ID, $KACHEL_WINDOW_APP, and $KACHEL_JSON for all of it. Homebrew's tools, like kachel and jq, are on the PATH.")
                         .foregroundStyle(.secondary)
-                    Link("Hooks and the scripting API", destination: URL(string: "https://jklaiber.github.io/kachel/api/#hooks")!)
+                    Link("Hooks and the scripting API", destination: URL(string: "https://kachel.app/api/#hooks")!)
                 }
                 .font(.caption)
             }
@@ -2039,7 +2039,7 @@ struct InfoButton: View {
             .popover(isPresented: $shown, arrowEdge: .trailing) {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(info.text).fixedSize(horizontal: false, vertical: true)
-                    Link("Learn more", destination: URL(string: "https://jklaiber.github.io/kachel/" + info.docs)!)
+                    Link("Learn more", destination: URL(string: "https://kachel.app/" + info.docs)!)
                 }
                 .padding(14)
                 .frame(width: 320)

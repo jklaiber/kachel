@@ -26,7 +26,7 @@ cask "kachel" do
   url "https://github.com/jklaiber/kachel/releases/download/v#{version}/Kachel-#{version}.zip"
   name "Kachel"
   desc "Tiling window manager with xmonad's workspace model"
-  homepage "https://github.com/jklaiber/kachel"
+  homepage "https://kachel.app/"
 
   depends_on macos: :tahoe
 

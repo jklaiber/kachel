@@ -21,10 +21,10 @@ Shortcuts, App Rules, Scratchpads, Scripting and About.
   menus. Kachel asks before taking keys that are already in use.
 - **Scratchpads**: add, rename, resize, and fill in app and title from the
   focused window.
-- **Setups**: [display setups](/kachel/setups/), made from
+- **Setups**: [display setups](/setups/), made from
   the displays connected now; a layout and a display per workspace.
-- **Scripting**: the folders your [bar menu scripts](/kachel/scripts/) come
-  from, and [hooks](/kachel/api/#hooks): pick an event, type the command.
+- **Scripting**: the folders your [bar menu scripts](/scripts/) come
+  from, and [hooks](/api/#hooks): pick an event, type the command.
 - **About**: the version, whether there's a newer one (**Check Now**), links
   to these docs, the changelog and to report a problem, and where your config
   and log are.
@@ -58,7 +58,7 @@ keys:
   ignored with a note in the bar and at the top of Settings ("unknown setting
   'gapp' ignored (did you mean 'gap'?)"); everything else applies.
 
-The [configuration reference](/kachel/configuration/) lists every option.
+The [configuration reference](/configuration/) lists every option.
 After an upgrade, compare your config with the new defaults:
 
 ```bash

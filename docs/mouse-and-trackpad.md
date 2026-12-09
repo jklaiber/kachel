@@ -45,7 +45,7 @@ gestures:
 
 Turn macOS's own swipe off first: System Settings → Trackpad → More Gestures →
 *Swipe between full-screen applications* → Off. The
-[welcome window](/kachel/getting-started/#the-welcome-window) checks it.
+[welcome window](/getting-started/#the-welcome-window) checks it.
 
 `haptics: true` gives a light tap on the trackpad when a swipe triggers or a
 window snaps into place.

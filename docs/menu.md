@@ -52,7 +52,7 @@ echo "Calling $1"
 
 Type `call sa`, pick *Sam Huber*, ↩: the bar shows *Calling sam.huber@…*.
 How to write one, and everything each line does:
-**[Writing scripts](/kachel/scripts/)**. Examples to copy are in
+**[Writing scripts](/scripts/)**. Examples to copy are in
 [examples/scripts](https://github.com/jklaiber/kachel/tree/main/examples/scripts).
 
 ## From your own scripts: `kachel menu`
@@ -71,7 +71,7 @@ Without lines (from a terminal), `kachel menu` opens the bar menu itself.
 ## The key
 
 `mod-d` runs `menu` (d for dmenu; option-space is left to Spotlight,
-Raycast or Alfred). Another key: see [Keys](/kachel/keys/).
+Raycast or Alfred). Another key: see [Keys](/keys/).
 
 ```yaml
 keys:

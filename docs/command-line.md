@@ -14,7 +14,7 @@ kachel scratchpad notes
 kachel query focused        # JSON
 ```
 
-Every command from [Keys](/kachel/keys/#all-commands) works: write it just like in
+Every command from [Keys](/keys/#all-commands) works: write it just like in
 `keys:`. Also `kachel settings` opens Kachel's settings; `kachel help` lists the rest.
 
 Add `--window <id>` or `--workspace <name>` to act on a window or workspace
@@ -27,10 +27,10 @@ kachel "shift 3; workspace 3"
 ```
 
 For scripts that react to Kachel, and what stays stable from one version to
-the next, see the [Scripting API](/kachel/api/).
+the next, see the [Scripting API](/api/).
 
 Without a terminal, the same commands work as `kachel://` links, also in the
-Shortcuts app: see [Shortcuts and links](/kachel/shortcuts/).
+Shortcuts app: see [Shortcuts and links](/shortcuts/).
 
 ## Queries
 
@@ -45,7 +45,7 @@ Shortcuts app: see [Shortcuts and links](/kachel/shortcuts/).
 | `kachel query setup` | the display setup that applies now, and the displays connected |
 
 Narrow them down with `--app`, `--workspace` or `--floating` (windows) and
-`--visible` (workspaces); all the fields are in the [Scripting API](/kachel/api/#queries).
+`--visible` (workspaces); all the fields are in the [Scripting API](/api/#queries).
 
 ```bash
 # The name of the workspace you're on, e.g. for another bar:
@@ -59,7 +59,7 @@ kachel query windows --app Safari | jq '.[] | {title, workspace}'
 
 `kachel menu` is dmenu for your scripts: it shows the lines it's given in
 the bar and prints the one you pick (exit 1 on esc). See
-[The bar menu](/kachel/menu/#from-your-own-scripts-kachel-menu).
+[The bar menu](/menu/#from-your-own-scripts-kachel-menu).
 
 ```bash
 printf "one\ntwo\n" | kachel menu -p Pick
@@ -80,13 +80,13 @@ kachel subscribe workspace focus
 There are events for workspaces, focus, layouts, windows opening and
 closing, floating, fullscreen, scratchpads, displays, display setups and the config. Or let
 Kachel run a command on any of them with `hooks:` in the config. Both are in
-the [Scripting API](/kachel/api/#events).
+the [Scripting API](/api/#events).
 
 ## Good to know
 
 - Exit codes: `0` done, `1` Kachel refused the command (the reason is printed),
   `2` Kachel isn't running. `kachel --json …` prints errors as JSON with a
-  code: see [Errors](/kachel/api/#errors-and-exit-codes).
+  code: see [Errors](/api/#errors-and-exit-codes).
 - The command reaches Kachel through a socket in
   `~/Library/Application Support/Kachel` that only your user can open.
 - Without Homebrew, the command is the app itself:

@@ -1,6 +1,6 @@
 # Scripts for the bar menu
 
-Examples for the [bar menu](https://jklaiber.github.io/kachel/menu/) (mod-d).
+Examples for the [bar menu](https://kachel.app/menu/) (mod-d).
 Copy the ones you want into `~/.config/kachel/scripts/` and change them to
 suit you:
 
@@ -27,4 +27,4 @@ Each one shows something a script can do:
 - **a menu of its own**, with `kachel menu` (installed with Homebrew): projects
 
 They need nothing beyond macOS (tz: Python 3.9 or later, which macOS's
-`python3` is). How scripts work: [The bar menu](https://jklaiber.github.io/kachel/menu/).
+`python3` is). How scripts work: [The bar menu](https://kachel.app/menu/).

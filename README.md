@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/jklaiber/kachel/actions/workflows/ci.yml/badge.svg)](https://github.com/jklaiber/kachel/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/jklaiber/kachel)](https://github.com/jklaiber/kachel/releases/latest)
-[![Docs](https://img.shields.io/badge/docs-jklaiber.github.io%2Fkachel-blue)](https://jklaiber.github.io/kachel/)
+[![Docs](https://img.shields.io/badge/docs-kachel.app-blue)](https://kachel.app/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 **The workflow of a Linux tiling window manager. The feel of a Mac app.**
@@ -25,7 +25,7 @@ displays swap.
 
 <p align="center"><img src="docs/images/display-swap.svg" width="760" alt="Before: display A shows workspace 1 and has focus, display B shows workspace 2. After mod-2 on A: A shows 2, B shows 1."></p>
 
-**📖 Documentation: [jklaiber.github.io/kachel](https://jklaiber.github.io/kachel/)**
+**📖 Documentation: [kachel.app](https://kachel.app/)**
 
 ## Install
 
@@ -54,12 +54,12 @@ you've done it. It's in Kachel's menu whenever you want it again.
 - **A bar along the bottom** of every display, in the style of the menu bar.
 - **The bar menu** (`mod-d`): the bar turns into a prompt, like dmenu, to go
   to a window, open an app, run a command, work out a sum, or run
-  [your own scripts](https://jklaiber.github.io/kachel/scripts/) with
+  [your own scripts](https://kachel.app/scripts/) with
   arguments and choices.
 - **A scripting API**: `kachel` commands for any window or workspace, JSON
   queries, a stream of events, and hooks in the config that run on them. It's
   versioned, with a [JSON Schema](schemas/kachel-api-v1.json) the tests hold
-  it to. See [Scripting API](https://jklaiber.github.io/kachel/api/).
+  it to. See [Scripting API](https://kachel.app/api/).
 - **Window search** (`mod-p`), **app rules** (`mod-shift-p`) and **scratchpads**
   (`mod-s`).
 - **Trackpad swipes** between workspaces, mouse drag-to-swap, focus border.
@@ -90,7 +90,7 @@ you've done it. It's in Kachel's menu whenever you want it again.
 Each is good at what it sets out to do. Kachel is for you if you like
 xmonad's master-and-stack tiling and want everything in one app that you can
 set up without a config file. Switching? See
-[Coming from…](https://jklaiber.github.io/kachel/coming-from/).
+[Coming from…](https://kachel.app/coming-from/).
 
 ## What Kachel does with its permission
 
@@ -139,9 +139,9 @@ in the icon: nine glazed tiles for nine workspaces.
 | `mod-d` | the bar menu: windows, apps, commands, your scripts |
 | `mod-tab` | back to the previous workspace |
 
-All of them are in the [keys page](https://jklaiber.github.io/kachel/keys/).
+All of them are in the [keys page](https://kachel.app/keys/).
 Coming from xmonad, Amethyst or AeroSpace? See
-[Coming from…](https://jklaiber.github.io/kachel/coming-from/).
+[Coming from…](https://kachel.app/coming-from/).
 
 ## Build
 
@@ -152,10 +152,10 @@ swift test
 ./scripts/bundle.sh && open build/Kachel.app
 ```
 
-More in [Development](https://jklaiber.github.io/kachel/development/); how the
-code fits together is in [Architecture](https://jklaiber.github.io/kachel/architecture/),
+More in [Development](https://kachel.app/development/); how the
+code fits together is in [Architecture](https://kachel.app/architecture/),
 and how it's tested against a made-up macOS in
-[Testing](https://jklaiber.github.io/kachel/testing/).
+[Testing](https://kachel.app/testing/).
 Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Contributing

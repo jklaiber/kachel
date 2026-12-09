@@ -11,7 +11,7 @@ struct AboutPane: View {
     /// Tests: a fixed "checked at" instead of the real one.
     var checkedOverride: Date?
 
-    static let docs = URL(string: "https://jklaiber.github.io/kachel/")!
+    static let docs = URL(string: "https://kachel.app/")!
     static let changelog = URL(string: "https://github.com/jklaiber/kachel/blob/main/CHANGELOG.md")!
     static let github = URL(string: "https://github.com/jklaiber/kachel")!
     static let newIssue = URL(string: "https://github.com/jklaiber/kachel/issues/new")!

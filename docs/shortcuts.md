@@ -23,7 +23,7 @@ The command, then each argument after a `/`:
 | `kachel://window-search` | `window-search` |
 | `kachel://tour` | the tour |
 
-Every command from [Keys](/kachel/keys/#all-commands) works. Try one from
+Every command from [Keys](/keys/#all-commands) works. Try one from
 Terminal:
 
 ```bash
@@ -47,7 +47,7 @@ Add the **Open URLs** action and give it a link, e.g.
 2. Open URLs `kachel://layout/full`
 
 To get information back, use **Run Shell Script** with the
-[`kachel` command](/kachel/command-line/) instead, e.g.
+[`kachel` command](/command-line/) instead, e.g.
 `/opt/homebrew/bin/kachel query focused` (`/usr/local/bin/kachel` on an
 Intel Mac; Shortcuts needs the full path), and **Get Dictionary from Input**
 to read its JSON.
@@ -75,7 +75,7 @@ A shortcut's name is how you start it: name one "Mail workspace" and say
 
 - **Keys**: everything you do often.
 - **Links**: launchers, buttons, Shortcuts and Focus automations.
-- **[The `kachel` command](/kachel/command-line/)**: scripts, other bars,
+- **[The `kachel` command](/command-line/)**: scripts, other bars,
   answers as JSON, and following every change with `kachel subscribe`.
-- **[Hooks](/kachel/api/#hooks)**: Kachel runs a command of yours when
+- **[Hooks](/api/#hooks)**: Kachel runs a command of yours when
   something happens, like switching workspaces or a window opening.

@@ -14,9 +14,10 @@ const compare = Object.fromEntries(
 );
 
 // Links that point into the repository from CHANGELOG.md's own folder.
-const local = { 'config.example.yaml': '/kachel/configuration/' };
+const local = { 'config.example.yaml': '/configuration/' };
+// Older entries link to the docs' first address: keep them on this site.
 const fixLinks = (md) =>
-  md.replace(/\]\((?!https?:|#|\/)([^)]+)\)/g, (all, path) => `](${local[path] ?? `${REPO}/blob/main/${path}`})`);
+  md.replaceAll('https://jklaiber.github.io/kachel/)', 'https://kachel.app/)').replaceAll('https://jklaiber.github.io/kachel/', '/').replace(/\]\((?!https?:|#|\/)([^)]+)\)/g, (all, path) => `](${local[path] ?? `${REPO}/blob/main/${path}`})`);
 
 const KINDS = ['Added', 'Changed', 'Fixed', 'Removed', 'Deprecated', 'Security'];
 const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',

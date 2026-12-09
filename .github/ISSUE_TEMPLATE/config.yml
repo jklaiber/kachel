@@ -4,7 +4,7 @@ contact_links:
     url: https://github.com/jklaiber/kachel/discussions
     about: Ask how something works or share an idea.
   - name: Documentation
-    url: https://jklaiber.github.io/kachel/
+    url: https://kachel.app/
     about: Getting started, every setting, and troubleshooting.
   - name: Security problem
     url: https://github.com/jklaiber/kachel/security/advisories/new

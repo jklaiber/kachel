@@ -91,10 +91,10 @@ these too.
 
 Then open **Settings…** from the bar's right-click menu, or edit
 `~/.config/kachel/config.yaml` directly; both apply immediately. See
-[Settings and config.yaml](/kachel/settings/).
+[Settings and config.yaml](/settings/).
 
 :::tip[Swiss, German and French keyboards]
 With `mod: alt`, ⌥+digit no longer types characters like `# [ ] | { }`.
 Use `mod: left-alt` to keep the right Option key for typing (Settings →
-General → Which keys), or `mod: ctrl+alt`. See [Keys](/kachel/keys/#only-the-left-or-right-key).
+General → Which keys), or `mod: ctrl+alt`. See [Keys](/keys/#only-the-left-or-right-key).
 :::

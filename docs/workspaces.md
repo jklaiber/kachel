@@ -77,7 +77,7 @@ Kachel recognises displays by name, not by their position:
 ## Display setups
 
 Different desks, different arrangements: the MacBook alone, or your desk at
-home with the lid closed. A [display setup](/kachel/setups/) names a set of
+home with the lid closed. A [display setup](/setups/) names a set of
 displays and the layouts and pins for it, and Kachel applies it when you plug
 in or unplug.
 
@@ -124,7 +124,7 @@ windows of hidden workspaces are moved into a screen corner with one pixel
 visible (macOS doesn't allow windows fully off screen). Switching workspaces
 just moves windows, so it's instant.
 
-A few macOS settings make that nicer; the [welcome window](/kachel/getting-started/#the-welcome-window)
+A few macOS settings make that nicer; the [welcome window](/getting-started/#the-welcome-window)
 checks them:
 
 - **One Space per display**, and *Automatically rearrange Spaces* off.
@@ -134,4 +134,4 @@ checks them:
 - An auto-hiding Dock at the bottom covers the one-pixel slivers.
 
 Kachel keeps track of which workspace every window is on across sleep,
-restarts and crashes; see [Troubleshooting](/kachel/troubleshooting/#windows-and-workspaces).
+restarts and crashes; see [Troubleshooting](/troubleshooting/#windows-and-workspaces).

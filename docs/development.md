@@ -13,8 +13,8 @@ both. You need macOS 26 or newer and Xcode 26, or just its Command Line Tools
 </ol>
 
 <div class="kc-links not-content">
-<a class="kc-link" href="/kachel/architecture/"><b>Architecture</b><span>How the model, the window manager and macOS fit together, and every place a new command, setting or layout touches.</span></a>
-<a class="kc-link" href="/kachel/testing/"><b>Testing</b><span>The made-up macOS the tests run against, and how a bug becomes a test.</span></a>
+<a class="kc-link" href="/architecture/"><b>Architecture</b><span>How the model, the window manager and macOS fit together, and every place a new command, setting or layout touches.</span></a>
+<a class="kc-link" href="/testing/"><b>Testing</b><span>The made-up macOS the tests run against, and how a bug becomes a test.</span></a>
 <a class="kc-link" href="#releasing"><b>Releasing</b><span>From the changelog to a signed app and an updated Homebrew cask.</span></a>
 </div>
 
@@ -31,7 +31,7 @@ the permission across your own rebuilds, use any certificate of yours:
 ## Layout of the code
 
 How the parts work together, and what to touch for a new command, setting,
-layout or bar widget: [Architecture](/kachel/architecture/).
+layout or bar widget: [Architecture](/architecture/).
 
 | Path | |
 |---|---|
@@ -52,7 +52,7 @@ swift test
 
 The model is tested on its own; the window manager runs against fake windows,
 displays, apps and time; Kachel's own views are compared pixel by pixel with
-reference pictures. All of it is on its own page: [Testing](/kachel/testing/).
+reference pictures. All of it is on its own page: [Testing](/testing/).
 
 CI runs on GitHub's macOS 26 machines, Apple Silicon and Intel: the build (an
 API newer than Kachel's minimum macOS fails it), `swift test`, and
@@ -132,5 +132,5 @@ layout. A new layout needs its picture there.
 The release workflow tests, builds the universal app, publishes the GitHub
 release with that changelog section as its notes, and updates the Homebrew cask
 in `jklaiber/homebrew-tap`. A version without a changelog entry isn't released.
-The [Changelog](/kachel/changelog/) page on the website is made from
+The [Changelog](/changelog/) page on the website is made from
 `CHANGELOG.md` at every build, so it follows by itself.

@@ -36,8 +36,8 @@ enum Ctl {
       kachel version [--json]       Kachel's version (and the API's, with --json)
       kachel dump                   write Kachel's state to ~/Library/Logs/Kachel.log
 
-    All commands: https://jklaiber.github.io/kachel/keys/#all-commands
-    The API:      https://jklaiber.github.io/kachel/api/
+    All commands: https://kachel.app/keys/#all-commands
+    The API:      https://kachel.app/api/
     """
 
     // MARK: - client

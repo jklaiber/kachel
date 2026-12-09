@@ -3,7 +3,7 @@ title: "Architecture"
 ---
 
 How Kachel works inside, for anyone who wants to change it. For building,
-testing and releasing, see [Development](/kachel/development/).
+testing and releasing, see [Development](/development/).
 
 ![Your input becomes a Command for the WindowManager, which keeps its model in KachelCore, talks to macOS through the WindowSystem protocol, and draws the bar and saves its state; a watchdog puts windows back after a crash](images/architecture.svg)
 
@@ -208,7 +208,7 @@ The tests are the reason the split above exists:
 A bug from real use is best fixed by first writing it down as a test in
 `Tests/KachelTests`; most of the existing tests started that way. What the
 fake can do, what a test looks like and how a bug becomes one:
-[Testing](/kachel/testing/).
+[Testing](/testing/).
 
 ## Adding things
 
@@ -222,7 +222,7 @@ The usual changes, and every place they touch.
    logic itself in `StackSet` if it changes the model.
 3. Its line in the shortcut overview: `ShortcutList.swift`.
 4. A default key, if it deserves one, in `Settings.defaultYAML`.
-5. A test, and its row in [Keys → All commands](/kachel/keys/#all-commands).
+5. A test, and its row in [Keys → All commands](/keys/#all-commands).
 
 It then works from keys, the `kachel` command and `kachel://` links, because
 all of them parse the same text.
@@ -245,7 +245,7 @@ all of them parse the same text.
 2. Its rectangles in `Layout.tile` (`Layout.swift`).
 3. Its picture: `LayoutIcon.swift` for the bar and Settings,
    `website/src/layout-pictures.mjs` for the website.
-4. A row in the table in [Layouts](/kachel/layouts/), and tests in
+4. A row in the table in [Layouts](/layouts/), and tests in
    `Tests/KachelCoreTests`.
 
 ### A bar widget
@@ -257,7 +257,7 @@ all of them parse the same text.
    it that way.
 4. What VoiceOver says for it (`spoken:` in `segments`), if its text alone
    doesn't say enough.
-5. Its row in [The bar](/kachel/bar/), and a look at the snapshot tests.
+5. Its row in [The bar](/bar/), and a look at the snapshot tests.
 
 ## Rules of thumb
 

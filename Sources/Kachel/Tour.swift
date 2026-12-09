@@ -307,7 +307,7 @@ struct TourView: View {
             HStack {
                 if let docs = card.docs {
                     Link(tour.step == .finish ? "Open the docs" : "Learn more",
-                         destination: URL(string: "https://jklaiber.github.io/kachel/" + docs)!)
+                         destination: URL(string: "https://kachel.app/" + docs)!)
                         .font(.callout)
                 }
                 Spacer()

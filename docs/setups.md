@@ -40,7 +40,7 @@ setups:
 ```
 
 `workspace-layouts` and `workspace-screens` work as they do at the top level
-([Workspaces and displays](/kachel/workspaces/#pinning-workspaces-to-a-display)),
+([Workspaces and displays](/workspaces/#pinning-workspaces-to-a-display)),
 by workspace number or name. A layout must be one of your `layouts:`.
 
 ## Which setup applies
@@ -78,5 +78,5 @@ by workspace number or name. A layout must be one of your `layouts:`.
 
 The `setup` event fires when another setup applies, or none, and
 `kachel query setup` tells which one applies now
-([Scripting API](/kachel/api/#events)). A hook can, for example, open the apps
+([Scripting API](/api/#events)). A hook can, for example, open the apps
 you use at that desk.

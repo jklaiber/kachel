@@ -46,7 +46,7 @@ only each window's app name instead, for the focused window and the tabs.
 | Widget | Shows | Click |
 |---|---|---|
 | `workspaces` | see above | show it on this display |
-| `layout` | a small picture of the layout, like the ones in [Layouts](/kachel/layouts/); `layout: {show: name}` shows its name (Tall, Wide, …) instead | |
+| `layout` | a small picture of the layout, like the ones in [Layouts](/layouts/); `layout: {show: name}` shows its name (Tall, Wide, …) instead | |
 | `title` | the focused window on that display | |
 | `network` | ↓ / ↑ throughput | the connection's name, IP address and router, with a graph of the last two minutes |
 | `cpu` | CPU load | a graph and the five busiest of your apps |
@@ -55,7 +55,7 @@ only each window's app name instead, for the focused window and the tabs.
 | `disk` | free space on the startup disk, counted like Finder | every disk with how full it is, and eject for the ones you can |
 | `sound` | the volume, as a speaker icon; scroll over it to change it | a volume slider, mute, and where sound goes (speakers, headphones, AirPods, a display) |
 | `microphone` | only while an app uses the microphone (orange), or while it's muted | mutes or unmutes it (macOS doesn't tell which app is listening) |
-| `keep-awake` | a cup, filled while the Mac is kept awake | keep the Mac and its display awake for 15 minutes, 1, 2, 5 or 8 hours, or until you turn it off. `keep-awake: {durations: [30m, 1h, 8h]}` sets your own times. Also from [the bar menu](/kachel/menu/) (`caffeinate 8h`) or the `keep-awake 8h` command |
+| `keep-awake` | a cup, filled while the Mac is kept awake | keep the Mac and its display awake for 15 minutes, 1, 2, 5 or 8 hours, or until you turn it off. `keep-awake: {durations: [30m, 1h, 8h]}` sets your own times. Also from [the bar menu](/menu/) (`caffeinate 8h`) or the `keep-awake 8h` command |
 | `battery` | battery level, like the menu bar's icon; a bolt while plugged in, red below 10 %. `battery: {percentage: false}` shows the icon only. Not shown on Macs without a battery | time left, condition, maximum capacity, cycle count, power adapter, Low Power Mode |
 | `date`, `clock` | in the format of `date: {format: …}`, `clock: {format: …}` | a month calendar; with your permission, the day's events from Calendar |
 | `badges` | unread counts from the Dock icons (Slack, Mail, Outlook, …), with the app's icon; only while there's a number | the app |
@@ -162,7 +162,7 @@ widgets in order with their options beneath them. Drag a widget by its grip to r
 also to the other side, or right-click it.
 
 Right-click the bar for **Show in Bar** (switch widgets on and off), Settings,
-the shortcut overview, the welcome window, [the tour](/kachel/getting-started/#the-tour), **Pause Tiling** (checked while
+the shortcut overview, the welcome window, [the tour](/getting-started/#the-tour), **Pause Tiling** (checked while
 paused; windows stay where they are), Re-tile, Reload Config, Edit Config,
 Show Log and Quit.
 

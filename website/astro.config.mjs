@@ -7,8 +7,7 @@ import { satteri } from '@astrojs/markdown-satteri';
 import kachelMarkdown from './src/plugins/kachel-markdown.mjs';
 
 export default defineConfig({
-  site: 'https://jklaiber.github.io',
-  base: '/kachel',
+  site: 'https://kachel.app',
   trailingSlash: 'always',
   // Keycaps for shortcuts, pictures for the layouts (see the plugin).
   markdown: { processor: satteri({ hastPlugins: [kachelMarkdown] }) },
