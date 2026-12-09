@@ -7,12 +7,17 @@ taken from its section here.
 
 ## [Unreleased]
 
+## [0.1.41] - 2026-12-09
+
+Display setups can come back the way you left them, a detailed log for bug reports, and the website moves to kachel.app.
+
 ### Added
 - Display setups can come back the way you left them: `remember: true`, or **Come back the way you left it** in Settings → Setups. Each workspace's layout and which workspace each display shows return when you connect the displays again (#24).
 - A detailed log for bug reports: `log: verbose`, or Settings → About → Detailed log. It also says which window Kachel focused and whether that took, what was in front when a workspace switch began, where windows were moved, and the focus border (#29).
 
 ### Changed
 - The log starts over at 5 MB and keeps the one before as `Kachel.old.log`, instead of growing without end. Putting the focus border back on top is only logged in the detailed log.
+- The website and documentation are at [kachel.app](https://kachel.app/); the links in Kachel go there. The old address forwards.
 
 ## [0.1.40] - 2026-12-08
 
@@ -814,7 +819,8 @@ First release.
 - Configuration in `~/.config/kachel/config.yaml`, applied on save.
 - Homebrew: `brew install --cask jklaiber/tap/kachel`.
 
-[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.40...HEAD
+[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.41...HEAD
+[0.1.41]: https://github.com/jklaiber/kachel/compare/v0.1.40...v0.1.41
 [0.1.40]: https://github.com/jklaiber/kachel/compare/v0.1.39...v0.1.40
 [0.1.39]: https://github.com/jklaiber/kachel/compare/v0.1.38...v0.1.39
 [0.1.38]: https://github.com/jklaiber/kachel/compare/v0.1.37...v0.1.38
