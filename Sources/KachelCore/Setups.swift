@@ -9,10 +9,23 @@ public struct Setup: Equatable {
     public var displays: [String]
     public var workspaceLayouts: [String: LayoutKind] = [:]
     public var workspaceScreens: [String: String] = [:]
+    /// Come back to it the way you left it (layouts, which workspace each
+    /// display shows) instead of its definition (#24).
+    public var remember = false
 
-    public init(name: String, displays: [String], workspaceLayouts: [String: LayoutKind] = [:], workspaceScreens: [String: String] = [:]) {
+    public init(name: String, displays: [String], workspaceLayouts: [String: LayoutKind] = [:],
+                workspaceScreens: [String: String] = [:], remember: Bool = false) {
         self.name = name; self.displays = displays
         self.workspaceLayouts = workspaceLayouts; self.workspaceScreens = workspaceScreens
+        self.remember = remember
+    }
+
+    /// What it sets up, without its name: when this changes, how you left
+    /// the setup no longer counts and its definition applies again.
+    public var definition: String {
+        let layouts = workspaceLayouts.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value.configName)" }
+        let pins = workspaceScreens.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }
+        return ([displays.joined(separator: ",")] + layouts + pins).joined(separator: ";")
     }
 
     /// Whether these are exactly its displays: each of its entries is a
@@ -93,7 +106,7 @@ extension Settings {
         let out = try list.enumerated().map { i, item -> Setup in
             let ctx = "setups[\(i + 1)]"
             guard let d = item as? [String: Any] else { throw SettingsError("\(ctx) must be a mapping with name and displays") }
-            let keys = ["name", "displays", "workspace-layouts", "workspace-screens"]
+            let keys = ["name", "displays", "workspace-layouts", "workspace-screens", "remember"]
             for k in d.keys.sorted() where !keys.contains(k) {
                 throw SettingsError("\(ctx): unknown key '\(k)' (\(keys.joined(separator: ", ")))")
             }
@@ -107,7 +120,8 @@ extension Settings {
             }
             return Setup(name: name, displays: displays,
                          workspaceLayouts: try d["workspace-layouts"].map { try workspaceLayouts($0, in: s, "\(ctxName): workspace-layouts") } ?? [:],
-                         workspaceScreens: try d["workspace-screens"].map { try workspaceScreens($0, in: s, "\(ctxName): workspace-screens") } ?? [:])
+                         workspaceScreens: try d["workspace-screens"].map { try workspaceScreens($0, in: s, "\(ctxName): workspace-screens") } ?? [:],
+                         remember: try d["remember"].map { try bool($0, "\(ctxName): remember") } ?? false)
         }
         var seen = Set<String>()
         for p in out where !seen.insert(p.name.lowercased()).inserted {
@@ -129,6 +143,7 @@ extension Settings {
             entries.append("    displays: \(flowList(p.displays))")
             if !p.workspaceLayouts.isEmpty { entries.append("    workspace-layouts: \(map(p.workspaceLayouts, \.configName))") }
             if !p.workspaceScreens.isEmpty { entries.append("    workspace-screens: \(map(p.workspaceScreens, yamlScalar))") }
+            if p.remember { entries.append("    remember: true") }
         }
         var lines = text.components(separatedBy: "\n")
         guard let head = lines.firstIndex(where: { $0.hasPrefix("setups:") }) else {

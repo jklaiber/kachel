@@ -169,6 +169,85 @@ final class SetupSwitchTests: WindowManagerTestCase {
         XCTAssertEqual(wm.ss.screenWorkspace[wm.assignedScreen(of: 8)!], 8)
     }
 
+    // MARK: remember (#24)
+
+    var remembering: String {
+        config.replacingOccurrences(of: "workspace-screens: {\"9\": LG, \"8\": DELL}",
+                                    with: "workspace-screens: {\"9\": LG, \"8\": DELL}\n    remember: true")
+    }
+
+    func shows() -> [String: String] {
+        Dictionary(uniqueKeysWithValues: zip(wm.screens.map(\.name), wm.ss.screenWorkspace.map { wm.ss.workspaces[$0].tag }))
+    }
+
+    func dell() -> Int { wm.screens.firstIndex { $0.name.hasPrefix("DELL") }! }
+
+    /// The issue's day: change things at the desk, unplug, plug in again.
+    func testRememberBringsTheSetupBackAsYouLeftIt() throws {
+        try start(displays: [Self.laptop], config: remembering)
+        connect([Self.dell, Self.lg])
+        XCTAssertEqual(layout("9"), "column", "the first time: its definition")
+        XCTAssertEqual(shows(), ["LG ULTRAWIDE": "9", "DELL U2720Q": "8"])
+
+        try run("workspace 9")
+        try run("layout tall")                              // by hand
+        wm.ss.focusScreen(dell())
+        try run("workspace 3")                              // the Dell shows 3
+        XCTAssertEqual(shows()["DELL U2720Q"], "3")
+
+        connect([Self.laptop])                              // unplugged: MacBook, as defined
+        XCTAssertEqual(layout("9"), "full")
+        connect([Self.dell, Self.lg])                       // back at the desk
+        XCTAssertEqual(layout("9"), "tall", "as you left it")
+        XCTAssertEqual(shows(), ["LG ULTRAWIDE": "9", "DELL U2720Q": "3"])
+    }
+
+    /// Without remember, the setup's definition every time (as before).
+    func testWithoutRememberTheDefinitionComesBack() throws {
+        try start(displays: [Self.laptop], config: config)
+        connect([Self.dell, Self.lg])
+        try run("workspace 9")
+        try run("layout tall")
+        connect([Self.laptop])
+        connect([Self.dell, Self.lg])
+        XCTAssertEqual(layout("9"), "column")
+    }
+
+    /// Changing the setup (Settings, Take from Now, the config) counts more
+    /// than how it was left.
+    func testAChangedSetupForgetsHowItWasLeft() throws {
+        try start(displays: [Self.laptop], config: remembering)
+        connect([Self.dell, Self.lg])
+        try run("workspace 9")
+        try run("layout tall")
+        connect([Self.laptop])
+        Config.use(try Settings.parse("gap: 0\nmouse-follows-focus: off\nborder:\n  enabled: false\n"
+            + remembering.replacingOccurrences(of: "{\"9\": column}", with: "{\"9\": three-column}")))
+        wm.applySettings()
+        connect([Self.dell, Self.lg])
+        XCTAssertEqual(layout("9"), "three-column")
+        XCTAssertNil(wm.setupMemory["Home office"])
+    }
+
+    /// How a setup was left is saved with the workspaces, and read back.
+    func testRememberedSetupsSurviveARestart() throws {
+        let store = MemoryStateStore()
+        try start(displays: [Self.laptop], config: remembering, store: store)
+        connect([Self.dell, Self.lg])
+        try run("workspace 9")
+        try run("layout tall")
+        connect([Self.laptop])
+        wm.saveSnapshot()
+        let saved = try JSONDecoder().decode(WindowManager.SavedState.self, from: XCTUnwrap(store.data))
+        XCTAssertEqual(saved.setups?["Home office"]?.layouts["9"], "tall")
+
+        try start(displays: [Self.laptop], config: remembering, store: store)
+        wm.adoptExistingWindows()                           // as at launch: reads the saved state
+        XCTAssertEqual(wm.setupMemory["Home office"]?.layouts["9"], "tall")
+        connect([Self.dell, Self.lg])
+        XCTAssertEqual(layout("9"), "tall")
+    }
+
     func testEventAndQuery() throws {
         try start(displays: [Self.laptop], config: config)
         var got: [String] = []

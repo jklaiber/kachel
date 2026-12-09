@@ -49,6 +49,15 @@ in the bar's menu): commands, new, closed and returning windows with their size
 and position, displays coming and going, focus changes from macOS, sleep and
 lock, moves that didn't work, config errors.
 
+For a bug report, turn on **Detailed log** (Settings → About, or `log: verbose`)
+before you reproduce the problem. Then the log also says what Kachel did
+itself: which window it focused and whether that took, what macOS had in front
+when a workspace switch began, where it moved each window, and where the focus
+border went.
+
+The log starts over once it reaches 5 MB; the one before is kept as
+`Kachel.old.log`.
+
 It's written so you can attach it to a bug report: **no window titles** (a
 window shows as `title #3fa2 (23 chars)`, the same tag for the same title while
 Kachel runs) and **no user name** (your home folder is written as `~`). App

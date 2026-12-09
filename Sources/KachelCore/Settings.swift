@@ -307,6 +307,10 @@ public struct Settings {
     public var startAtLogin = false
     /// Once an hour, ask GitHub for the latest release (nothing else is sent).
     public var checkForUpdates = true
+    /// `verbose`: the log also says what Kachel does itself (focus attempts,
+    /// frames, the focus border), for bug reports.
+    public var log: LogLevel = .normal
+    public enum LogLevel: String { case normal, verbose }
     public var scratchpads: [Scratchpad] = []
     public var border = BorderSettings()
     public var bar = BarSettings()
@@ -334,7 +338,7 @@ public struct Settings {
 
         let known: Set<String> = ["mod", "workspaces", "gap", "ratio", "ratio-step", "mouse-follows-focus",
                                   "terminal", "menu-scripts", "hooks", "bar", "keys", "layouts", "menubar-icon", "rules", "gestures",
-                                  "float-dialogs", "float-small-windows", "start-at-login", "check-for-updates",
+                                  "float-dialogs", "float-small-windows", "start-at-login", "check-for-updates", "log",
                                   "scratchpads", "border", "focus-follows-mouse",
                                   "workspace-back-and-forth", "workspace-screens", "workspace-layouts", "setups", "new-windows",
                                   "haptics", "shortcut-overview", "padding", "builtin-display-padding",
@@ -419,6 +423,10 @@ public struct Settings {
         }
         if let v = dict["start-at-login"] { s.startAtLogin = try bool(v, "start-at-login") }
         if let v = dict["check-for-updates"] { s.checkForUpdates = try bool(v, "check-for-updates") }
+        if let v = dict["log"] {
+            guard let l = LogLevel(rawValue: "\(v)") else { throw SettingsError("log must be normal or verbose") }
+            s.log = l
+        }
         if dict["scratchpads"] == nil, yaml != defaultYAML {
             s.scratchpads = Settings.defaults.scratchpads
         }
@@ -969,7 +977,7 @@ public struct Settings {
     }
 
 
-    private static func bool(_ v: Any, _ k: String) throws -> Bool {
+    static func bool(_ v: Any, _ k: String) throws -> Bool {
         guard let b = v as? Bool else { throw SettingsError("\(k) must be true or false") }
         return b
     }
@@ -1031,12 +1039,14 @@ workspace-layouts: {}
 # displays are connected, its workspace-layouts and workspace-screens apply
 # (over the ones above), and each time you plug in or unplug into a setup its
 # layouts are set again. Displays: builtin, or part of a display's name.
+# remember: true brings a setup back the way you left it instead.
 # Settings → Setups makes one from the displays connected now.
 setups: []
 #   - name: Home office
 #     displays: [LG ULTRAWIDE, DELL U2723QE]   # no builtin: the lid is closed
 #     workspace-layouts: {"9": three-column}
 #     workspace-screens: {"9": LG, "8": DELL}
+#     remember: true
 #   - name: MacBook
 #     displays: [builtin]
 #     workspace-layouts: {"9": full}
@@ -1068,6 +1078,7 @@ float-small-windows: 0
 
 start-at-login: false     # launch Kachel when you log in (needs Kachel.app in /Applications)
 check-for-updates: true   # once an hour, look up the latest release on GitHub; the menu says when there's a newer one
+log: normal               # verbose: also Kachel's own focus attempts, window frames and focus border, for bug reports
 
 # The bar at the bottom of every screen. Click a workspace to show it on that
 # screen; right-click for the menu, where widgets can also be switched on and off.

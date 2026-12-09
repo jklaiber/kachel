@@ -27,7 +27,8 @@ Kachel's workspace model is xmonad's; its default keys follow Amethyst
 | xmobar | [the bar](/bar/) |
 | `mod-q` recompile | saving `config.yaml` applies it; `mod-shift-r` restarts |
 
-Not there (yet): tabbed layouts, dynamic workspaces, `CopyWindow`.
+Tabbed: the Full layout with the bar's [window tabs](/bar/#windows-on-this-workspace)
+(`title: tabs`). Not there (yet): dynamic workspaces, `CopyWindow`.
 
 ## From Amethyst
 

@@ -58,7 +58,8 @@ by workspace number or name. A layout must be one of your `layouts:`.
 
 - **Every time you come into a setup**, its layouts and pins are set again.
   Change workspace 9 to Tall on the MacBook, dock at home, and 9 is in Column
-  again; unplug, and it's back to Full.
+  again; unplug, and it's back to Full. Unless the setup
+  [remembers](#come-back-the-way-you-left-it).
 - **Each display shows its pinned workspace** when a setup starts to apply,
   also a display that was already connected. A dock often brings its displays
   one at a time, and only the last one makes the setup fit; the result is the
@@ -73,6 +74,30 @@ by workspace number or name. A layout must be one of your `layouts:`.
   setup for the displays connected, those apply.
 - A workspace that only the last setup gave a layout goes back to the first in
   `layouts:`.
+
+## Come back the way you left it
+
+Rather have a desk the way you left it? Turn on **Come back the way you left
+it** for its setup, or in the config:
+
+```yaml
+setups:
+  - name: Home office
+    displays: [LG ULTRAWIDE, DELL U2723QE]
+    workspace-layouts: {"9": column}
+    remember: true
+```
+
+When you disconnect its displays, Kachel notes each workspace's layout and
+which workspace each display shows. When you connect them again, that comes
+back instead of the setup's layouts and pins. Change a layout during the day,
+put workspace 3 on the Dell, unplug in the evening: the next morning it's all
+there.
+
+- The first time, and after you change the setup (its displays, layouts or
+  pins, also with **Take from Now**), the setup's own layouts and pins apply.
+- Kachel keeps how you left each setup through a restart of Kachel or the Mac.
+- Pins still decide where a workspace goes when you switch to it.
 
 ## For scripts
 

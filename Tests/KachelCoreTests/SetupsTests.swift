@@ -65,6 +65,21 @@ final class SetupsTests: XCTestCase {
         XCTAssertEqual(Setup.active(swapped, screens: [builtin])?.name, "Laptop too")
     }
 
+    func testRemember() throws {
+        let s = try Settings.parse(yaml.replacingOccurrences(of: "workspace-screens: {\"9\": LG}", with: "workspace-screens: {\"9\": LG}\n    remember: true"))
+        XCTAssertTrue(s.setups[0].remember)
+        XCTAssertFalse(s.setups[1].remember, "off unless asked for")
+        let written = Settings.setSetups("setups: []\n", s.setups)
+        XCTAssertTrue(written.contains("    remember: true"), written)
+        XCTAssertEqual(try Settings.parse(written).setups, s.setups)
+        XCTAssertThrowsError(try Settings.parse("setups:\n  - name: A\n    displays: [builtin]\n    remember: maybe"))
+
+        var renamed = s.setups[0]; renamed.name = "Desk"; renamed.remember = false
+        XCTAssertEqual(renamed.definition, s.setups[0].definition, "a name or remember isn't what it sets up")
+        renamed.workspaceLayouts["9"] = .full
+        XCTAssertNotEqual(renamed.definition, s.setups[0].definition)
+    }
+
     func testTwoOfTheSameModel() {
         let a = ScreenInfo(name: "DELL U2723QE", builtin: false, main: true)
         let b = ScreenInfo(name: "DELL U2723QE", builtin: false, main: false)

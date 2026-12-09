@@ -72,7 +72,7 @@ extension WindowManager {
             clock.after(delay) { [weak self] in
                 guard let self, let id = self.border.window, id == self.ss.current.focused else { return }
                 if self.border.keepAbove() {
-                    Log.info("focus border was behind window \(id): put it back on top")
+                    Log.detail("focus border was behind window \(id): put it back on top")
                 }
             }
         }
@@ -89,6 +89,8 @@ extension WindowManager {
            ss.current.windows.filter({ windows[$0] != nil && !ss.floating.contains($0) }).count == 1 {
             border.hide(); return
         }
+        let where_ = "\(f) at \(Log.frame(frame))"
+        if Log.verbose, where_ != lastBorderLog { Log.detail("focus border around window \(where_)"); lastBorderLog = where_ }
         border.show(around: frame, of: f, radius: cfg.radius.map { CGFloat($0) } ?? WindowCorners.radius(of: w),
                     settings: cfg)
     }

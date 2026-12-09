@@ -1308,6 +1308,10 @@ struct SetupEditor: View {
                     }
                 }
             }
+            Toggle(isOn: Binding(get: { setup.remember }, set: { v in save { $0.remember = v } })) {
+                Text("Come back the way you left it")
+                Text("When you connect these displays again: each workspace's layout and which workspace each display shows, as when you last disconnected them. The choices above apply the first time, and again after you change them.")
+            }
             HStack {
                 Button("Take from Now") { takeFromNow() }
                     .disabled(!isActive)

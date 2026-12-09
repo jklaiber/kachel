@@ -22,7 +22,9 @@ extension WindowManager {
     ///  - focus stays on the display it was on.
     /// `pinsFirst` (another setup applies): every display with a pinned
     /// workspace shows it, also one that stays.
-    func assignWorkspaces(after old: [Screen], pinsFirst: Bool = false) {
+    /// `remembered` (a setup that remembers): the workspace each display
+    /// showed when you left it, before anything else.
+    func assignWorkspaces(after old: [Screen], pinsFirst: Bool = false, remembered: [String: Int]? = nil) {
         // At launch there's nothing to keep (the saved state comes later).
         guard !old.isEmpty else {
             ss.setScreenCount(screens.count)
@@ -36,8 +38,13 @@ extension WindowManager {
         var shown = [Int?](repeating: nil, count: screens.count)
         var used = Set<Int>()
         func take(_ s: Int, _ w: Int) { shown[s] = w; used.insert(w) }
+        if let remembered {
+            for (s, key) in newKeys.enumerated() {
+                if let w = remembered[key], ss.workspaces.indices.contains(w), !used.contains(w) { take(s, w) }
+            }
+        }
         if pinsFirst {
-            for s in screens.indices {
+            for s in screens.indices where shown[s] == nil {
                 if let w = ss.workspaces.indices.first(where: { !used.contains($0) && assignedScreen(of: $0) == s }) { take(s, w) }
             }
         }
@@ -172,7 +179,10 @@ extension WindowManager {
                 // window, on every focus change). The verify pass catches a
                 // window that moved anyway; mouse drags, a hung app answering
                 // again and re-tile forget the place so it's sent again.
-                if expected[id] != r.integral || hidden.contains(id) { windows[id]?.setFrame(r) }
+                if expected[id] != r.integral || hidden.contains(id), let w = windows[id] {
+                    Log.detail("tiling window \(id) (\(appName(of: w))) on workspace \(ws.tag) to \(Log.frame(r))")
+                    w.setFrame(r)
+                }
                 expected[id] = r.integral
                 hidden.remove(id)
             }
@@ -225,6 +235,7 @@ extension WindowManager {
                 let off = abs(f.minX - r.minX) > 2 || abs(f.minY - r.minY) > 2
                     || abs(f.width - r.width) > 2 || abs(f.height - r.height) > 2
                 guard off else { continue }
+                Log.detail("window \(id) (\(self.appName(of: w))) is at \(Log.frame(f)), not \(Log.frame(r)): asking again")
                 w.setFrame(r)
                 retried[id] = r
             }
@@ -298,6 +309,7 @@ extension WindowManager {
             floatRel[id] = f.offsetBy(dx: -o.x, dy: -o.y)
         }
         let point = hidePoint(for: f)
+        Log.detail("parking window \(id) (\(appName(of: w))) from \(Log.frame(f)) at (\(Int(point.x)), \(Int(point.y)))")
         hidden.insert(id)
         return { w.move(to: point) }
     }
@@ -309,6 +321,7 @@ extension WindowManager {
         let v = scr.visible
         let x = min(max(v.minX, v.minX + rel.minX), v.maxX - min(size.width, v.width))
         let y = min(max(v.minY, v.minY + rel.minY), v.maxY - min(size.height, v.height))
+        Log.detail("showing floating window \(id) (\(appName(of: w))) at (\(Int(x)), \(Int(y))) on \(scr.name)")
         w.move(to: CGPoint(x: x, y: y))
         hidden.remove(id)
     }
@@ -408,6 +421,22 @@ extension WindowManager {
         return contents
     }
 
+    /// `log: verbose`: whether a focus Kachel asked for took, and if not,
+    /// what macOS has in front instead.
+    func checkFocusTook(_ id: WindowID) {
+        clock.after(0.3) { [weak self] in
+            guard let self else { return }
+            let now = self.focusedSystemWindow()
+            let front = NSWorkspace.shared.frontmostApplication?.localizedName ?? "none"
+            if now == id {
+                Log.detail("focus on window \(id) took")
+            } else {
+                Log.detail("focus on window \(id) didn't take: macOS has window \(now.map(String.init) ?? "none") of \(front) in front"
+                           + (self.ss.current.focused == id ? "" : " (Kachel focused \(self.ss.current.focused.map(String.init) ?? "nothing") since)"))
+            }
+        }
+    }
+
     func focusCurrent() {
         ignoreFocusEventsUntil = clock.now.addingTimeInterval(0.3)
         ensureFocus()
@@ -418,8 +447,11 @@ extension WindowManager {
                 Log.info("focusing window \(f) (\(appName(of: w)))")
                 lastFocusedByUs = f
                 lastFocusedByUsAt = clock.now
+            } else {
+                Log.detail("focusing window \(f) (\(appName(of: w))) again")
             }
             w.focus()
+            if Log.verbose { checkFocusTook(f) }
             DispatchQueue.main.async { self.updateBorder() }
             keepBorderAbove()
         } else {

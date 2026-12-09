@@ -9,13 +9,14 @@ final class LogPrivacyTests: WindowManagerTestCase {
 
     override func tearDown() {
         Log.sink = nil
+        Log.verbose = false
         super.tearDown()
     }
 
     private func capture() { Log.sink = { [unowned self] in self.lines.append($0) } }
 
     func testWindowTitlesNeverReachTheLog() throws {
-        try start(displays: [Self.laptop, Self.dell])
+        try start(displays: [Self.laptop, Self.dell], config: "log: verbose\n")   // the detailed lines too
         capture()
         let secret = "Q3 salary review – Anna.xlsx"
         let w = sys.open("com.microsoft.Excel", title: secret)

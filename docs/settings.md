@@ -26,8 +26,8 @@ Shortcuts, App Rules, Scratchpads, Scripting and About.
 - **Scripting**: the folders your [bar menu scripts](/scripts/) come
   from, and [hooks](/api/#hooks): pick an event, type the command.
 - **About**: the version, whether there's a newer one (**Check Now**), links
-  to these docs, the changelog and to report a problem, and where your config
-  and log are.
+  to these docs, the changelog and to report a problem, where your config
+  and log are, and the [detailed log](/troubleshooting/#the-log).
 - **⌘Z / ⇧⌘Z** undo and redo changes made in the Settings window. Once the
   file is changed elsewhere (in an editor, from the bar's menu), Settings
   forgets them, so an undo never brings back an old file over your edit.

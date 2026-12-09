@@ -86,6 +86,10 @@ final class WindowManager {
     /// focused it (macOS often leaves that window in front): while it stays
     /// so, it doesn't pull Kachel to its display (#16).
     var frontWhenEmpty: (window: WindowID, screen: Int, at: Date)?
+    /// Setups with `remember`: how you left each one, by name (#24).
+    var setupMemory: [String: SetupMemory] = [:]
+    /// `log: verbose`: the border's last place, so only moves are logged.
+    var lastBorderLog: String?
     /// The app holding secure input while it blocks one-sided shortcuts (#12).
     var secureInputHolder: String?
     /// The window focusCurrent last focused, so the log names each change once.
@@ -389,6 +393,10 @@ final class WindowManager {
     /// (Re)apply Config.current: hotkeys, workspaces, bar, screen geometry.
     func applySettings(rebindKeys: Bool = true) {
         let cfg = Config.current
+        if Log.verbose != (cfg.log == .verbose) {
+            Log.verbose = cfg.log == .verbose
+            Log.info(Log.verbose ? "log: verbose, with Kachel's own focus attempts, frames and focus border" : "log: normal")
+        }
         if rebindKeys, !headless {
             hotkeyProblems = HotKeys.shared.bind(cfg.keys, sides: cfg.modSides) { [unowned self] cmd in self.perform(cmd) }
         }
@@ -405,17 +413,21 @@ final class WindowManager {
             updateGestures()
             bar.menuBarIconShown = cfg.menubarIcon
         }
-        let old = screens
+        let old = screens, leaving = activeSetup
         screens = system.screens(reserveBottom: cfg.bar.enabled && !headless ? Bar.height(for: cfg.bar) : 0)
         // The setup first: its pins decide where workspaces go on new displays.
         let switched = updateActiveSetup()
+        // remember: how you leave a setup is how it comes back.
+        if switched { rememberSetup(leaving, shownOn: old) }
+        let back = switched ? rememberedArrangement() : nil
         // Another setup (or none) applies: every display shows its pinned
         // workspace, also one that was already connected. Displays often come
         // one at a time, and only the last makes the setup fit.
-        assignWorkspaces(after: old, pinsFirst: switched)
+        assignWorkspaces(after: old, pinsFirst: switched, remembered: back?.shown)
         // Coming into a setup sets its layouts again, also ones you changed
         // since; otherwise only what changed in the config (also in the setup).
-        applyWorkspaceLayouts(force: switched)
+        applyWorkspaceLayouts(force: switched && back == nil)
+        if let back { restoreLayouts(back) }
         if !headless { bar.place(on: screens, settings: cfg.bar) }
         if managing {
             hidden.removeAll()       // geometry may have changed: re-park from scratch
@@ -498,6 +510,7 @@ final class WindowManager {
         let found = system.windows(known: windows)
         var loadedSameBoot: SavedState?
         if let saved = loadSaved() {
+            setupMemory = saved.setups ?? [:]
             if abs(saved.boot - system.bootTime) < 1 {
                 loadedSameBoot = saved
                 ss.restore(saved.state, existing: Set(found.keys))

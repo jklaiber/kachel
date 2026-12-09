@@ -6,13 +6,59 @@ import Foundation
 enum Log {
     static let url = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Logs/Kachel.log")
-    private static let handle: FileHandle? = {
+    /// The log before: past `maxSize` the log starts over, and the old one
+    /// is kept here (one only), so it never grows without end.
+    static var oldURL: URL { url.deletingLastPathComponent().appendingPathComponent("Kachel.old.log") }
+    static let maxSize = 5_000_000
+
+    /// `log: verbose`: `detail` lines are written too.
+    static var verbose = false
+
+    private static let lock = NSLock()
+    private static var handle: FileHandle?
+    private static var opened = false
+    private static var writes = 0
+
+    // Append mode: Kachel, its watchdog and a second copy handing a link
+    // over all write here; each line goes to the end, none overwrites another.
+    private static func openFile() -> FileHandle? {
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        // Append mode: Kachel, its watchdog and a second copy handing a link
-        // over all write here; each line goes to the end, none overwrites another.
         let fd = open(url.path, O_WRONLY | O_APPEND | O_CREAT, 0o644)
         return fd >= 0 ? FileHandle(fileDescriptor: fd, closeOnDealloc: true) : nil
-    }()
+    }
+
+    /// Moves `file` to `old` (replacing it) once it's bigger than `limit`.
+    @discardableResult
+    static func rotate(_ file: URL, to old: URL, over limit: Int) -> Bool {
+        guard let size = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.size] as? Int,
+              size > limit else { return false }
+        try? FileManager.default.removeItem(at: old)
+        return (try? FileManager.default.moveItem(at: file, to: old)) != nil
+    }
+
+    /// Is `handle` still the file at `url`? (Another Kachel process, like the
+    /// watchdog, may have started a new log.)
+    private static func stillCurrent(_ handle: FileHandle) -> Bool {
+        var a = stat(), b = stat()
+        guard fstat(handle.fileDescriptor, &a) == 0, stat(url.path, &b) == 0 else { return false }
+        return a.st_ino == b.st_ino && a.st_dev == b.st_dev
+    }
+
+    private static func write(_ line: String) {
+        lock.lock(); defer { lock.unlock() }
+        if !opened {
+            opened = true
+            rotate(url, to: oldURL, over: maxSize)
+            handle = openFile()
+        } else {
+            writes += 1
+            if writes % 500 == 0, rotate(url, to: oldURL, over: maxSize) || handle.map(stillCurrent) == false {
+                handle = openFile()
+            }
+        }
+        handle?.write(line.data(using: .utf8)!)
+    }
+
     private static let stamp: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd HH:mm:ss"
@@ -51,7 +97,12 @@ enum Log {
         if let sink { sink(message); return }
         guard enabled else { return }
         NSLog("Kachel: %@", message)
-        let line = "\(stamp.string(from: Date()))  \(message)\n"
-        handle?.write(line.data(using: .utf8)!)
+        write("\(stamp.string(from: Date()))  \(message)\n")
+    }
+
+    /// What Kachel does itself, in detail: only with `log: verbose`.
+    static func detail(_ message: @autoclosure () -> String) {
+        guard verbose else { return }
+        info(message())
     }
 }

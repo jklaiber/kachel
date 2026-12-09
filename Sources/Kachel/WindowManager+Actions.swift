@@ -106,13 +106,23 @@ extension WindowManager {
 
     /// Clicking workspace `i` in screen `s`'s bar: show it on that screen.
     func greedyView(_ i: Int, onScreen s: Int) {
+        logSwitchStart(i)
         syncFocusFromSystem(followHidden: false)   // before focusScreen, or it would undo it
         ss.focusScreen(assignedScreen(of: i) ?? s)
         ss.greedyView(i)
         render()
     }
 
+    /// `log: verbose`: what macOS had in front when a workspace switch began.
+    func logSwitchStart(_ i: Int) {
+        guard Log.verbose, ss.workspaces.indices.contains(i) else { return }
+        let front = NSWorkspace.shared.frontmostApplication?.localizedName ?? "none"
+        Log.detail("switching from workspace \(ss.current.tag) to \(ss.workspaces[i].tag): \(front) in front, macOS focused window "
+                   + (focusedSystemWindow().map(String.init) ?? "none") + ", Kachel's \(ss.current.focused.map(String.init) ?? "none")")
+    }
+
     func greedyView(_ i: Int) {
+        logSwitchStart(i)
         syncFocusFromSystem(followHidden: false)
         show(i)
         render()
@@ -130,7 +140,7 @@ extension WindowManager {
         guard ss.workspaces.indices.contains(i), let pattern = effectiveConfig.configuredScreen(forWorkspace: i) else { return nil }
         return ScreenMatcher.index(for: pattern, in: screenInfos)
     }
-    func view(_ i: Int)       { syncFocusFromSystem(followHidden: false); ss.view(i); render() }
+    func view(_ i: Int)       { logSwitchStart(i); syncFocusFromSystem(followHidden: false); ss.view(i); render() }
 
     func shift(to i: Int) {
         syncFocusFromSystem(followHidden: false)

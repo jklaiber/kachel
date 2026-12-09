@@ -7,6 +7,13 @@ taken from its section here.
 
 ## [Unreleased]
 
+### Added
+- Display setups can come back the way you left them: `remember: true`, or **Come back the way you left it** in Settings → Setups. Each workspace's layout and which workspace each display shows return when you connect the displays again (#24).
+- A detailed log for bug reports: `log: verbose`, or Settings → About → Detailed log. It also says which window Kachel focused and whether that took, what was in front when a workspace switch began, where windows were moved, and the focus border (#29).
+
+### Changed
+- The log starts over at 5 MB and keeps the one before as `Kachel.old.log`, instead of growing without end. Putting the focus border back on top is only logged in the detailed log.
+
 ## [0.1.40] - 2026-12-08
 
 Display setups: each desk gets its own workspace layouts and pins, applied when you plug in or unplug.

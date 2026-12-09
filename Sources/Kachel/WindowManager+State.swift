@@ -11,7 +11,8 @@ extension WindowManager {
     func saveSnapshot() {
         do {
             try store.save(JSONEncoder().encode(SavedState(boot: system.bootTime, state: ss.snapshot, memory: lastMemory,
-                                                           scratchpads: scratchWindow, scratchParked: Array(scratchParked))))
+                                                           scratchpads: scratchWindow, scratchParked: Array(scratchParked),
+                                                           setups: setupMemory)))
         } catch {
             Log.info("could not save state: \(error)")
         }
@@ -37,6 +38,8 @@ extension WindowManager {
         /// only good while the Mac hasn't restarted). Older saved states lack them.
         var scratchpads: [String: WindowID]?
         var scratchParked: [WindowID]?
+        /// How you left each setup with `remember`. Older saved states lack it.
+        var setups: [String: SetupMemory]?
     }
 
     /// Where every managed window is, by app and (hashed) title.

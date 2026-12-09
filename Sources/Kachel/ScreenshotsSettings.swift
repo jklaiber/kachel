@@ -50,6 +50,7 @@ extension Screenshots {
             displays: [LG ULTRAWIDE, DELL U2723QE]
             workspace-layouts: {"1": tall, "3": column, "9": three-column}
             workspace-screens: {"8": DELL U2723QE, "9": LG ULTRAWIDE}
+            remember: true
           - name: MacBook
             displays: [builtin]
             workspace-layouts: {"9": full}

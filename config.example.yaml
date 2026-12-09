@@ -52,12 +52,14 @@ workspace-layouts: {}
 # displays are connected, its workspace-layouts and workspace-screens apply
 # (over the ones above), and each time you plug in or unplug into a setup its
 # layouts are set again. Displays: builtin, or part of a display's name.
+# remember: true brings a setup back the way you left it instead.
 # Settings → Setups makes one from the displays connected now.
 setups: []
 #   - name: Home office
 #     displays: [LG ULTRAWIDE, DELL U2723QE]   # no builtin: the lid is closed
 #     workspace-layouts: {"9": three-column}
 #     workspace-screens: {"9": LG, "8": DELL}
+#     remember: true
 #   - name: MacBook
 #     displays: [builtin]
 #     workspace-layouts: {"9": full}
@@ -89,6 +91,7 @@ float-small-windows: 0
 
 start-at-login: false     # launch Kachel when you log in (needs Kachel.app in /Applications)
 check-for-updates: true   # once an hour, look up the latest release on GitHub; the menu says when there's a newer one
+log: normal               # verbose: also Kachel's own focus attempts, window frames and focus border, for bug reports
 
 # The bar at the bottom of every screen. Click a workspace to show it on that
 # screen; right-click for the menu, where widgets can also be switched on and off.

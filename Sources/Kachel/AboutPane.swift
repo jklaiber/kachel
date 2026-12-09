@@ -54,6 +54,9 @@ struct AboutPane: View {
                 } label: {
                     explained("Log", Self.tilde(Log.url))
                 }
+                Toggle(isOn: m.binding({ $0.log == .verbose }, { m.top("log", $0 ? "verbose" : "normal") })) {
+                    explained("Detailed log", "Also what Kachel does itself: which window it focuses and whether that worked, where it moves windows, the focus border. Turn it on before you reproduce a problem for a bug report; window titles stay out either way.")
+                }
             }
             Section {
                 Text("© 2026 Julian Klaiber · MIT licence")
