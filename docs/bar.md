@@ -1,5 +1,6 @@
 ---
 title: "The bar"
+description: "Kachel's bar along the bottom of every display: workspaces, layout, window titles and widgets, in the style of the macOS menu bar."
 ---
 
 ![The bar: workspaces, layout, window title, network, CPU, memory, date and clock](images/screenshots/bar.png)

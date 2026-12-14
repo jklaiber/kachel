@@ -1,5 +1,6 @@
 ---
 title: "Testing"
+description: "How Kachel is tested: the real window manager against a made-up macOS, without touching your screen."
 ---
 
 A window manager is hard to test: it lives on your screen, inside other

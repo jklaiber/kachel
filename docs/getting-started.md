@@ -1,5 +1,6 @@
 ---
 title: "Getting started"
+description: "Install Kachel, a tiling window manager for macOS, with Homebrew, allow Accessibility, and learn the first keys."
 ---
 
 ## Install

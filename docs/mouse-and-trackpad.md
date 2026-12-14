@@ -1,5 +1,6 @@
 ---
 title: "Mouse and trackpad"
+description: "Resize, swap and move tiled windows with the mouse, and swipe between workspaces with the trackpad."
 ---
 
 ## Mouse

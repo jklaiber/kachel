@@ -1,5 +1,6 @@
 ---
 title: "Architecture"
+description: "How Kachel works inside: the model of your workspaces, the window manager that makes the screen match it, and how it talks to macOS."
 ---
 
 How Kachel works inside, for anyone who wants to change it. For building,

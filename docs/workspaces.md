@@ -1,5 +1,6 @@
 ---
 title: "Workspaces and displays"
+description: "Nine workspaces shared by all your displays, without macOS Spaces: switching, swapping and pinning them to a display."
 ---
 
 ## The model

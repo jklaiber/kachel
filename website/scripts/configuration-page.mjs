@@ -7,6 +7,7 @@ const root = new URL('../../', import.meta.url);
 const yaml = readFileSync(new URL('config.example.yaml', root), 'utf8').trimEnd();
 writeFileSync(new URL('docs/configuration.md', root), `---
 title: "Configuration reference"
+description: "The complete default config.yaml of Kachel, with every option and its explanation."
 editUrl: https://github.com/jklaiber/kachel/edit/main/config.example.yaml
 ---
 

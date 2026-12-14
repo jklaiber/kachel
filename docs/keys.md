@@ -1,5 +1,6 @@
 ---
 title: "Keys"
+description: "Every keyboard shortcut and command in Kachel, how to change them, and how to keep one Option key for typing."
 ---
 
 `mod` is **Option** (⌥) by default (`mod:` changes it: `alt`, `ctrl+alt`,

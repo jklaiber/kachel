@@ -1,5 +1,6 @@
 ---
 title: "Command line"
+description: "The kachel command: switch workspaces, run any command and ask what's where, from scripts, launchers and other bars."
 ---
 
 Homebrew installs a `kachel` command next to the app. It talks to the running

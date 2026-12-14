@@ -1,5 +1,6 @@
 ---
 title: "The bar menu"
+description: "Press one key and the bar becomes a launcher, like dmenu: windows, apps, commands and your own scripts."
 ---
 
 Press **mod-d** and the bar of the display you're on turns into a menu,

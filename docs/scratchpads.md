@@ -1,5 +1,6 @@
 ---
 title: "Scratchpads"
+description: "A terminal or notes window on one key, floating over any workspace, like xmonad's NamedScratchpad."
 ---
 
 A scratchpad is a window you summon with one key, like xmonad's

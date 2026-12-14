@@ -1,5 +1,6 @@
 ---
 title: "Layouts"
+description: "Kachel's tiling layouts for macOS, from Tall and Three-column to BSP and Full, and how to choose them per workspace."
 ---
 
 `mod-shift-space` cycles through the layouts listed in `layouts:`; each

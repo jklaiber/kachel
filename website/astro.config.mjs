@@ -17,6 +17,13 @@ export default defineConfig({
       description: 'A tiling window manager for macOS: the workflow of a Linux tiling window manager, the feel of a Mac app.',
       logo: { src: '../docs/images/icon.svg' },
       favicon: '/favicon.svg',
+      // The picture a shared link shows (scripts/og-image.swift draws it).
+      head: [
+        { tag: 'meta', attrs: { property: 'og:image', content: 'https://kachel.app/og.png' } },
+        { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+        { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
+        { tag: 'meta', attrs: { property: 'og:image:alt', content: 'Kachel: every window in its place. A Mac desktop with three tiled windows and the bar.' } },
+      ],
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/jklaiber/kachel' }],
       editLink: { baseUrl: 'https://github.com/jklaiber/kachel/edit/main/' },
       routeMiddleware: './src/routeData.ts',

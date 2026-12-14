@@ -1,5 +1,6 @@
 ---
 title: "Coming from xmonad, Amethyst, skhd or AeroSpace"
+description: "Switching to Kachel from xmonad, Amethyst, skhd or AeroSpace: your commands, keys and settings, and what they're called here."
 ---
 
 Kachel's workspace model is xmonad's; its default keys follow Amethyst

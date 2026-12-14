@@ -1,5 +1,6 @@
 ---
 title: "Troubleshooting"
+description: "When shortcuts or tiling don't work: the Accessibility permission, taken shortcuts, apps that hang, and the log."
 ---
 
 ## Nothing happens

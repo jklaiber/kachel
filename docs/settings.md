@@ -1,5 +1,6 @@
 ---
 title: "Settings and config.yaml"
+description: "Set Kachel up in its settings window or in config.yaml. Changes apply as soon as you save."
 ---
 
 Everything Kachel does is set in **`~/.config/kachel/config.yaml`**. Kachel writes

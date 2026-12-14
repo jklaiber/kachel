@@ -1,5 +1,6 @@
 ---
 title: "Window search and app rules"
+description: "Find any open window by typing, and decide where each app's windows open and whether they float."
 ---
 
 ## Window search

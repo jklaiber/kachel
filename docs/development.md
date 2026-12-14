@@ -1,5 +1,6 @@
 ---
 title: "Development"
+description: "Build, test and run Kachel from source: a Swift package that needs macOS 26 and Xcode 26 or its Command Line Tools."
 ---
 
 Kachel is a Swift package: one app, one library with the model, and tests for
