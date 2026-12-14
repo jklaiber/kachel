@@ -532,6 +532,15 @@ footer .grow { flex: 1; }
 @media (max-width: 760px) { .bm-script { grid-template-columns: 1fr; } .bm-hint, .bm-lay { display: none; } }
 @media (prefers-reduced-motion: reduce) { .bm-typed::after { animation: none; } }
 
+/* the demo video */
+.film { position: relative; max-width: 960px; margin: 32px auto 0; border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); background: #0c1512; }
+.film video { display: block; width: 100%; height: auto; }
+.film button { position: absolute; inset: 0; width: 100%; border: 0; padding: 0; background: transparent; color: #1d7d5f; cursor: pointer; display: grid; place-items: center; }
+.film button[hidden] { display: none; }
+.film button svg { width: clamp(56px, 10vw, 88px); padding: clamp(12px, 2.2vw, 20px); border-radius: 50%; background: #fff; box-shadow: 0 8px 40px rgba(0,0,0,.5); transition: transform .2s; }
+.film button:hover svg { transform: scale(1.06); }
+.film button:focus-visible { outline: 3px solid var(--green-2); outline-offset: -3px; border-radius: 18px; }
+
 /* settings: the window, its sidebar clickable */
 .sstage { position: relative; max-width: 880px; width: 100%; margin: 26px auto 0; line-height: 0; }
 .sstage img { width: 100%; height: auto; display: block; border-radius: 0; margin: 0; padding: 0; transition: opacity .3s; }
@@ -609,6 +618,18 @@ footer .grow { flex: 1; }
   </div>
   <p class="try">It's live: click the desktop and use the keys (Option is optional here).</p>
 </div>
+
+<section class="alt" id="video">
+  <div class="wrap center reveal">
+    <p class="kicker">Video</p>
+    <h2>Kachel in 30 seconds.</h2>
+    <p class="sub">Windows tiling as they open, layouts, workspaces, the bar menu, two displays and a desk with its own layouts. An animation drawn by Kachel, without sound.</p>
+    <div class="film">
+      <video id="film" src={`${home}kachel.mp4`} poster={`${home}kachel-poster.jpg`} width="1920" height="1080" controls playsinline muted preload="none" aria-label="Kachel in 30 seconds: windows tile as they open, one shortcut changes the layout, workspaces switch instantly, the bar menu finds a window, two displays swap workspaces, and plugging in at a desk changes the layout."></video>
+      <button id="filmplay" aria-label="Play the video" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l12-7z" fill="currentColor"/></svg></button>
+    </div>
+  </div>
+</section>
 
 <section id="workspaces">
   <div class="wrap center reveal">
@@ -915,6 +936,14 @@ kachel <span class="k">"shift 9 --window $id; toggle-float --window $id"</span><
 </footer>
 
 <script is:inline>
+// The demo video: one big play button, then the browser's own controls.
+{
+  const film = document.getElementById('film'), play = document.getElementById('filmplay');
+  film.controls = false;
+  play.hidden = false;
+  play.onclick = () => { play.hidden = true; film.controls = true; film.focus(); film.play(); };
+}
+
 // ---------- the live desktop ----------
 const desk = document.getElementById('desk');
 const APPS = [

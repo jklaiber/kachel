@@ -103,6 +103,10 @@ The images in these docs are drawn by Kachel itself, with made-up windows and
 our own wallpaper: `./scripts/screenshots.sh` renders them into
 `docs/images/screenshots/`.
 
+The demo video on the home page and its picture in the README are drawn the
+same way: change the scenes in `Sources/Kachel/ScreenshotsVideo.swift`, then
+run `./scripts/video.sh`.
+
 ## Documentation
 
 These pages live in `docs/` as Markdown. The website around them is in

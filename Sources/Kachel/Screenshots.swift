@@ -92,6 +92,11 @@ enum Screenshots {
     /// ranking, over made-up windows, apps and Kachel's own commands.
     static func drawBarMenu(query: String) {
         wallpaper(NSRect(x: 0, y: 0, width: 760, height: 46), offset: CGPoint(x: -120, y: -600))
+        barMenu(query: query, width: 760, height: 34, y: 6)
+    }
+
+    /// The open menu itself, `y` above the bottom (also in the video).
+    static func barMenu(query: String, width: CGFloat, height: CGFloat, y bottom: CGFloat) {
         let windows: [(String, String, String, NSImage)] = [
             ("Terminal", "kachel — zsh", "1", appIcon("terminal", .darkGray)),
             ("Safari", "Kachel — a tiling window manager", "1", appIcon("safari", .systemBlue)),
@@ -116,14 +121,14 @@ enum Screenshots {
                                    layouts: ["tall", "wide", "three-column", "column", "full"].compactMap(LayoutKind.init(configName:)))
         let shown = Launcher.results(query, in: items)
         let font = NSFont.menuBarFont(ofSize: 14)
-        let strip = MenuStrip(frame: NSRect(x: 0, y: 0, width: 760, height: 34))
+        let strip = MenuStrip(frame: NSRect(x: 0, y: 0, width: width, height: height))
         strip.font = font
         strip.appearance = dark
         strip.set(prompt: "", items: shown, selected: 0, hint: false, icon: { item in
             if let i = icons[item.key] { return i }
             return NSImage(systemSymbolName: "square.grid.3x3.square", accessibilityDescription: nil)
         })
-        place(strip, at: NSPoint(x: 0, y: 6))
+        place(strip, at: NSPoint(x: 0, y: bottom))
         // What you typed, where the field is, with the bar text's shadow.
         let shadow = NSShadow()
         shadow.shadowColor = NSColor.black.withAlphaComponent(0.35)
@@ -131,7 +136,7 @@ enum Screenshots {
         shadow.shadowOffset = NSSize(width: 0, height: -0.5)
         let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.white, .shadow: shadow]
         let lineH = font.ascender - font.descender
-        let y = (6 + 17 - lineH / 2).rounded()
+        let y = (bottom + height / 2 - lineH / 2).rounded()
         (query as NSString).draw(at: CGPoint(x: strip.fieldX + 2, y: y), withAttributes: attrs)
         let caretX = strip.fieldX + 3 + (query as NSString).size(withAttributes: attrs).width
         NSColor.white.setFill()
@@ -234,7 +239,7 @@ enum Screenshots {
         _ = rect
     }
 
-    static func menuBar(width: CGFloat, top: CGFloat) {
+    static func menuBar(width: CGFloat, top: CGFloat, app: String = "Terminal") {
         let h: CGFloat = 24
         let font = NSFont.menuBarFont(ofSize: 13)
         let bold = NSFont.systemFont(ofSize: 13, weight: .semibold)
@@ -245,7 +250,7 @@ enum Screenshots {
             apple.draw(in: NSRect(x: x, y: y, width: apple.size.width, height: apple.size.height))
             x += apple.size.width + 18
         }
-        for (i, item) in ["Terminal", "Shell", "Edit", "View", "Window", "Help"].enumerated() {
+        for (i, item) in ([app] + (app == "Terminal" ? ["Shell"] : ["File"]) + ["Edit", "View", "Window", "Help"]).enumerated() {
             let a: [NSAttributedString.Key: Any] = [.font: i == 0 ? bold : font, .foregroundColor: NSColor.white]
             (item as NSString).draw(at: NSPoint(x: x, y: y), withAttributes: a)
             x += (item as NSString).size(withAttributes: a).width + 18
@@ -256,7 +261,7 @@ enum Screenshots {
                                  withAttributes: a)
     }
 
-    enum WindowKind { case terminal([(String, String)]), browser, notes }
+    enum WindowKind { case terminal([(String, String)]), browser, notes, custom((NSRect) -> Void) }
 
     /// A plain dark window with traffic lights and some content.
     static func window(_ r: NSRect, title: String, kind: WindowKind) {
@@ -271,7 +276,7 @@ enum Screenshots {
         body.fill()
         NSGraphicsContext.restoreGraphicsState()
         NSGraphicsContext.saveGraphicsState()
-        body.setClip()
+        body.addClip()
         let titleH: CGFloat = 30
         NSColor(srgbRed: 0.17, green: 0.17, blue: 0.19, alpha: 1).setFill()
         NSRect(x: r.minX, y: r.maxY - titleH, width: r.width, height: titleH).fill()
@@ -282,7 +287,7 @@ enum Screenshots {
         let ta: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 13, weight: .semibold),
                                                  .foregroundColor: NSColor.secondaryLabelColor]
         let tw = (title as NSString).size(withAttributes: ta).width
-        (title as NSString).draw(at: NSPoint(x: r.midX - tw / 2, y: r.maxY - titleH / 2 - 8), withAttributes: ta)
+        (title as NSString).draw(at: NSPoint(x: max(r.midX - tw / 2, r.minX + 78), y: r.maxY - titleH / 2 - 8), withAttributes: ta)
 
         let content = NSRect(x: r.minX + 18, y: r.minY + 16, width: r.width - 36, height: r.height - titleH - 30)
         switch kind {
@@ -305,6 +310,8 @@ enum Screenshots {
             }
             NSColor.white.withAlphaComponent(0.8).setFill()
             NSRect(x: content.minX + lastWidth + 1, y: y + 24 + 1, width: 8, height: 15).fill()   // cursor after the last prompt
+        case .custom(let draw):
+            draw(content)
         case .browser:
             NSColor.white.withAlphaComponent(0.08).setFill()
             NSBezierPath(roundedRect: NSRect(x: content.minX + 60, y: content.maxY - 8, width: content.width - 120, height: 22),

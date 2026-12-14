@@ -47,6 +47,12 @@ if let i = CommandLine.arguments.firstIndex(of: "--render-screenshots") {
     do { try Screenshots.render(to: URL(fileURLWithPath: dir)) } catch { print("error: \(error)"); exit(1) }
     exit(0)
 }
+// The demo video: `Kachel --render-video kachel.mp4` (see ScreenshotsVideo.swift).
+if let i = CommandLine.arguments.firstIndex(of: "--render-video") {
+    let file = CommandLine.arguments.count > i + 1 ? CommandLine.arguments[i + 1] : "kachel.mp4"
+    do { try Screenshots.renderVideo(to: URL(fileURLWithPath: file)) } catch { print("error: \(error)"); exit(1) }
+    exit(0)
+}
 // A `kachel` command that hangs up before its answer must not end Kachel
 // (writing to a closed connection raises SIGPIPE, which quits by default).
 signal(SIGPIPE, SIG_IGN)

@@ -16,7 +16,7 @@ like System Settings, or in a YAML file. No turning off SIP, no fighting with
 Spaces. New to tiling? **A built-in tour** has you try each thing once, with
 your own keys and windows.
 
-![Kachel: three tiled windows, the focused one framed in orange, Kachel's bar along the bottom](docs/images/screenshots/desktop.png)
+[![Watch Kachel in 30 seconds: windows tiling, layouts, workspaces and two displays swapping](docs/images/video.jpg)](https://kachel.app/#video)
 
 If you know xmonad: the same workspace model. Nine workspaces are shared by all
 displays, each display shows one of them, and `greedyView` decides what
