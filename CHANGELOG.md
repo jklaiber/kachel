@@ -7,6 +7,10 @@ taken from its section here.
 
 ## [Unreleased]
 
+## [0.1.42] - 2026-12-14
+
+A disk image for installing without Homebrew.
+
 ### Added
 - A disk image for installing without Homebrew: `Kachel.dmg` with every release. Kachel isn't notarized by Apple, so macOS blocks the first start; [Getting started](https://kachel.app/getting-started/#without-homebrew) shows how to open it.
 
@@ -825,7 +829,8 @@ First release.
 - Configuration in `~/.config/kachel/config.yaml`, applied on save.
 - Homebrew: `brew install --cask jklaiber/tap/kachel`.
 
-[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.41...HEAD
+[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.42...HEAD
+[0.1.42]: https://github.com/jklaiber/kachel/compare/v0.1.41...v0.1.42
 [0.1.41]: https://github.com/jklaiber/kachel/compare/v0.1.40...v0.1.41
 [0.1.40]: https://github.com/jklaiber/kachel/compare/v0.1.39...v0.1.40
 [0.1.39]: https://github.com/jklaiber/kachel/compare/v0.1.38...v0.1.39
