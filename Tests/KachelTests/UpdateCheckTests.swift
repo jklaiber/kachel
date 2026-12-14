@@ -39,6 +39,18 @@ final class UpdateCheckTests: XCTestCase {
         XCTAssertNil(sent[0].value(forHTTPHeaderField: "If-None-Match"), "nothing to compare with yet")
     }
 
+    /// `brew upgrade` is only offered when Homebrew installed Kachel.
+    func testKnowsWhetherHomebrewInstalledIt() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let rooms = [dir.appendingPathComponent("a").path, dir.appendingPathComponent("b").path]
+        XCTAssertFalse(UpdateCheck.installedWithHomebrew(caskrooms: rooms), "no Homebrew")
+        try FileManager.default.createDirectory(atPath: rooms[1] + "/other", withIntermediateDirectories: true)
+        XCTAssertFalse(UpdateCheck.installedWithHomebrew(caskrooms: rooms), "Homebrew, without Kachel")
+        try FileManager.default.createDirectory(atPath: rooms[1] + "/kachel", withIntermediateDirectories: true)
+        XCTAssertTrue(UpdateCheck.installedWithHomebrew(caskrooms: rooms))
+    }
+
     func testUpToDate() {
         let u = makeCheck(running: "0.1.23")
         answers = [(200, "v0.1.23")]

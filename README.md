@@ -35,6 +35,11 @@ Kachel runs on macOS 26 (Tahoe) or newer, on Apple Silicon and Intel Macs.
 brew install --cask jklaiber/tap/kachel
 ```
 
+No Homebrew? Download
+[Kachel.dmg](https://github.com/jklaiber/kachel/releases/latest/download/Kachel.dmg).
+Kachel isn't notarized by Apple, so macOS blocks the first start:
+[how to open it](https://kachel.app/getting-started/#without-homebrew).
+
 Open Kachel and grant Accessibility; the welcome window walks you through it and
 checks the macOS settings that get in the way. Quit Amethyst, yabai or AeroSpace
 first. Upgrades keep the permission.

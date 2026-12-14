@@ -30,6 +30,7 @@ jobs:
           if [ "${{ matrix.os }}" = "macos-26-intel" ]; then swift test --skip UITests --skip BarWidgetTests
           else swift test; fi
       - run: ./scripts/bundle.sh
+      - run: ./scripts/make-dmg.sh
       - name: Start the app
         if: matrix.os != 'macos-26-intel'
         run: ./scripts/smoke-test.sh

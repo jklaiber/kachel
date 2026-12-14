@@ -23,7 +23,16 @@ final class UpdateCheck: ObservableObject {
 
     static let interval: TimeInterval = 3600
     static let upgradeCommand = "brew update && brew upgrade --cask kachel"
+    /// The latest release's disk image, for a Kachel that Homebrew didn't install.
+    static let download = URL(string: "https://github.com/jklaiber/kachel/releases/latest/download/Kachel.dmg")!
+    static let downloadSteps = "Quit Kachel, open the disk image and drag Kachel to Applications, replacing the old one."
     static let api = URL(string: "https://api.github.com/repos/jklaiber/kachel/releases/latest")!
+
+    /// Homebrew keeps a folder for each cask it installed (its place differs
+    /// on Apple silicon and Intel). Without one, `brew upgrade` can't help.
+    static func installedWithHomebrew(caskrooms: [String] = ["/opt/homebrew/Caskroom", "/usr/local/Caskroom"]) -> Bool {
+        caskrooms.contains { FileManager.default.fileExists(atPath: $0 + "/kachel") }
+    }
 
     /// The request itself; tests answer it themselves.
     typealias Fetch = (URLRequest, @escaping (Data?, HTTPURLResponse?, Error?) -> Void) -> Void
@@ -152,17 +161,18 @@ final class UpdateCheck: ObservableObject {
         guard let r = available else { return }
         let a = NSAlert()
         a.messageText = "Kachel \(r.version) is available"
-        a.informativeText = "You have \(version()). To upgrade, run this in Terminal:\n\n"
-            + "\(Self.upgradeCommand)\n\n"
-            + "Your config and workspaces stay as they are."
-        a.addButton(withTitle: "Copy Command")
+        let homebrew = Self.installedWithHomebrew()
+        a.informativeText = "You have \(version()). "
+            + (homebrew ? "To upgrade, run this in Terminal:\n\n\(Self.upgradeCommand)" : "To upgrade, download it. \(Self.downloadSteps)")
+            + "\n\nYour config and workspaces stay as they are."
+        a.addButton(withTitle: homebrew ? "Copy Command" : "Download")
         a.addButton(withTitle: "Release Notes")
         a.addButton(withTitle: "Later")
         NSApp.comeForward()
         a.window.orderFrontRegardless()
         switch a.runModal() {
         case .alertFirstButtonReturn:
-            Self.copyCommand()
+            if homebrew { Self.copyCommand() } else { NSWorkspace.shared.open(Self.download) }
         case .alertSecondButtonReturn:
             NSWorkspace.shared.open(r.notes)
         default:

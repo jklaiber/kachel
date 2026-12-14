@@ -7,6 +7,12 @@ taken from its section here.
 
 ## [Unreleased]
 
+### Added
+- A disk image for installing without Homebrew: `Kachel.dmg` with every release. Kachel isn't notarized by Apple, so macOS blocks the first start; [Getting started](https://kachel.app/getting-started/#without-homebrew) shows how to open it.
+
+### Changed
+- When a newer version is out and Kachel wasn't installed with Homebrew, it offers the download instead of the `brew` command.
+
 ## [0.1.41] - 2026-12-09
 
 Display setups can come back the way you left them, a detailed log for bug reports, and the website moves to kachel.app.

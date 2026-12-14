@@ -1,6 +1,6 @@
 ---
 title: "Getting started"
-description: "Install Kachel, a tiling window manager for macOS, with Homebrew, allow Accessibility, and learn the first keys."
+description: "Install Kachel, a tiling window manager for macOS, with Homebrew or as a download, allow Accessibility, and learn the first keys."
 ---
 
 ## Install
@@ -10,12 +10,32 @@ brew install --cask jklaiber/tap/kachel
 open -a Kachel
 ```
 
-Or download `Kachel-<version>.zip` from the
-[releases](https://github.com/jklaiber/kachel/releases) (one app for Apple Silicon
-and Intel) and move `Kachel.app` to `/Applications`. Requires macOS 26 (Tahoe) or newer:
-Kachel is built around its Liquid Glass.
+Requires macOS 26 (Tahoe) or newer, on Apple Silicon or Intel: Kachel is built
+around its Liquid Glass.
+
+### Without Homebrew
+
+1. Download [Kachel.dmg](https://github.com/jklaiber/kachel/releases/latest/download/Kachel.dmg),
+   open it and drag **Kachel** to **Applications**.
+2. Open Kachel. macOS says it couldn't verify the app and doesn't open it:
+   click **Done**.
+3. Open **System Settings → Privacy & Security**, scroll down to the message
+   about Kachel, click **Open Anyway** and confirm.
+
+:::note[Why macOS blocks it]
+Apple only vouches for apps from its paid developer program, and Kachel isn't
+in it. Kachel is signed with its own certificate, the
+[source code](https://github.com/jklaiber/kachel) is public, and every release
+is built from it on GitHub. With Homebrew you skip these steps: it opens
+Kachel without the question.
+:::
+
+The [`kachel` command](/command-line/) comes with Homebrew only; without it,
+the app does the same with `--ctl`.
 
 ## Upgrade
+
+With Homebrew:
 
 ```bash
 brew update && brew upgrade --cask kachel
@@ -25,6 +45,10 @@ brew update && brew upgrade --cask kachel
 last day yet and says the latest version is already installed. Which version you
 have: **About Kachel** in the bar's right-click menu (Settings → About), or
 `/Applications/Kachel.app/Contents/MacOS/Kachel --version`.
+
+Without Homebrew: quit Kachel, download the new
+[Kachel.dmg](https://github.com/jklaiber/kachel/releases/latest/download/Kachel.dmg)
+and drag it over the old one. macOS may ask for **Open Anyway** again.
 
 :::note[Accessibility and upgrades]
 Since 0.1.18 every release is signed with the same certificate, so upgrades

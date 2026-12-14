@@ -135,7 +135,8 @@ layout. A new layout needs its picture there.
 2. `git tag -a v0.1.8 -m "Kachel 0.1.8" && git push origin v0.1.8`
 
 The release workflow tests, builds the universal app, publishes the GitHub
-release with that changelog section as its notes, and updates the Homebrew cask
+release with that changelog section as its notes, a zip (for Homebrew) and
+`Kachel.dmg` (`./scripts/make-dmg.sh`), and updates the Homebrew cask
 in `jklaiber/homebrew-tap`. A version without a changelog entry isn't released.
 The [Changelog](/changelog/) page on the website is made from
 `CHANGELOG.md` at every build, so it follows by itself.

@@ -47,18 +47,19 @@ jobs:
           lipo -archs build/Kachel.app/Contents/MacOS/Kachel
           codesign -d -r- build/Kachel.app
           ditto -c -k --sequesterRsrc --keepParent build/Kachel.app "Kachel-$V.zip"
+          ./scripts/make-dmg.sh
           echo "V=$V" >> "$GITHUB_ENV"
           echo "SHA=$(shasum -a 256 "Kachel-$V.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Re-runs replace the zip instead of failing on the existing release.
+          # Re-runs replace the files instead of failing on the existing release.
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "Kachel-$V.zip" --clobber
+            gh release upload "$GITHUB_REF_NAME" "Kachel-$V.zip" build/Kachel.dmg --clobber
             gh release edit "$GITHUB_REF_NAME" --title "Kachel $V" --notes-file notes.md
           else
-            gh release create "$GITHUB_REF_NAME" "Kachel-$V.zip" --title "Kachel $V" --notes-file notes.md
+            gh release create "$GITHUB_REF_NAME" "Kachel-$V.zip" build/Kachel.dmg --title "Kachel $V" --notes-file notes.md
           fi
       - name: Update the Homebrew cask
         if: env.TAP_GITHUB_TOKEN != ''

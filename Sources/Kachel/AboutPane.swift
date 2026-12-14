@@ -69,16 +69,21 @@ struct AboutPane: View {
         if ReleaseVersion(AppVersion.string) == nil {
             explained("Development build", "Built from the source code: there's no release to compare it with.")
         } else if let r = updates.available {
+            let homebrew = UpdateCheck.installedWithHomebrew()
             LabeledContent {
                 HStack {
-                    Button("Copy Command") { UpdateCheck.copyCommand() }
+                    if homebrew {
+                        Button("Copy Command") { UpdateCheck.copyCommand() }
+                    } else {
+                        Button("Download") { NSWorkspace.shared.open(UpdateCheck.download) }
+                    }
                     Button("Release Notes") { NSWorkspace.shared.open(r.notes) }
                 }
             } label: {
                 Label { Text("Kachel \(r.version.description) is available") } icon: {
                     Image(systemName: "arrow.down.circle.fill").foregroundStyle(.blue)
                 }
-                Text("Upgrade in Terminal: \(UpdateCheck.upgradeCommand)").textSelection(.enabled)
+                Text(homebrew ? "Upgrade in Terminal: \(UpdateCheck.upgradeCommand)" : UpdateCheck.downloadSteps).textSelection(.enabled)
             }
         } else {
             LabeledContent {

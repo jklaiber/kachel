@@ -93,7 +93,7 @@ check-for-updates: true      # once an hour, look up the latest release on GitHu
 
 With `check-for-updates`, Kachel looks once an hour and after your Mac wakes.
 A newer version shows up at the top of the bar's menu and in Settings → About,
-with the command to upgrade (Homebrew has it as soon as the release is out). It
-only asks GitHub which release is the latest; nothing about you or your Mac is
-sent. **Check for Updates…** in the menus (or **Check Now** in Settings →
+with the command to upgrade (Homebrew has it as soon as the release is out), or
+a download if you installed Kachel without Homebrew. It only
+asks GitHub which release is the latest; nothing about you or your Mac is sent. **Check for Updates…** in the menus (or **Check Now** in Settings →
 About) looks right away, also with the automatic check off.
