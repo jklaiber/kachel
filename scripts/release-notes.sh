@@ -36,7 +36,8 @@ brew install --cask jklaiber/tap/kachel     # first time
 brew update && brew upgrade --cask kachel   # from an earlier version
 \`\`\`
 
-Or download \`Kachel-$V.zip\` below (universal: Apple Silicon and Intel).
+Or download \`Kachel.dmg\` below (universal: Apple Silicon and Intel). macOS
+blocks its first start: [how to open it](https://kachel.app/getting-started/#without-homebrew).
 On first install, grant Accessibility under System Settings → Privacy & Security
 → Accessibility. Upgrades keep it (since 0.1.18; coming from an older version,
 macOS asks once more).
