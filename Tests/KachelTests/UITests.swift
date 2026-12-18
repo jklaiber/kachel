@@ -116,6 +116,38 @@ final class UITests: XCTestCase {
         try Snapshot.check(Snapshot.image(size: NSSize(width: 720, height: 230), Screenshots.drawRulePicker), "app-rule")
     }
 
+    /// The bar menu: just opened, typing, a script's argument, nothing found,
+    /// and a bar too narrow for the chosen match; dark and light.
+    func testBarMenuStrip() throws {
+        func win(_ id: WindowID, _ app: String, _ title: String, _ ws: String, _ focused: Bool = false) -> Launcher.Item {
+            .window(id: id, pid: 0, app: app, title: title, workspace: ws, focused: focused)
+        }
+        let items = [win(1, "Safari", "Kachel docs", "1"), win(2, "Notes", "Ideas for the weekend", "3"),
+                     win(3, "Terminal", "zsh", "web"), win(4, "Terminal", "server", "2", true)]
+            + ["Notes", "Numbers", "Safari"].map { Launcher.Item(title: $0, kind: .app(path: "/Applications/\($0).app")) }
+            + [Launcher.Item(title: "Show scratchpad notes", kind: .command("scratchpad notes"))]
+        func strip(_ query: String, prompt: String = "", hint: Bool = false, width: CGFloat = 900,
+                   _ shown: [Launcher.Item]? = nil, move: Int = 0) -> MenuStrip {
+            let v = MenuStrip(frame: NSRect(x: 0, y: 0, width: width, height: 30))
+            v.solid = true
+            v.set(prompt: prompt, items: shown ?? Launcher.results(query, in: items), query: query, hint: hint,
+                  icon: { if case .choice = $0.kind { return nil }; return Screenshots.appIcon("star.fill", .systemBlue) })
+            v.makeRoom(for: query)
+            if move != 0 { v.move(move) }
+            return v
+        }
+        let choices = ["Sam Huber", "Sven Roth"].map { Launcher.Item(title: $0, kind: .choice) }
+        for (name, look) in [("dark", NSAppearance.Name.darkAqua), ("light", .aqua)] {
+            let rows = [strip(""), strip("no"), strip("no", move: 1), strip("s", prompt: "call", choices), strip("qqq"), strip("no", width: 220)]
+            let all = NSView(frame: NSRect(x: 0, y: 0, width: 900, height: CGFloat(rows.count) * 34))
+            for (i, r) in rows.enumerated() { r.frame.origin.y = all.frame.height - CGFloat(i + 1) * 34; all.addSubview(r) }
+            let image = Snapshot.image(of: all, appearance: NSAppearance(named: look))
+            XCTAssertEqual(rows[5].hits.map(\.1), [0], "the chosen match shows, cut off")
+            XCTAssertLessThanOrEqual(rows[5].hits[0].0.maxX, 220)
+            try Snapshot.check(image, "bar-menu-\(name)")
+        }
+    }
+
     // MARK: - SwiftUI windows
 
     func testWelcomeWindow() throws {

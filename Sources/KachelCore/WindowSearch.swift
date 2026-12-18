@@ -45,16 +45,19 @@ public enum WindowSearch {
 
     /// Subsequence match with bonuses for consecutive letters and word starts.
     /// nil when the letters don't all appear in order.
-    public static func score(_ query: String, in text: String) -> Int? {
+    public static func score(_ query: String, in text: String) -> Int? { match(query, in: text)?.score }
+
+    /// The score, and which letters of `text` (by position) matched.
+    public static func match(_ query: String, in text: String) -> (score: Int, letters: [Int])? {
         let q = Array(query.lowercased())
-        guard !q.isEmpty else { return 0 }
+        guard !q.isEmpty else { return (0, []) }
         let orig = Array(text)
         let t = orig.map { Character($0.lowercased()) }
 
         // Try every start position of the first letter; keep the best.
-        var best: Int?
+        var best: (score: Int, letters: [Int])?
         for start in t.indices where t[start] == q[0] {
-            var qi = 0, score = 0, last = -2
+            var qi = 0, score = 0, last = -2, letters: [Int] = []
             var i = start
             while i < t.count, qi < q.count {
                 if t[i] == q[qi] {
@@ -64,13 +67,14 @@ public enum WindowSearch {
                     else if orig[i].isUppercase, orig[i - 1].isLowercase { s += 6 }
                     score += s
                     last = i
+                    letters.append(i)
                     qi += 1
                 }
                 i += 1
             }
             guard qi == q.count else { break }      // later starts can't do better on coverage
             score -= start / 4                       // earlier matches read better
-            best = max(best ?? .min, score)
+            if best.map({ score > $0.score }) ?? true { best = (score, letters) }
         }
         return best
     }

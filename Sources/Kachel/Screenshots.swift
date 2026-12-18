@@ -119,22 +119,22 @@ enum Screenshots {
         }
         items += Launcher.commands(workspaces: (1...9).map(String.init), scratchpads: ["notes", "term"],
                                    layouts: ["tall", "wide", "three-column", "column", "full"].compactMap(LayoutKind.init(configName:)))
-        let shown = Launcher.results(query, in: items)
+        let shown = query.isEmpty ? [] : Launcher.results(query, in: items)
         let font = NSFont.menuBarFont(ofSize: 14)
         let strip = MenuStrip(frame: NSRect(x: 0, y: 0, width: width, height: height))
         strip.font = font
         strip.appearance = dark
-        strip.set(prompt: "", items: shown, selected: 0, hint: false, icon: { item in
+        strip.set(prompt: "", items: shown, query: query, hint: false, icon: { item in
             if let i = icons[item.key] { return i }
             return NSImage(systemSymbolName: "square.grid.3x3.square", accessibilityDescription: nil)
-        })
+        }, empty: query.isEmpty ? "" : "no match")
+        strip.makeRoom(for: query)
+        // The frosted glass, painted (offscreen views can't blur what's behind them).
+        NSColor(srgbRed: 0.13, green: 0.15, blue: 0.17, alpha: 0.78).setFill()
+        NSRect(x: 0, y: bottom, width: width, height: height).fill(using: .sourceOver)
         place(strip, at: NSPoint(x: 0, y: bottom))
-        // What you typed, where the field is, with the bar text's shadow.
-        let shadow = NSShadow()
-        shadow.shadowColor = NSColor.black.withAlphaComponent(0.35)
-        shadow.shadowBlurRadius = 2
-        shadow.shadowOffset = NSSize(width: 0, height: -0.5)
-        let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.white, .shadow: shadow]
+        // What you typed, where the field is.
+        let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.white]
         let lineH = font.ascender - font.descender
         let y = (bottom + height / 2 - lineH / 2).rounded()
         (query as NSString).draw(at: CGPoint(x: strip.fieldX + 2, y: y), withAttributes: attrs)

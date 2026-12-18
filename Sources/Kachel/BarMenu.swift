@@ -5,7 +5,7 @@ import KachelCore
 /// with what matches beside it on the same line. Nothing opens over your
 /// windows.
 ///
-///   🔍 saf     Safari   Safari Technology Preview
+///   🔍 saf   [Safari  Kachel docs 1]  Open Safari  Safari Technology Preview   1 of 3
 ///
 /// ←/→ or tab choose, ↩ runs, esc closes. A script that takes an argument
 /// ("call sam") gets it typed after its name: the prompt becomes `call ›`.
@@ -47,7 +47,10 @@ final class BarMenu: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     private var picking = false
     /// The script waiting for its argument, and the word that named it.
     private var argumentFor: (item: Launcher.Item, keyword: String)?
-    private var shown: [Launcher.Item] = []
+    private(set) var shown: [Launcher.Item] = []
+    /// ⇥ or ↓ with nothing typed: show what you used lately and your windows.
+    /// Until then the menu is only the prompt.
+    private var browsing = false
     /// While a script's argument has choices: what each shown one passes on.
     private var shownValues: [String] = []
     /// Choices printed by a script's `argumentN-choices` command, by
@@ -98,14 +101,16 @@ final class BarMenu: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         self.picking = picking
         self.host = host
         argumentFor = nil
+        browsing = false
         field.stringValue = ""
         let font = NSFont.menuBarFont(ofSize: host.fontSize)
         field.font = font
         strip.font = font
-        strip.transparent = host.fill == .none
         field.textColor = .labelColor
         panel.appearance = host.appearance
-        effect.isHidden = host.fill != .blur
+        // Frosted also over a transparent bar: what you read here is longer and
+        // dimmer than the bar's own text, and the wallpaper gets in its way.
+        effect.isHidden = host.fill == .solid
         strip.solid = host.fill == .solid
         panel.setFrame(host.frame, display: false)
         effect.frame = panel.contentView?.bounds ?? .zero
@@ -161,13 +166,16 @@ final class BarMenu: NSObject, NSTextFieldDelegate, NSWindowDelegate {
                 let matched = Launcher.results(pos.part, in: choices.map { Launcher.Item(title: $0.title, kind: .choice) })
                 shown = matched
                 shownValues = matched.map { m in choices.first { $0.title == m.title }?.value ?? m.title }
-                strip.set(prompt: a.keyword, items: shown, selected: 0, hint: false, icon: { _ in nil }, empty: "↩ \(s.title)")
+                strip.set(prompt: a.keyword, items: shown, query: pos.part, hint: false, icon: { _ in nil }, empty: "↩ \(s.title)")
             } else {
                 shown = [a.item]
-                strip.set(prompt: a.keyword, items: shown, selected: 0, hint: true, icon: icon)
+                strip.set(prompt: a.keyword, items: shown, query: "", hint: true, icon: icon)
             }
         } else {
-            shown = Launcher.results(text, in: items, recent: recent)
+            let nothingTyped = text.allSatisfy(\.isWhitespace)
+            if !nothingTyped { browsing = false }
+            let quiet = nothingTyped && !picking && !browsing
+            shown = quiet ? [] : Launcher.results(text, in: items, recent: recent)
             // "caffeinate 3h": that time first, even if it isn't one of the usual ones.
             if !picking, let k = Launcher.keepAwake(text) {
                 shown.removeAll { $0.key == k.key }
@@ -178,8 +186,8 @@ final class BarMenu: NSObject, NSTextFieldDelegate, NSWindowDelegate {
                 shown.insert(Launcher.Item(title: "= " + r, kind: .result(r)), at: 0)
             }
             field.placeholderString = nil
-            strip.set(prompt: prompt, items: shown, selected: 0, hint: false, icon: icon,
-                      empty: picking && !text.isEmpty ? "↩ \(text)" : "no match")
+            strip.set(prompt: prompt, items: shown, query: text, hint: false, icon: icon,
+                      empty: quiet ? "" : picking && !text.isEmpty ? "↩ \(text)" : "no match")
         }
         layoutField()
         speak()
@@ -224,14 +232,18 @@ final class BarMenu: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     }
 
     private func layoutField() {
+        strip.makeRoom(for: field.stringValue.isEmpty ? field.placeholderString ?? "" : field.stringValue)
         let h = ceil((field.font?.ascender ?? 12) - (field.font?.descender ?? -3)) + 2
         field.frame = NSRect(x: strip.fieldX, y: ((strip.bounds.height - h) / 2).rounded(), width: strip.fieldWidth, height: h)
     }
 
     private func speak() {
         if let a = argumentFor, shownValues.isEmpty { Access.announce("\(a.item.title), type the \(a.item.script?.arguments.first?.placeholder ?? "argument")"); return }
-        guard strip.selected < shown.count else { Access.announce("No match"); return }
-        Access.announce("\(shown[strip.selected].title), \(strip.selected + 1) of \(shown.count)")
+        guard strip.selected < shown.count else {
+            Access.announce(field.stringValue.isEmpty ? "Type to search" : "No match")
+            return
+        }
+        Access.announce("\(strip.looks[strip.selected].spoken), \(strip.selected + 1) of \(shown.count)")
     }
 
     // MARK: choosing
@@ -281,6 +293,9 @@ final class BarMenu: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         case #selector(NSResponder.moveRight(_:)), #selector(NSResponder.insertTab(_:)), #selector(NSResponder.moveDown(_:)):
             // Typing an argument: ← → move the caret; tab and ↓ go through its choices.
             if argumentFor != nil, sel == #selector(NSResponder.moveRight(_:)) || shownValues.isEmpty { return sel == #selector(NSResponder.insertTab(_:)) }
+            if argumentFor == nil, !picking, shown.isEmpty, field.stringValue.allSatisfy(\.isWhitespace) {
+                browsing = true; refilter(); return true
+            }
             strip.move(+1); speak(); return true
         case #selector(NSResponder.moveLeft(_:)), #selector(NSResponder.insertBacktab(_:)), #selector(NSResponder.moveUp(_:)):
             if argumentFor != nil, sel == #selector(NSResponder.moveLeft(_:)) || shownValues.isEmpty { return sel == #selector(NSResponder.insertBacktab(_:)) }
@@ -325,55 +340,50 @@ private final class MenuField: NSTextField {
     }
 }
 
-/// The prompt and the matches, drawn like the bar's own text.
+/// The prompt and the matches, drawn like the bar's own text: the chosen one
+/// in the pill the bar gives the workspace you're in.
 final class MenuStrip: NSView {
     var font = NSFont.menuBarFont(ofSize: 13)
-    var transparent = true
     var solid = false
     var onPick: ((Int) -> Void)?
     private(set) var selected = 0
+    private(set) var looks: [Launcher.Look] = []
     private var prompt = ""
     private var items: [Launcher.Item] = []
     private var hint = false
     private var empty = ""
     private var first = 0
     private var icon: (Launcher.Item) -> NSImage? = { _ in nil }
-    private var hits: [(CGRect, Int)] = []
+    private(set) var hits: [(CGRect, Int)] = []
 
     private let edge: CGFloat = 8
+    private let pad: CGFloat = 8
+    /// Between the parts of a match.
+    private let part: CGFloat = 6
+    private let between: CGFloat = 4
     var fieldX: CGFloat { edge + promptWidth + 6 }
-    var fieldWidth: CGFloat { min(260, max(140, bounds.width * 0.16)) }
-    private var promptWidth: CGFloat {
-        prompt.isEmpty ? ceil(font.pointSize) : ((prompt + " ›") as NSString).size(withAttributes: [.font: font]).width
+    private(set) var fieldWidth: CGFloat = 0
+    private var promptWidth: CGFloat { prompt.isEmpty ? ceil(font.pointSize) : textWidth(prompt + " ›") }
+    private var badgeFont: NSFont { .monospacedDigitSystemFont(ofSize: max(9, font.pointSize - 2.5), weight: .medium) }
+    private var countFont: NSFont { .monospacedDigitSystemFont(ofSize: max(9, font.pointSize - 1.5), weight: .regular) }
+
+    private func textWidth(_ s: String, _ f: NSFont? = nil) -> CGFloat { ceil((s as NSString).size(withAttributes: [.font: f ?? font]).width) }
+
+    /// The field is as wide as what's in it needs, in steps: the matches stand
+    /// right beside it and don't move at every letter.
+    func makeRoom(for text: String) {
+        let step = (font.pointSize * 4).rounded()
+        let wanted = max(1, ((textWidth(text) + 8) / step).rounded(.up)) * step
+        fieldWidth = min(wanted, max(step, (bounds.width * 0.4).rounded()))
+        needsDisplay = true
     }
 
-    /// The main menu's prompt: a magnifying glass the size and colour of the
-    /// prompt's text.
-    private func drawGlass(midY: CGFloat) {
-        let config = NSImage.SymbolConfiguration(pointSize: font.pointSize, weight: .regular)
-            .applying(.init(paletteColors: [.secondaryLabelColor]))
-        guard let img = NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: "Search")?
-            .withSymbolConfiguration(config) else { return }
-        let s = img.size
-        let r = CGRect(x: edge + (promptWidth - s.width) / 2, y: (midY - s.height / 2).rounded(), width: s.width, height: s.height)
-        if transparent {
-            NSGraphicsContext.saveGraphicsState()
-            let sh = NSShadow()
-            sh.shadowColor = NSColor.black.withAlphaComponent(0.35)
-            sh.shadowBlurRadius = 2
-            sh.shadowOffset = NSSize(width: 0, height: -0.5)
-            sh.set()
-            img.draw(in: r)
-            NSGraphicsContext.restoreGraphicsState()
-        } else {
-            img.draw(in: r)
-        }
-    }
-
-    func set(prompt: String, items: [Launcher.Item], selected: Int, hint: Bool,
+    func set(prompt: String, items: [Launcher.Item], query: String, hint: Bool,
              icon: @escaping (Launcher.Item) -> NSImage?, empty: String = "no match") {
-        self.prompt = prompt; self.items = items; self.selected = selected
+        self.prompt = prompt; self.items = items; self.selected = 0
         self.hint = hint; self.icon = icon; self.empty = empty
+        looks = Launcher.looks(items, query: query)
+        if hint { looks = looks.map { .init(name: "↩ " + $0.name) } }
         first = 0
         needsDisplay = true
     }
@@ -384,89 +394,109 @@ final class MenuStrip: NSView {
         needsDisplay = true
     }
 
-    private func attrs(_ color: NSColor) -> [NSAttributedString.Key: Any] {
-        var a: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
-        if transparent {
-            let s = NSShadow()
-            s.shadowColor = NSColor.black.withAlphaComponent(0.35)
-            s.shadowBlurRadius = 2
-            s.shadowOffset = NSSize(width: 0, height: -0.5)
-            a[.shadow] = s
-        }
-        return a
-    }
-
-    private func label(_ item: Launcher.Item) -> String {
-        guard hint, let s = item.script else { return MenuText.short(item.title, 48) }
-        return "↩ " + s.title
-    }
-
-    private func detail(_ item: Launcher.Item) -> String? { item.detail.map { "  " + $0 } }
+    private func badgeWidth(_ s: String) -> CGFloat { max(textWidth(s, badgeFont) + 7, font.pointSize + 2) }
 
     private func width(_ i: Int) -> CGFloat {
-        let t = (label(items[i]) as NSString).size(withAttributes: [.font: font]).width
-        let d = detail(items[i]).map { ($0 as NSString).size(withAttributes: [.font: font]).width } ?? 0
-        return ceil(t + d) + 16 + (icon(items[i]) == nil ? 0 : font.pointSize + 4)
+        let l = looks[i]
+        var w = 2 * pad + textWidth(l.name)
+        if icon(items[i]) != nil { w += font.pointSize + 1 + part }
+        if let v = l.verb { w += textWidth(v + " ") }
+        if let t = l.title { w += part + textWidth(t) }
+        if let b = l.badge { w += part + badgeWidth(b) }
+        return w
     }
 
     override func draw(_ dirtyRect: NSRect) {
         if solid { NSColor.windowBackgroundColor.setFill(); bounds.fill() }
         hits = []
         let midY = bounds.midY
-        let lineH = font.ascender - font.descender
-        func text(_ s: String, at x: CGFloat, _ color: NSColor) {
-            (s as NSString).draw(at: CGPoint(x: x, y: (midY - lineH / 2).rounded()), withAttributes: attrs(color))
+        func text(_ s: String, at x: CGFloat, _ color: NSColor, _ f: NSFont? = nil, letters: [Int] = []) {
+            let f = f ?? font
+            let a = NSMutableAttributedString(string: s, attributes: [.font: f, .foregroundColor: color])
+            let chars = Array(s)
+            for i in letters where i < chars.count {
+                let at = (String(chars[..<i]) as NSString).length
+                a.addAttributes([.underlineStyle: NSUnderlineStyle.single.rawValue, .underlineColor: color],
+                                range: NSRange(location: at, length: (String(chars[i]) as NSString).length))
+            }
+            a.draw(at: CGPoint(x: x, y: (midY - (f.ascender - f.descender) / 2).rounded()))
         }
-        if prompt.isEmpty { drawGlass(midY: midY) } else { text(prompt + " ›", at: edge, .secondaryLabelColor) }
+        func symbol(_ img: NSImage, in r: CGRect, _ color: NSColor) {
+            let tinted = NSImage(size: img.size, flipped: false) { r in
+                img.draw(in: r); color.set(); r.fill(using: .sourceIn); return true
+            }
+            tinted.draw(in: r)
+        }
+        if prompt.isEmpty {
+            let config = NSImage.SymbolConfiguration(pointSize: font.pointSize, weight: .regular)
+            if let img = NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: "Search")?.withSymbolConfiguration(config) {
+                let s = img.size
+                symbol(img, in: CGRect(x: edge + (promptWidth - s.width) / 2, y: (midY - s.height / 2).rounded(), width: s.width, height: s.height),
+                       .secondaryLabelColor)
+            }
+        } else {
+            text(prompt + " ›", at: edge, .secondaryLabelColor)
+        }
 
-        let start = fieldX + fieldWidth + 10
-        let end = bounds.width - edge
-        guard !items.isEmpty else { text(empty, at: start + 8, .tertiaryLabelColor); return }
+        let start = fieldX + fieldWidth + 4
+        var end = bounds.width - edge
+        guard !items.isEmpty else { text(empty, at: start + pad, .secondaryLabelColor); return }
+        if items.count > 1 {
+            // Where you are in them; room for the widest number, so nothing moves.
+            let count = "\(selected + 1) of \(items.count)"
+            text(count, at: end - textWidth(count, countFont), .secondaryLabelColor, countFont)
+            end -= textWidth("\(items.count) of \(items.count)", countFont) + 12
+        }
 
         // Like dmenu: the matches page along so the chosen one is always in sight.
         if selected < first { first = selected }
         while first < selected {
-            let w = (first...selected).reduce(CGFloat(0)) { $0 + width($1) + 4 }
-            if start + 14 + w <= end - 14 { break }
+            if start + (first...selected).reduce(-between, { $0 + width($1) + between }) <= end { break }
             first += 1
         }
-        var x = start + (first > 0 ? 14 : 0)
-        if first > 0 { text("‹", at: start, .tertiaryLabelColor) }
-        var i = first
-        while i < items.count {
-            let w = width(i)
-            if x + w > end - (i < items.count - 1 ? 14 : 0) { text("›", at: end - 8, .tertiaryLabelColor); break }
-            let r = CGRect(x: x, y: (midY - (lineH + 4) / 2).rounded(), width: w, height: lineH + 4)
+        let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        var x = start
+        for i in first..<items.count {
+            var w = width(i)
+            if x + w > end {
+                guard i == first, end - x > 40 else { break }      // the chosen one shows, cut off if need be
+                w = end - x
+            }
+            let r = CGRect(x: x, y: 3, width: w, height: bounds.height - 6)
             let on = i == selected
             if on {
-                NSColor.controlAccentColor.setFill()
+                NSColor.labelColor.withAlphaComponent(0.9).setFill()
                 NSBezierPath(roundedRect: r, xRadius: 5, yRadius: 5).fill()
             }
-            var tx = x + 8
+            let cutOut: NSColor = dark ? .black : .white
+            let main = on ? cutOut.withAlphaComponent(dark ? 0.85 : 1) : NSColor.labelColor
+            let dim = on ? cutOut.withAlphaComponent(dark ? 0.6 : 0.75) : NSColor.secondaryLabelColor
+            NSGraphicsContext.saveGraphicsState()
+            NSBezierPath(rect: r.insetBy(dx: w < width(i) ? pad / 2 : 0, dy: 0)).addClip()
+            let l = looks[i]
+            var tx = x + pad
             if let img = icon(items[i]) {
                 let s = font.pointSize + 1
                 let ir = CGRect(x: tx, y: (midY - s / 2).rounded(), width: s, height: s)
-                if img.isTemplate {
-                    let tinted = img.copy() as! NSImage
-                    tinted.lockFocus()
-                    (on ? NSColor.white : NSColor.secondaryLabelColor).set()
-                    NSRect(origin: .zero, size: tinted.size).fill(using: .sourceAtop)
-                    tinted.unlockFocus()
-                    tinted.draw(in: ir)
-                } else {
-                    img.draw(in: ir)
-                }
-                tx += s + 4
+                if img.isTemplate { symbol(img, in: ir, dim) } else { img.draw(in: ir) }
+                tx += s + part
             }
-            let l = label(items[i])
-            text(l, at: tx, on ? .white : .labelColor)
-            if let d = detail(items[i]) {
-                let lw = (l as NSString).size(withAttributes: [.font: font]).width
-                text(d, at: tx + lw, on ? NSColor.white.withAlphaComponent(0.7) : .secondaryLabelColor)
+            if let v = l.verb { text(v, at: tx, dim); tx += textWidth(v + " ") }
+            text(l.name, at: tx, main, letters: l.nameLetters)
+            tx += textWidth(l.name)
+            if let t = l.title { text(t, at: tx + part, dim, letters: l.titleLetters); tx += part + textWidth(t) }
+            if let b = l.badge {
+                let bw = badgeWidth(b), bh = font.pointSize + 2
+                let box = CGRect(x: tx + part, y: (midY - bh / 2).rounded(), width: bw, height: bh)
+                let outline = NSBezierPath(roundedRect: box.insetBy(dx: 0.5, dy: 0.5), xRadius: 3.5, yRadius: 3.5)
+                outline.lineWidth = 1
+                dim.withAlphaComponent(dim.alphaComponent * 0.6).setStroke()
+                outline.stroke()
+                text(b, at: box.midX - textWidth(b, badgeFont) / 2, dim, badgeFont)
             }
+            NSGraphicsContext.restoreGraphicsState()
             hits.append((r, i))
-            x += w + 4
-            i += 1
+            x += w + between
         }
     }
 
@@ -478,11 +508,6 @@ final class MenuStrip: NSView {
             onPick?(hit.1)
         }
     }
-}
-
-enum MenuText {
-    /// "A very long window title…" within `n` characters.
-    static func short(_ s: String, _ n: Int) -> String { s.count <= n ? s : String(s.prefix(n - 1)) + "…" }
 }
 
 /// Runs a shell line for the menu, keeping what it prints (stdout and
@@ -555,9 +580,8 @@ private final class BarMessage {
         view.font = font
         view.prompt = title
         view.text = text
-        view.transparent = host.fill == .none
         view.solid = host.fill == .solid
-        effect.isHidden = host.fill != .blur
+        effect.isHidden = host.fill == .solid
         panel.appearance = host.appearance
         panel.setFrame(host.frame, display: false)
         effect.frame = panel.contentView?.bounds ?? .zero
@@ -596,20 +620,12 @@ private final class MessageView: NSView {
     var font = NSFont.menuBarFont(ofSize: 13)
     var prompt = ""
     var text = ""
-    var transparent = true
     var solid = false
     var onClick: (() -> Void)?
 
     override func draw(_ dirtyRect: NSRect) {
         if solid { NSColor.windowBackgroundColor.setFill(); bounds.fill() }
-        var a: [NSAttributedString.Key: Any] = [.font: font]
-        if transparent {
-            let s = NSShadow()
-            s.shadowColor = NSColor.black.withAlphaComponent(0.35)
-            s.shadowBlurRadius = 2
-            s.shadowOffset = NSSize(width: 0, height: -0.5)
-            a[.shadow] = s
-        }
+        let a: [NSAttributedString.Key: Any] = [.font: font]
         let lineH = font.ascender - font.descender
         let y = (bounds.midY - lineH / 2).rounded()
         var p = a; p[.foregroundColor] = NSColor.secondaryLabelColor

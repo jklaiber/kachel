@@ -499,7 +499,7 @@ footer .grow { flex: 1; }
 .bm-hint { color: rgba(255,255,255,.55); }
 .bm-glass { width: 16px; height: 16px; flex: none; color: rgba(255,255,255,.6); }
 .bm-prompt { color: rgba(255,255,255,.6); white-space: nowrap; flex: none; }
-.bm-field { position: relative; flex: none; width: clamp(110px, 18%, 220px); height: 22px; display: flex; align-items: center; }
+.bm-field { position: relative; flex: none; width: 56px; height: 22px; display: flex; align-items: center; }
 .bm-field input, .bm-typed { position: absolute; inset: 0; font: inherit; color: inherit; background: none; border: 0; outline: 0; padding: 0; margin: 0; white-space: pre; overflow: hidden; line-height: 22px; }
 .bm-field input { caret-color: #f5f5f7; }
 .bm-field input::placeholder { color: rgba(255,255,255,.4); }
@@ -510,11 +510,15 @@ footer .grow { flex: 1; }
 .bm-list { display: flex; gap: 4px; min-width: 0; flex: 1; overflow: hidden; align-items: center; }
 .bm-item { display: flex; align-items: center; gap: 7px; padding: 5px 9px; border-radius: 7px; white-space: nowrap; flex: none; cursor: pointer; }
 .bm-item:hover { background: rgba(255,255,255,.1); }
-.bm-item.sel { background: #0a84ff; }
-.bm-item .d { color: rgba(255,255,255,.55); } .bm-item.sel .d { color: rgba(255,255,255,.75); }
+.bm-item.sel { background: rgba(255,255,255,.9); color: #17262c; }
+.bm-item u { text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.bm-item .d { color: rgba(255,255,255,.62); } .bm-item.sel .d { color: rgba(0,0,0,.62); }
+.bm-item .w { border: 1px solid rgba(255,255,255,.35); border-radius: 4px; min-width: 17px; padding: 0 4px; text-align: center; font-size: 11px; line-height: 15px; color: rgba(255,255,255,.7); } .bm-item.sel .w { border-color: rgba(0,0,0,.35); color: rgba(0,0,0,.65); }
+.bm-count { flex: none; margin-left: auto; font-size: 13px; color: rgba(255,255,255,.62); font-variant-numeric: tabular-nums; }
+.bm-bar:has(.bm-open:not([hidden])) { background: rgba(20,28,32,.82); }
 .bm-ic { width: 17px; height: 17px; border-radius: 4.5px; flex: none; display: grid; place-items: center; font: 600 10px/1 -apple-system, sans-serif; color: #fff; }
-.bm-ic.g { background: none; color: rgba(255,255,255,.65); font-size: 14px; } .bm-item.sel .bm-ic.g { color: #fff; }
-.bm-none { color: rgba(255,255,255,.4); }
+.bm-ic.g { background: none; color: rgba(255,255,255,.65); font-size: 14px; } .bm-item.sel .bm-ic.g { color: rgba(0,0,0,.62); }
+.bm-none { color: rgba(255,255,255,.62); }
 .bm-msg { gap: 10px; }
 .bm-script { display: grid; grid-template-columns: 1fr 1.1fr; gap: 40px; align-items: center; margin-top: 70px; }
 .bm-script h3 { font-size: 28px; letter-spacing: -.03em; line-height: 1.15; margin: 0 0 12px; }
@@ -744,6 +748,7 @@ footer .grow { flex: 1; }
           <span class="bm-prompt" id="bmprompt" hidden></span>
           <span class="bm-field"><span class="bm-typed" id="bmtyped"></span><input id="bmq" aria-label="The bar menu: type to find a window, an app, a command or a script" autocomplete="off" spellcheck="false" placeholder=""></span>
           <div class="bm-list" id="bmlist" role="listbox" aria-label="Matches"></div>
+          <span class="bm-count" id="bmcount"></span>
         </div>
         <div class="bm-msg" id="bmmsg" hidden aria-live="polite"><span class="bm-prompt" id="bmmsgfrom"></span><span id="bmmsgtext"></span></div>
       </div>
@@ -1217,18 +1222,21 @@ document.querySelectorAll('.reveal').forEach(x => io.observe(x));
   function score(query, text) {
     const qs = [...query.toLowerCase()], o = [...text], t = o.map((c) => c.toLowerCase());
     let best = null;
+    score.at = [];
     for (let s = 0; s < t.length; s++) {
       if (t[s] !== qs[0]) continue;
       let qi = 0, sc = 0, last = -2;
+      const at = [];
       for (let i = s; i < t.length && qi < qs.length; i++) {
         if (t[i] !== qs[qi]) continue;
         let v = 1;
         if (i === last + 1) v += 5;
         if (i === 0 || !isWordChar(t[i - 1])) v += 8; else if (upper(o[i]) && lower(o[i - 1])) v += 6;
-        sc += v; last = i; qi++;
+        sc += v; last = i; qi++; at.push(i);
       }
       if (qi < qs.length) break;
-      best = Math.max(best ?? -1e9, sc - Math.floor(s / 4));
+      sc -= Math.floor(s / 4);
+      if (best == null || sc > best) { best = sc; score.at = at; }
     }
     return best;
   }
@@ -1289,23 +1297,52 @@ document.querySelectorAll('.reveal').forEach(x => io.observe(x));
   }
 
   // ---- the strip ----
-  let state = 'idle', shown = [], sel = 0, first = 0, argFor = null, msgTimer = null, user = false;
+  let state = 'idle', shown = [], sel = 0, first = 0, argFor = null, msgTimer = null, user = false, browsing = false;
   const ic = (it) => {
     if (it.kind === 'win' || it.kind === 'app') { const a = it.app || it.t; return `<span class="bm-ic" style="background:${color[a] || '#666'}">${a[0]}</span>`; }
     return `<span class="bm-ic g">${{ cmd: '▦', script: '›_', calc: '=', choice: '' }[it.kind] ?? ''}</span>`;
   };
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const text = () => user ? q.value : typed.textContent;
+  const ruler = document.createElement('canvas').getContext('2d');
   function setText(t) { q.value = t; typed.textContent = t; }
 
+  // How a match reads: the letters you typed underlined, a window as its app,
+  // its title once you type or when the app has several.
+  function marks(words, t) {
+    const on = words.map(() => new Set());
+    for (const tk of t.toLowerCase().split(/\s+/).filter(Boolean)) {
+      let best = null;
+      words.forEach((w, i) => { const s = score(tk, w), at = score.at; if (s != null && (!best || s > best.s)) best = { s, i, at }; });
+      best?.at.forEach((p) => on[best.i].add(p));
+    }
+    return words.map((w, i) => [...w].map((c, p) => on[i].has(p) ? `<u>${esc(c)}</u>` : esc(c)).join('').replaceAll('</u><u>', ''));
+  }
+  const windowsOf = (app) => shown.filter((i) => i.kind === 'win' && i.app === app).length;
+  function reads(it) {
+    const t = text().trim();
+    if (argFor && !argFor.choices) return `<span>${esc('↩ ' + it.t)}</span>`;
+    if (it.kind === 'calc') return `<span>${esc(it.t)}</span>`;
+    if (it.kind === 'win') {
+      const [app, title] = marks([it.app, it.title], t);
+      return `<span>${app}</span>${t || windowsOf(it.app) > 1 ? `<span class="d">${title}</span>` : ''}<span class="w">${esc(it.d)}</span>`;
+    }
+    const name = marks([it.t, ...(it.keys || [])], t)[0];
+    return `<span>${it.kind === 'app' && windowsOf(it.t) ? '<span class="d">Open</span> ' : ''}${name}</span>`;
+  }
+
   function draw() {
-    if (!shown.length) { list.innerHTML = `<span class="bm-none">${argFor ? '↩ ' + esc(argFor.it.t) : 'no match'}</span>`; return; }
+    const held = q.placeholder && !text() ? q.placeholder : text();
+    ruler.font = getComputedStyle(q).font;
+    const room = Math.max(1, Math.ceil((ruler.measureText(held).width + 8) / 56)) * 56;
+    q.parentElement.style.width = `min(${room}px, 40%)`;
+    $('bmcount').textContent = shown.length > 1 ? `${sel + 1} of ${shown.length}` : '';
+    if (!shown.length) { list.innerHTML = `<span class="bm-none">${argFor ? '↩ ' + esc(argFor.it.t) : text().trim() ? 'no match' : ''}</span>`; return; }
     if (sel < first) first = sel;
     for (;;) {
-      list.innerHTML = (first > 0 ? '<span class="bm-none">‹</span>' : '') + shown.slice(first, first + 14).map((it, k) => {
+      list.innerHTML = shown.slice(first, first + 14).map((it, k) => {
         const i = first + k;
-        const label = argFor && !argFor.choices ? '↩ ' + it.t : it.t;
-        return `<div class="bm-item${i === sel ? ' sel' : ''}" role="option" aria-selected="${i === sel}" data-i="${i}">${it.kind === 'choice' || it.kind === 'calc' ? '' : ic(it)}<span>${esc(label)}</span>${it.d ? `<span class="d">${esc(it.d)}</span>` : ''}</div>`;
+        return `<div class="bm-item${i === sel ? ' sel' : ''}" role="option" aria-selected="${i === sel}" data-i="${i}">${it.kind === 'choice' || it.kind === 'calc' ? '' : ic(it)}${reads(it)}</div>`;
       }).join('');
       const el = list.querySelector('.sel');
       if (!el || first >= sel || el.offsetLeft + el.offsetWidth <= list.clientWidth) break;
@@ -1330,7 +1367,8 @@ document.querySelectorAll('.reveal').forEach(x => io.observe(x));
       } else shown = [argFor.it];
     } else {
       q.placeholder = '';
-      shown = t.trim() ? results(t, ITEMS) : [];
+      shown = t.trim() || browsing ? results(t, ITEMS) : [];
+      if (t.trim()) browsing = false;
       const r = calc(t);
       if (r != null) shown.unshift({ kind: 'calc', t: '= ' + r, value: r });
     }
@@ -1351,7 +1389,7 @@ document.querySelectorAll('.reveal').forEach(x => io.observe(x));
   function openMenu(live) {
     clearTimeout(msgTimer);
     user = live; stage.classList.toggle('auto', !live);
-    argFor = null; glass.toggleAttribute('hidden', false); prompt.hidden = true; setText(''); shown = []; show('open'); refilter();
+    argFor = null; browsing = false; glass.toggleAttribute('hidden', false); prompt.hidden = true; setText(''); shown = []; show('open'); refilter();
     if (live) q.focus({ preventScroll: true });
   }
   function close() { argFor = null; show('idle'); if (document.activeElement === q) q.blur(); }
@@ -1382,7 +1420,7 @@ document.querySelectorAll('.reveal').forEach(x => io.observe(x));
   q.addEventListener('input', () => { if (user) refilter(); });
   q.addEventListener('keydown', (e) => {
     const k = e.key, inArg = !!argFor;
-    if (k === 'Tab' || k === 'ArrowDown' || (k === 'ArrowRight' && !inArg)) { if (k === 'Tab' && e.shiftKey) move(-1); else move(+1); e.preventDefault(); }
+    if (k === 'Tab' || k === 'ArrowDown' || (k === 'ArrowRight' && !inArg)) { if (!inArg && !shown.length && !q.value.trim() && !e.shiftKey) { browsing = true; refilter(); } else if (k === 'Tab' && e.shiftKey) move(-1); else move(+1); e.preventDefault(); }
     else if (k === 'ArrowUp' || (k === 'ArrowLeft' && !inArg)) { move(-1); e.preventDefault(); }
     else if (k === 'Enter') { choose(sel); e.preventDefault(); }
     else if (k === 'Escape') { close(); e.preventDefault(); }

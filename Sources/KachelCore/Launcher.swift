@@ -156,6 +156,93 @@ public enum Launcher {
         }.map(\.0)
     }
 
+    // MARK: how a match reads
+
+    /// One match as the menu writes it: "Open *No*tes", or "*No*tes  Ideas for
+    /// the weekend [3]".
+    public struct Look: Equatable {
+        /// Dimmer, before the name: what ↩ does, where the name alone could
+        /// mean two things.
+        public var verb: String?
+        public var name: String
+        /// Positions in `name` of the letters you typed.
+        public var nameLetters: [Int] = []
+        /// Dimmer, after the name: a window's title.
+        public var title: String?
+        public var titleLetters: [Int] = []
+        /// In a small box at the end: a window's workspace.
+        public var badge: String?
+
+        public init(verb: String? = nil, name: String, nameLetters: [Int] = [], title: String? = nil,
+                    titleLetters: [Int] = [], badge: String? = nil) {
+            self.verb = verb; self.name = name; self.nameLetters = nameLetters
+            self.title = title; self.titleLetters = titleLetters; self.badge = badge
+        }
+
+        /// For VoiceOver.
+        public var spoken: String {
+            ([verb, name].compactMap { $0 }.joined(separator: " ")) + (title.map { ", \($0)" } ?? "")
+                + (badge.map { ", workspace \($0)" } ?? "")
+        }
+    }
+
+    /// How `items` (what matched `query`) read in the menu. A window is its
+    /// app's name; its title comes with it once you type, or when the app has
+    /// more than one window. An app that also has a window here says "Open".
+    public static func looks(_ items: [Item], query: String, nameLimit: Int = 40, titleLimit: Int = 30) -> [Look] {
+        let tokens = query.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
+        var windows: [String: Int] = [:]
+        for case .window(_, _, let app, _, _) in items.map(\.kind) { windows[app, default: 0] += 1 }
+        return items.map { item in
+            let words = item.words
+            // Each word you typed marks letters where it fits best, as in `results`.
+            var letters: [Int: Set<Int>] = [:]
+            if case .result = item.kind {} else {
+                for t in tokens {
+                    var best: (word: Int, match: (score: Int, letters: [Int]))?
+                    for (i, w) in words.enumerated() {
+                        if let m = WindowSearch.match(t, in: w), m.score > (best?.match.score ?? .min) { best = (i, m) }
+                    }
+                    if let best { letters[best.word, default: []].formUnion(best.match.letters) }
+                }
+            }
+            let name = excerpt(words[0], letters: letters[0] ?? [], limit: nameLimit)
+            var look = Look(name: name.text, nameLetters: name.letters)
+            switch item.kind {
+            case .window(_, _, let app, let title, _):
+                look.badge = item.detail
+                if !title.isEmpty, title != app, !tokens.isEmpty || windows[app, default: 0] > 1 {
+                    let t = excerpt(title, letters: letters[1] ?? [], limit: titleLimit)
+                    look.title = t.text
+                    look.titleLetters = t.letters
+                }
+            case .app where windows[item.title] != nil:
+                look.verb = "Open"
+            default: break
+            }
+            return look
+        }
+    }
+
+    /// `text` in at most `limit` characters: its beginning, or, when what you
+    /// typed is further in, the part around that.
+    static func excerpt(_ text: String, letters: Set<Int>, limit: Int) -> (text: String, letters: [Int]) {
+        let t = Array(text)
+        guard t.count > limit else { return (text, letters.sorted()) }
+        var from = 0
+        if let last = letters.max(), let firstLetter = letters.min(), last >= limit - 1 {
+            // A little before the first letter, further if the last one wouldn't
+            // fit (with an "…" at both ends), never past the first.
+            from = max(1, min(max(firstLetter - 6, last - limit + 3), firstLetter, t.count - limit + 1))
+        }
+        let room = limit - (from > 0 ? 1 : 0)
+        let cut = from + room < t.count
+        let part = t[from..<(cut ? from + room - 1 : t.count)]
+        let shift = (from > 0 ? 1 : 0) - from
+        return ((from > 0 ? "…" : "") + String(part) + (cut ? "…" : ""),
+                letters.filter { part.indices.contains($0) }.map { $0 + shift }.sorted())
+    }
+
     /// Whether `token` begins where a word of `text` does ("te" in "Text
     /// Edit", "Teams"; "set" in "System Settings"; not "te" in "System").
     static func startsAWord(_ token: String, in text: String) -> Bool {

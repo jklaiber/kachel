@@ -306,4 +306,46 @@ final class BarMenuOpeningTests: XCTestCase {
         XCTAssertEqual(first, ["cancelled"], "told once")
         XCTAssertFalse(menu.isOpen)
     }
+
+    func testTheMatchesStandBesideWhatYouTypeAndDontJump() {
+        let strip = MenuStrip(frame: NSRect(x: 0, y: 0, width: 900, height: 30))
+        strip.makeRoom(for: "")
+        let empty = strip.fieldWidth
+        strip.makeRoom(for: "no")
+        XCTAssertEqual(strip.fieldWidth, empty, "a letter or two moves nothing")
+        XCTAssertLessThan(empty, 70, "no hole after what you typed")
+        strip.makeRoom(for: "microsoft teams")
+        XCTAssertGreaterThan(strip.fieldWidth, empty)
+        strip.makeRoom(for: String(repeating: "long ", count: 80))
+        XCTAssertLessThanOrEqual(strip.fieldWidth, 360, "the matches keep their room")
+    }
+
+    func testNothingShowsUntilYouTypeOrAskForIt() {
+        _ = NSApplication.shared
+        let menu = BarMenu()
+        menu.activates = false
+        let items = ["Notes", "Safari"].map { Launcher.Item(title: $0, kind: .app(path: "/Applications/\($0).app")) }
+        var ended = 0
+        func press(_ key: Selector) { _ = menu.control(NSTextField(), textView: NSTextView(), doCommandBy: key) }
+        menu.open(items: items, prompt: "", recent: [], picking: false, host: host()) { _ in ended += 1 }
+        XCTAssertEqual(menu.shown, [], "only the prompt")
+        press(#selector(NSResponder.insertNewline(_:)))
+        XCTAssertEqual(ended, 0, "↩ runs nothing you can't see")
+        XCTAssertTrue(menu.isOpen)
+        press(#selector(NSResponder.insertTab(_:)))
+        XCTAssertEqual(menu.shown.map(\.title), ["Notes", "Safari"], "⇥ brings the list")
+        menu.close()
+        menu.open(items: items, prompt: "", recent: [], picking: false, host: host()) { _ in }
+        XCTAssertEqual(menu.shown, [], "empty again the next time")
+        menu.close()
+    }
+
+    func testKachelMenuShowsItsLinesAtOnce() {
+        _ = NSApplication.shared
+        let menu = BarMenu()
+        menu.activates = false
+        menu.open(items: ["Anna", "Ben"].map { .init(title: $0, kind: .choice) }, prompt: "Call", recent: [], picking: true, host: host()) { _ in }
+        XCTAssertEqual(menu.shown.map(\.title), ["Anna", "Ben"])
+        menu.close()
+    }
 }

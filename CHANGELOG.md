@@ -7,6 +7,10 @@ taken from its section here.
 
 ## [Unreleased]
 
+### Changed
+- The bar menu opens empty and lists matches once you type. ⇥ or ↓ shows what you used lately and your windows, as it did before. `kachel menu` still shows its lines at once.
+- The bar menu is easier to read: matches stand right beside what you type, the letters that matched are underlined, and the chosen one is in the bar's own pill. Windows show as their app with the workspace in a small box, their title once you type or when an app has several; an app that also has a window open says *Open*. The right end counts the matches, and a transparent bar turns to frosted glass while the menu is open.
+
 ## [0.1.42] - 2026-12-14
 
 A disk image for installing without Homebrew.

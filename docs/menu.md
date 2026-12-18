@@ -7,12 +7,12 @@ Press **mod-d** and the bar of the display you're on turns into a menu,
 like dmenu: a prompt, what you type, and what matches on the same line. Nothing
 opens over your windows.
 
-![The bar menu with "no" typed: the Notes window on workspace 3 first, then the Notes app, the notes scratchpad and Kachel's commands](images/screenshots/bar-menu.png)
+![The bar menu with "no" typed: the Notes window on workspace 3 first, then Open Notes for the app, and the notes scratchpad](images/screenshots/bar-menu.png)
 
 It finds:
 
 - your **open windows**: `slack` goes to the Slack window you have open
-  (its workspace shows beside it) before it offers the app;
+  (its workspace is in the small box) before it offers the app, as *Open Slack*;
 - your **apps**;
 - Kachel's own **commands**: a workspace, a layout, a scratchpad, Settings;
 - things to do with **the window you're in**: `move 4` (to workspace 4),
@@ -23,12 +23,16 @@ It finds:
 - your **scripts**;
 - **sums**: `12*7.5` shows `= 90` first, and ↩ copies it.
 
-With nothing typed, what you used lately comes first, then your windows.
+It opens empty and lists matches as you type. To browse instead, press ⇥ or ↓:
+what you used lately comes first, then your windows.
+The letters that matched are underlined, and the right end says how many
+matches there are. A window's title shows once you type, or when its app has
+more than one window.
 
 | Key | |
 |---|---|
 | type | narrow it down (`saf` finds Safari) |
-| ← → or ⇥ ⇧⇥ | choose |
+| ← → or ⇥ ⇧⇥ | choose (⇥ with nothing typed: show the list) |
 | ↩ | open or run it |
 | esc | close it |
 

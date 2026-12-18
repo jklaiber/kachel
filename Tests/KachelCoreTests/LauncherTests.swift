@@ -271,3 +271,67 @@ final class LauncherTests: XCTestCase {
         XCTAssertEqual(Command.menu.configText, "menu")
     }
 }
+
+/// How a match reads in the menu.
+final class LauncherLookTests: XCTestCase {
+    private func win(_ id: WindowID, _ app: String, _ title: String, _ ws: String = "1") -> Launcher.Item {
+        .window(id: id, pid: 1, app: app, title: title, workspace: ws, focused: false)
+    }
+    private func app(_ name: String) -> Launcher.Item { .init(title: name, kind: .app(path: "/Applications/\(name).app")) }
+
+    func testAWindowIsItsAppUntilYouType() {
+        let items = [win(1, "Notes", "Ideas", "3")]
+        XCTAssertEqual(Launcher.looks(items, query: ""), [.init(name: "Notes", badge: "3")])
+        XCTAssertEqual(Launcher.looks(items, query: "no"), [.init(name: "Notes", nameLetters: [0, 1], title: "Ideas", badge: "3")])
+    }
+
+    func testTwoWindowsOfAnAppAreToldApart() {
+        let l = Launcher.looks([win(1, "Terminal", "zsh"), win(2, "Terminal", "server"), win(3, "Mail", "Inbox")], query: "")
+        XCTAssertEqual(l.map(\.title), ["zsh", "server", nil])
+    }
+
+    func testATitleThatOnlyRepeatsTheAppIsLeftOut() {
+        XCTAssertNil(Launcher.looks([win(1, "Claude", "Claude")], query: "cl")[0].title)
+        XCTAssertNil(Launcher.looks([win(1, "Claude", "")], query: "cl")[0].title)
+    }
+
+    func testOpenOnlyWhereTheNameMeansTwoThings() {
+        let l = Launcher.looks([win(1, "Notes", "Ideas"), app("Notes"), app("Numbers")], query: "n")
+        XCTAssertEqual(l.map(\.verb), [nil, "Open", nil])
+        XCTAssertEqual(l[1].spoken, "Open Notes")
+        XCTAssertEqual(l[0].spoken, "Notes, Ideas, workspace 1")
+    }
+
+    func testLettersAreMarkedWhereTheyMatched() {
+        let l = Launcher.looks([win(1, "Slack", "design team")], query: "sl des")[0]
+        XCTAssertEqual(l.nameLetters, [0, 1])
+        XCTAssertEqual(l.titleLetters, [0, 1, 2])
+        // Found by another word than its name: nothing to mark.
+        let awake = Launcher.Item(title: "Keep awake", kind: .command("keep-awake"), aliases: ["caffeinate"])
+        XCTAssertEqual(Launcher.looks([awake], query: "caff")[0].nameLetters, [])
+        // A sum isn't a match of what you typed.
+        XCTAssertEqual(Launcher.looks([.init(title: "= 36", kind: .result("36"))], query: "3")[0].nameLetters, [])
+    }
+
+    func testALongTitleShowsThePartYouTyped() {
+        let title = "A very long page title about everything and then the budget for next year, all of it"
+        let plain = Launcher.looks([win(1, "Safari", title)], query: "saf")[0]
+        XCTAssertEqual(plain.title, "A very long page title about …")
+        let l = Launcher.looks([win(1, "Safari", title)], query: "budget")[0]
+        let shown = Array(l.title!)
+        XCTAssertEqual(shown.count, 30)
+        XCTAssertEqual(shown.first, "…")
+        XCTAssertEqual(String(l.titleLetters.map { shown[$0] }), "budget")
+    }
+
+    func testExcerptAtTheEnds() {
+        XCTAssertEqual(Launcher.excerpt("short", letters: [1], limit: 5).text, "short")
+        let end = Launcher.excerpt("0123456789abcdefghij", letters: [18, 19], limit: 8)
+        XCTAssertEqual(end.text, "…defghij")
+        XCTAssertEqual(end.letters, [6, 7])
+        // Letters too far apart for the room: what fits is marked, nothing outside.
+        let wide = Launcher.excerpt("a123456789123456789z", letters: [0, 19], limit: 8)
+        XCTAssertEqual(wide.text.count, 8)
+        XCTAssertTrue(wide.letters.allSatisfy { $0 < 8 })
+    }
+}
