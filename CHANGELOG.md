@@ -7,6 +7,10 @@ taken from its section here.
 
 ## [Unreleased]
 
+## [0.1.43] - 2026-12-18
+
+A calmer bar menu: empty until you type, and easier to read.
+
 ### Changed
 - The bar menu opens empty and lists matches once you type. ⇥ or ↓ shows what you used lately and your windows, as it did before. `kachel menu` still shows its lines at once.
 - The bar menu is easier to read: matches stand right beside what you type, the letters that matched are underlined, and the chosen one is in the bar's own pill. Windows show as their app with the workspace in a small box, their title once you type or when an app has several; an app that also has a window open says *Open*. The right end counts the matches, and a transparent bar turns to frosted glass while the menu is open.
@@ -833,7 +837,8 @@ First release.
 - Configuration in `~/.config/kachel/config.yaml`, applied on save.
 - Homebrew: `brew install --cask jklaiber/tap/kachel`.
 
-[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.42...HEAD
+[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.43...HEAD
+[0.1.43]: https://github.com/jklaiber/kachel/compare/v0.1.42...v0.1.43
 [0.1.42]: https://github.com/jklaiber/kachel/compare/v0.1.41...v0.1.42
 [0.1.41]: https://github.com/jklaiber/kachel/compare/v0.1.40...v0.1.41
 [0.1.40]: https://github.com/jklaiber/kachel/compare/v0.1.39...v0.1.40
