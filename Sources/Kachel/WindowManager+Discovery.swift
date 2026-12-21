@@ -212,7 +212,7 @@ extension WindowManager {
         // Rules and scratchpads still come first.
         let restarted = appRestarts.take(found.compactMap { id, w in
             guard ss.workspaceIndex(of: id) == nil, placed[id] == nil, let app = w.bundleID,
-                  ruleWorkspace(for: w) == nil, projectWorkspace(for: w) == nil,
+                  ruleWorkspace(for: w) == nil, projectWorkspace(for: w, take: false) == nil,
                   startingScratchpad(for: w) == nil, unclaimedScratchpad(for: w) == nil
             else { return nil }
             return AppRestarts.Candidate(.init(id: id, bundleID: app, title: w.title), pid: w.pid)

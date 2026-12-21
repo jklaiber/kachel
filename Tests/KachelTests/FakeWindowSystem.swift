@@ -206,6 +206,9 @@ class WindowManagerTestCase: XCTestCase {
     /// test ended; the managers must still be there then.
     private static var keepAlive: [WindowManager] = []
 
+    /// Commands a project ran.
+    var commandsRun: [String] = []
+
     static let screen1 = CGRect(x: 0, y: 0, width: 1200, height: 800)
     static let screen2 = CGRect(x: 1200, y: 0, width: 1000, height: 800)
     /// A laptop and an external display to its right.
@@ -229,6 +232,8 @@ class WindowManagerTestCase: XCTestCase {
         clock = FakeClock()
         wm = WindowManager(system: sys, clock: clock, store: store, headless: true)
         wm.launchesApps = false
+        commandsRun = []
+        wm.runProjectCommand = { [unowned self] command, _ in self.commandsRun.append(command) }
         Self.keepAlive.append(wm)
         wm.managing = true
         wm.screensChanged()            // reads the displays like at launch

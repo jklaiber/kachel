@@ -189,7 +189,7 @@ final class UITests: XCTestCase {
         AppChip.demoIcons = Screenshots.projectIcons
         defer { AppChip.demoIcons = [:] }
         let m = SettingsModel()
-        XCTAssertEqual(m.s.projects.map(\.name), ["work", "writing"])
+        XCTAssertEqual(m.s.projects.map(\.name), ["on-call", "work"])
         try Snapshot.check(Snapshot.image(of: page(ProjectsPane(m: m)), size: CGSize(width: 620, height: 900)),
                            "settings-projects")
     }

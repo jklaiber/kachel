@@ -118,7 +118,20 @@ final class WindowManager {
     /// Marked windows, by letter (mark / jump-to-mark).
     var marks: [String: WindowID] = [:]
     /// Apps a project just opened, and the workspace their windows go to.
-    var projectPending: [(app: String, workspace: Int, until: Date)] = []
+    /// Windows a project waits for: of an app it started (all of them, for a
+    /// minute), or the one a command of it opens (`once`).
+    var projectPending: [ProjectWait] = []
+    struct ProjectWait { var app: String; var workspace: Int; var until: Date; var once = false; var id = UUID() }
+    /// Runs a project's command (tests catch them instead).
+    lazy var runProjectCommand: (_ command: String, _ project: String) -> Void = { [unowned self] command, project in
+        Log.info("project \(project): run \(command)")
+        MenuShell.run(command, timeout: 30) { status, _, err in
+            guard status != 0 else { return }
+            let why = err.split(separator: "\n").first.map(String.init) ?? "exit \(status)"
+            Log.info("project \(project): \(command) failed (exit \(status)): \(err)")
+            self.say("\(project): a command failed: \(why)", from: "up")
+        }
+    }
     var followPending = false
     /// Between "going to sleep" and shortly after waking: windows and screens
     /// are in flux, so don't draw conclusions from them.

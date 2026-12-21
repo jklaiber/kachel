@@ -7,6 +7,10 @@ taken from its section here.
 
 ## [Unreleased]
 
+### Added
+- Projects can run commands of their own, like a web page in a new browser window or a new terminal window. The window the command opens goes on the project's workspace, and the app's other windows stay where they are. Settings → Projects has recipes to start from, and the bar says when no window came. See [Projects](https://kachel.app/projects/#commands-of-your-own).
+- An [FAQ](https://kachel.app/faq/) in the docs: SIP, Spaces, Stage Manager, several displays, other tools, privacy, uninstalling.
+
 ## [0.1.44] - 2026-12-21
 
 Projects, marks, and apps that restart keep their workspace.

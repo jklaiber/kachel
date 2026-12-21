@@ -14,6 +14,7 @@ extension Screenshots {
         "Mail": appIcon("envelope.fill", .systemBlue), "Calendar": appIcon("calendar", .systemRed),
         "Slack": appIcon("number", .systemPurple), "Music": appIcon("music.note", .systemPink),
         "Visual Studio Code": appIcon("chevron.left.forwardslash.chevron.right", .systemBlue),
+        "iTerm": appIcon("apple.terminal", .black), "Google Chrome": appIcon("globe", .systemGreen),
     ]
 
     @MainActor static func renderSettings(to dir: URL) throws {
@@ -75,9 +76,17 @@ extension Screenshots {
             - workspace: "3"
               open: [Mail, Calendar, Slack]
               layout: column
-          writing:
-            - workspace: "9"
-              open: [Music]
+          on-call:
+            - workspace: "7"
+              open:
+                - run: osascript -e 'tell application "iTerm" to create window with default profile'
+                  app: iTerm
+            - workspace: "8"
+              open:
+                - Slack
+                - run: open -na "Google Chrome" --args --new-window https://grafana.example.com/d/on-call
+                  app: Google Chrome
+                - run: shortcuts run "Do Not Disturb on"
         hooks:
           workspace: sketchybar --trigger kachel_workspace
           window-opened: ~/bin/place-window.sh

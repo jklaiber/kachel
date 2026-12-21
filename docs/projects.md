@@ -9,7 +9,7 @@ A project does that with one key. What isn't running starts, what is moves to
 its workspace, and each workspace gets its layout. You stay where you are, and
 the windows arrive in the background.
 
-![Settings → Projects: the work project with Terminal and Visual Studio Code on workspace 1 in Tall, Safari on 2 in Full, and Mail, Calendar and Slack on 3 in Column](images/screenshots/settings/projects.png)
+![Settings → Projects: an on-call project with a new iTerm window on workspace 7, and Slack, a Grafana page in a new Chrome window and a Do Not Disturb shortcut on 8](images/screenshots/settings/projects.png)
 
 ## Make a project
 
@@ -23,8 +23,10 @@ The easiest way is **Settings → Projects**.
    **Add Workspace** adds another, **⊖** takes one out.
 3. Give it a name and a **Shortcut**.
 
-**Take from Now** replaces a project's workspaces with what's open now.
-**Open Now** opens it, to try it.
+**Add Command** adds a [command of your own](#commands-of-your-own), like a
+web page in a new browser window. **Take from Now** replaces a project's
+workspaces with what's open now, keeping its commands. **Open Now** opens it,
+to try it.
 
 ## Open it
 
@@ -45,13 +47,80 @@ when everything already was.
   that, its new windows open where you are again.
 - **An app that is running**: all of its windows move to the project's
   workspace.
+- **A command** runs, and the new window it opens goes on the project's
+  workspace: see below.
 - **A layout** set for a workspace is applied; *As it is* leaves it alone.
 - Workspaces and apps the project doesn't name aren't touched, and you stay on
   the workspace you're on.
 
-A project only arranges: it never closes or quits anything. Opening it twice
-does nothing the second time. A project wins over an [app rule](/window-search-and-rules/#app-rules)
+A project never closes or quits anything. Opening it twice moves nothing the
+second time, but its [commands](#commands-of-your-own) run again: another
+browser window, another terminal. A project wins over an [app rule](/window-search-and-rules/#app-rules)
 for the windows it opens; afterwards the rules apply again.
+
+## Commands of your own
+
+A project can also run commands: a dashboard in a new browser window, a fresh
+terminal, a Shortcut that turns on Do Not Disturb. Kachel runs the command and
+waits for the **next new window of the app you name**: that window goes on the
+project's workspace, and the app's other windows stay where they are. That's
+what you want for a browser or a terminal you already use for other things.
+
+```yaml
+projects:
+  on-call:
+    - workspace: 7
+      open:
+        - run: osascript -e 'tell application "iTerm" to create window with default profile'
+          app: iTerm
+    - workspace: 8
+      open:
+        - Slack
+        - run: open -na "Google Chrome" --args --new-window https://grafana.example.com/d/on-call
+          app: Google Chrome
+        - run: shortcuts run "Do Not Disturb on"     # no app: it just runs
+```
+
+- `run` is any shell command, as in a terminal. A script of your own works too.
+- `app` is the app whose window the command opens: its name as in Finder or
+  as it calls itself (`iTerm` or `iTerm2`), or its bundle ID. Kachel
+  waits 10 seconds for it, or a minute when the app has to start first. Each
+  command places one window.
+- Without `app`, the command just runs.
+
+The command has to open a **new window**: asked to open a page, most browsers
+add a tab to the window you have, and then there's nothing to place. These
+open a new window (in Settings, **Add Command** starts from them):
+
+| | Command | `app` |
+|---|---|---|
+| A page in a new Chrome window | `open -na "Google Chrome" --args --new-window https://…` | `Google Chrome` |
+| … Edge, Brave, Vivaldi | the same with their name: `open -na "Brave Browser" --args --new-window https://…` | its name |
+| A page in a new Firefox window | `open -na Firefox --args -new-window https://…` | `Firefox` |
+| A page in a new Safari window | `osascript -e 'tell application "Safari" to make new document with properties {URL:"https://…"}'` | `Safari` |
+| A new iTerm window | `osascript -e 'tell application "iTerm" to create window with default profile'` | `iTerm` |
+| A new Terminal window | `osascript -e 'tell application "Terminal" to do script ""'` | `Terminal` |
+| … running something | `osascript -e 'tell application "Terminal" to do script "ssh on-call-box"'` | `Terminal` |
+
+Good to know:
+
+- The first time a command uses `osascript` to control an app, macOS asks
+  whether **Kachel** may control it, as the command runs from Kachel.
+  Allow it once in that dialog; it's under System Settings → Privacy &
+  Security → Automation afterwards.
+- A command that fails says so in the bar, and the log has what it printed.
+  Commands that run longer than 30 seconds are stopped.
+- If no new window of `app` comes in time, the bar says so. Usually the command
+  opened a tab instead, or a window of another app; that one opens where you
+  are, as any other.
+- **Apps installed with Nix** (Home Manager, nix-darwin) are often started
+  through a small launcher app, a "trampoline", that drops `--args`: Chrome
+  then opens no window at all. Name the app itself instead:
+  `open -na "$HOME/Applications/Home Manager Apps/Google Chrome.app" --args --new-window https://…`
+  (or `/Applications/Nix Apps/…` with nix-darwin).
+- A terminal or browser that isn't running may open a window of its own at
+  start as well; the command's window goes on the workspace, that one opens
+  where you are.
 
 ## In config.yaml
 

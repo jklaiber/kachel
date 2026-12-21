@@ -92,14 +92,14 @@ extension WindowManager {
             if let l = place.layout { ss.on(workspace: ws) { $0.setLayout(l) } }
             for app in place.open {
                 let mine = windows.filter { id, w in
-                    !scratchParked.contains(id) && Project.same(app, bundleID: w.bundleID, appName: appName(of: w))
+                    !scratchParked.contains(id) && isApp(app, w)
                 }
                 for (id, _) in mine.sorted(by: { $0.key < $1.key }) where ss.workspaceIndex(of: id) != ws {
                     ss.shift(id, to: ws)
                 }
                 guard mine.isEmpty else { continue }
                 // Not open yet: its windows go there when they appear.
-                projectPending.append((app, ws, clock.now.addingTimeInterval(60)))
+                projectPending.append(ProjectWait(app: app, workspace: ws, until: clock.now.addingTimeInterval(60)))
                 guard let url = Self.appURL(app) else {
                     Log.info("project \(p.name): no app called \(app)")
                     continue
@@ -109,6 +109,26 @@ extension WindowManager {
                 if launchesApps { NSWorkspace.shared.openApplication(at: url, configuration: config) }
                 started.append(url.deletingPathExtension().lastPathComponent)
             }
+            for r in place.run {
+                if let app = r.app {
+                    // Its next new window goes there, the app's others stay put. An app
+                    // that has to start first gets a minute, one that's open 10 s.
+                    let open = windows.values.contains { isApp(app, $0) }
+                    let wait: TimeInterval = open ? 10 : 60
+                    let w = ProjectWait(app: app, workspace: ws, until: clock.now.addingTimeInterval(wait), once: true)
+                    projectPending.append(w)
+                    // No window came: say so, a command that opens none is easy to miss.
+                    let project = p.name, command = r.command
+                    clock.after(wait + 0.5) { [weak self] in
+                        guard let self, let i = self.projectPending.firstIndex(where: { $0.id == w.id }) else { return }
+                        self.projectPending.remove(at: i)
+                        Log.info("project \(project): no new \(app) window came from \(command)")
+                        self.say("\(project): no new \(app) window came (the command opened none?)", from: "up")
+                    }
+                    if !started.contains(app) { started.append(app) }
+                }
+                runProjectCommand(r.command, p.name)
+            }
         }
         Log.info("project \(p.name): \(started.isEmpty ? "everything was open" : "opening \(started.joined(separator: ", "))")")
         render()
@@ -116,11 +136,23 @@ extension WindowManager {
     }
 
     /// The workspace a project wants this new window on.
-    func projectWorkspace(for w: AppWindow) -> Int? {
+    /// `take`: this window is placed now, so a command's wait is used up
+    /// (false only asks).
+    func projectWorkspace(for w: AppWindow, take: Bool = true) -> Int? {
         guard !projectPending.isEmpty else { return nil }
         projectPending.removeAll { $0.until <= clock.now }
-        let name = appName(of: w)
-        return projectPending.first { $0.until > clock.now && Project.same($0.app, bundleID: w.bundleID, appName: name) }?.workspace
+        guard let i = projectPending.firstIndex(where: { isApp($0.app, w) }) else { return nil }
+        let ws = projectPending[i].workspace
+        if take, projectPending[i].once { projectPending.remove(at: i) }   // a command's one window
+        return ws
+    }
+
+    /// Is `w` a window of `app` (a bundle ID, or a name: as the app calls
+    /// itself, "iTerm2", or as in Finder, "iTerm")?
+    func isApp(_ app: String, _ w: AppWindow) -> Bool {
+        if Project.same(app, bundleID: w.bundleID, appName: appName(of: w)) { return true }
+        let file = NSRunningApplication(processIdentifier: w.pid)?.bundleURL?.deletingPathExtension().lastPathComponent
+        return file.map { $0.lowercased() == app.lowercased() } ?? false
     }
 
     /// An app by bundle ID or name.

@@ -66,9 +66,9 @@ struct ProjectEditor: View {
                     .disabled(project.places.count >= m.s.workspaces.count)
                 Button("Take from Now") {
                     let now = WindowManager.shared.projectPlacesNow()
-                    save { $0.places = now }
+                    save { $0.places = Project.places(now: now, keepingCommandsOf: $0.places) }
                 }
-                .help("Every workspace with windows now, its apps and its layout")
+                .help("Every workspace with windows now, its apps and its layout. Commands stay.")
                 Spacer()
                 Button("Open Now") { WindowManager.shared.perform(.project(project.name)) }
                     .disabled(project.places.isEmpty)
@@ -156,6 +156,13 @@ private struct PlaceRow: View {
                 }
                 .frame(width: 200)
                 Spacer()
+                Menu {
+                    ForEach(Project.Run.recipes, id: \.name) { r in
+                        Button(r.name) { change { $0.run.append(r.run) } }
+                    }
+                } label: { Label("Add Command", systemImage: "terminal") }
+                .menuStyle(.borderlessButton).fixedSize()
+                .help("A shell command of your own, like a browser window with a page: pick one to start from and edit it")
                 Button(role: .destructive) { remove() } label: { Label("Remove", systemImage: "minus.circle") }
                     .buttonStyle(.borderless).labelStyle(.iconOnly).help("Take this workspace out of the project")
             }
@@ -173,6 +180,13 @@ private struct PlaceRow: View {
                     .frame(maxWidth: 140)
                     .onSubmit { add(typed); typed = "" }
             }
+            ForEach(Array(place.run.enumerated()), id: \.offset) { i, r in
+                CommandRow(run: r, apps: runningApps.map(\.name)) { new in
+                    change { if $0.run.indices.contains(i) { $0.run[i] = new } }
+                } remove: {
+                    change { if $0.run.indices.contains(i) { $0.run.remove(at: i) } }
+                }
+            }
         }
         .padding(.vertical, 2)
     }
@@ -184,14 +198,49 @@ private struct PlaceRow: View {
     }
 
     private var runningApps: [RunningApp] {
-        NSWorkspace.shared.runningApplications
+        if let demo = AppChip.demoRunning { return demo }
+        return NSWorkspace.shared.runningApplications
             .filter { $0.activationPolicy == .regular && $0.bundleIdentifier != nil && $0.bundleIdentifier != Bundle.main.bundleIdentifier }
             .map { RunningApp(id: $0.bundleIdentifier!, name: $0.localizedName ?? $0.bundleIdentifier!) }
             .filter { a in !place.open.contains { Project.same($0, bundleID: a.id, appName: a.name) } }
             .sorted { $0.name < $1.name }
     }
 
-    struct RunningApp: Hashable { var id: String; var name: String }
+    typealias RunningApp = PlaceRowApp
+}
+
+struct PlaceRowApp: Hashable { var id: String; var name: String }
+
+/// A command of a project: what it runs, and whose window it opens.
+private struct CommandRow: View {
+    var run: Project.Run
+    var apps: [String]
+    var save: (Project.Run) -> Void
+    var remove: () -> Void
+    @State private var command = ""
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "terminal").foregroundStyle(.secondary)
+            TextField("Command", text: $command, prompt: Text(#"open -na "Google Chrome" --args --new-window https://…"#))
+                .labelsHidden()
+                .font(.system(.callout, design: .monospaced))
+                .commitOnLeave { if command != run.command, !command.isEmpty { save(.init(command, app: run.app)) } }
+            Menu {
+                Button("No window: just run it") { save(.init(run.command, app: nil)) }
+                Divider()
+                ForEach(apps, id: \.self) { a in Button(a) { save(.init(run.command, app: a)) } }
+            } label: {
+                Text(run.app.map { "window of \(AppChip.name($0))" } ?? "no window")
+            }
+            .menuStyle(.borderlessButton).fixedSize()
+            .help("The app whose new window this opens: that window goes on this workspace")
+            Button(role: .destructive) { remove() } label: { Image(systemName: "xmark.circle.fill") }
+                .buttonStyle(.borderless).foregroundStyle(.secondary).help("Remove this command")
+        }
+        .onAppear { command = run.command }
+        .onChange(of: run.command) { _, c in command = c }
+    }
 }
 
 /// An app in a project: its icon and name, and a way to take it out.
@@ -212,6 +261,7 @@ struct AppChip: View {
 
     /// The website's pictures: icons that look the same on every Mac.
     static var demoIcons: [String: NSImage] = [:]
+    static var demoRunning: [PlaceRowApp]?
 
     static func icon(_ app: String) -> NSImage? {
         if let i = demoIcons[app] { return i }

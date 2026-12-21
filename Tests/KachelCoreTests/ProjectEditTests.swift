@@ -41,4 +41,60 @@ final class ProjectEditTests: XCTestCase {
         let t = Settings.setProjects(Settings.defaultYAML, [Project(name: "new", places: [])])
         XCTAssertEqual(try Settings.parse(t).project(named: "new")?.places, [])
     }
+
+    // MARK: commands
+
+    let onCall = Project(name: "on-call", places: [
+        .init(workspace: "8", open: ["Slack"], run: [
+            .init(#"open -na "Google Chrome" --args --new-window https://grafana.example.com/d/a?b=1&c='x'"#, app: "Google Chrome"),
+            .init(#"printf 'a\tb' | pbcopy"#),
+        ]),
+        .init(workspace: "7", open: [], layout: .tall, run: [
+            .init(#"osascript -e 'tell application "iTerm" to create window with default profile'"#, app: "iTerm"),
+        ]),
+    ])
+
+    func testCommandsRoundTrip() throws {
+        let t = Settings.setProjects(Settings.defaultYAML, [onCall])
+        XCTAssertEqual(try Settings.parse(t).project(named: "on-call"), onCall, "quotes, backslashes and & as they were:\n\(t)")
+    }
+
+    func testCommandsAsTheDocsWriteThem() throws {
+        let s = try Settings.parse("""
+            projects:
+              on-call:
+                - workspace: 8
+                  open:
+                    - Slack
+                    - run: open -na "Google Chrome" --args --new-window https://example.com
+                      app: Google Chrome
+                    - run: shortcuts run "Do Not Disturb on"
+            """)
+        let place = try XCTUnwrap(s.project(named: "on-call")?.places.first)
+        XCTAssertEqual(place.open, ["Slack"])
+        XCTAssertEqual(place.run, [.init(#"open -na "Google Chrome" --args --new-window https://example.com"#, app: "Google Chrome"),
+                                   .init(#"shortcuts run "Do Not Disturb on""#)])
+    }
+
+    func testBadCommands() {
+        XCTAssertThrowsError(try Settings.parse("projects:\n  a:\n    - workspace: 1\n      open:\n        - app: Safari\n"), "app without run")
+        XCTAssertThrowsError(try Settings.parse("projects:\n  a:\n    - workspace: 1\n      open:\n        - run: ''\n"), "an empty command")
+        XCTAssertThrowsError(try Settings.parse("projects:\n  a:\n    - workspace: 1\n      open:\n        - run: ls\n          wait: 3\n"), "unknown key")
+    }
+
+    func testTakeFromNowKeepsTheCommands() {
+        let now: [Project.Place] = [.init(workspace: "8", open: ["Slack"], layout: .full), .init(workspace: "1", open: ["Safari"])]
+        let merged = Project.places(now: now, keepingCommandsOf: onCall.places)
+        XCTAssertEqual(merged.map(\.workspace), ["8", "1", "7"])
+        XCTAssertEqual(merged[0].open, ["Slack"])
+        XCTAssertEqual(merged[0].layout, .full, "the layout now")
+        XCTAssertEqual(merged[0].run, onCall.places[0].run)
+        XCTAssertEqual(merged[2].run, onCall.places[1].run, "a workspace with only commands stays")
+        XCTAssertEqual(merged[2].layout, .tall)
+    }
+
+    func testTheRecipesAreValid() throws {
+        let p = Project(name: "r", places: [.init(workspace: "1", open: [], run: Project.Run.recipes.map(\.run))])
+        XCTAssertEqual(try Settings.parse(Settings.setProjects(Settings.defaultYAML, [p])).project(named: "r"), p)
+    }
 }

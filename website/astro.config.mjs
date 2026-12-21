@@ -23,6 +23,8 @@ export default defineConfig({
         { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
         { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
         { tag: 'meta', attrs: { property: 'og:image:alt', content: 'Kachel: every window in its place. A Mac desktop with three tiled windows and the bar.' } },
+        // A link to a question in the FAQ (/faq/#sip) opens it.
+        { tag: 'script', content: "function kcOpen(){var t=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(t&&t.tagName==='DETAILS'){t.open=true;t.scrollIntoView();}}addEventListener('hashchange',kcOpen);addEventListener('DOMContentLoaded',kcOpen);" },
       ],
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/jklaiber/kachel' }],
       editLink: { baseUrl: 'https://github.com/jklaiber/kachel/edit/main/' },
@@ -73,6 +75,7 @@ export default defineConfig({
         {
           label: 'Help',
           items: [
+            { label: 'FAQ', slug: 'faq' },
             { label: 'Troubleshooting', slug: 'troubleshooting' },
             { label: 'Changelog', slug: 'changelog' },
           ],
