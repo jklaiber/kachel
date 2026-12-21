@@ -228,6 +228,7 @@ class WindowManagerTestCase: XCTestCase {
         sys.bootTime = bootTime
         clock = FakeClock()
         wm = WindowManager(system: sys, clock: clock, store: store, headless: true)
+        wm.launchesApps = false
         Self.keepAlive.append(wm)
         wm.managing = true
         wm.screensChanged()            // reads the displays like at launch

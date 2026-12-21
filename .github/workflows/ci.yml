@@ -1,6 +1,9 @@
 name: CI
 on:
   push:
+    # Branches only: a release tag's commit was already tested on main, and the
+    # release workflow tests it again before it builds.
+    branches: ["**"]
   pull_request:
 jobs:
   build:

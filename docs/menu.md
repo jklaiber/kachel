@@ -21,20 +21,30 @@ It finds:
   any time you like) keeps the Mac awake and fills the cup in the bar,
   `decaffeinate` stops it;
 - your **scripts**;
-- **sums**: `12*7.5` shows `= 90` first, and ↩ copies it.
+- **sums**: `12*7.5` shows `= 90` first, and ↩ copies it;
+- and when **nothing matches**, it offers to *Search the web for* what you
+  typed, or to *Run* it as a shell command (`uptime`, `brew outdated`), with
+  the first line it prints shown in the bar.
+
+![Nothing matches "weather in zurich": the bar offers Search the web for it, or Run it](images/screenshots/bar-menu-fallback.png)
 
 It opens empty and lists matches as you type. To browse instead, press ⇥ or ↓:
 what you used lately comes first, then your windows.
 The letters that matched are underlined, and the right end says how many
 matches there are. A window's title shows once you type, or when its app has
-more than one window.
+more than one window. While you type, the rest of the first match's name
+shows in grey after your text: `saf` reads *saf*ari, so you know what ↩ opens.
 
 | Key | |
 |---|---|
 | type | narrow it down (`saf` finds Safari) |
 | ← → or ⇥ ⇧⇥ | choose (⇥ with nothing typed: show the list) |
 | ↩ | open or run it |
+| ⌘↩ | on a window: bring it to the workspace you're on, instead of going there |
+| ⌘1 … ⌘9 | run that match straight away; hold ⌘ to see the numbers |
 | esc | close it |
+
+![⌘ held: the first matches numbered 1, 2 and 3, so ⌘1 opens Safari straight away](images/screenshots/bar-menu-numbers.png)
 
 The calculator knows `+ - * / % ^` and brackets; `x`, `×` and `÷` work too,
 and so does a comma for the decimal point (`2,5*2`).

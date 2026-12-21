@@ -15,6 +15,8 @@ extension WindowManager {
                 default: self.rememberMenuUse(item)
                 }
                 self.runMenuItem(item, arguments: args)
+            case .bring(let item):
+                if case .window(let id, _, _, _, _) = item.kind { self.bringWindow(id) } else { self.focusCurrent() }
             case .text, .cancelled:
                 self.focusCurrent()
             }
@@ -29,11 +31,13 @@ extension WindowManager {
         }
     }
 
-    private func openBarMenu(items: [Launcher.Item], prompt: String, picking: Bool, done: @escaping (BarMenu.Outcome) -> Void) {
+    func openBarMenu(items: [Launcher.Item], prompt: String, picking: Bool, oneKey: Bool = false, placeholder: String? = nil,
+                     done: @escaping (BarMenu.Outcome) -> Void) {
         syncFocusFromSystem(followHidden: false)
         guard let host = menuHost() else { done(.cancelled); return }
         barMenu.icon = { [unowned self] in self.menuIcon($0) }
-        barMenu.open(items: items, prompt: prompt, recent: picking ? [] : menuRecent, picking: picking, host: host) { outcome in
+        barMenu.open(items: items, prompt: prompt, recent: picking ? [] : menuRecent, picking: picking, oneKey: oneKey,
+                     placeholder: placeholder, host: host) { outcome in
             // After the panel is gone and focus can go back.
             DispatchQueue.main.async { done(outcome) }
         }
@@ -43,7 +47,7 @@ extension WindowManager {
     func menuCommandsAndScripts() -> [Launcher.Item] {
         let cfg = Config.current
         return Launcher.commands(workspaces: cfg.workspaces, scratchpads: cfg.scratchpads.map(\.name), layouts: cfg.layouts,
-                                 screens: screens.count, keepAwake: cfg.bar.keepAwakeMinutes)
+                                 screens: screens.count, keepAwake: cfg.bar.keepAwakeMinutes, projects: cfg.projects.map(\.name))
             + Self.scripts(in: cfg.menuScripts)
     }
 
@@ -80,6 +84,8 @@ extension WindowManager {
     func runMenuItem(_ item: Launcher.Item, arguments: [String]) {
         switch item.kind {
         case .app(let path):
+            // Opened on purpose: it opens here, not where it was before it quit.
+            if let id = Bundle(url: URL(fileURLWithPath: path))?.bundleIdentifier { appRestarts.forget(bundleID: id) }
             NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: path), configuration: .init()) { _, error in
                 if let error { Log.info("bar menu: could not open \(path): \(error.localizedDescription)") }
             }
@@ -107,6 +113,15 @@ extension WindowManager {
             }
         case .window(let id, _, _, _, _):
             goToWindow(id)
+        case .webSearch(let text):
+            if let url = Launcher.searchURL(text) { NSWorkspace.shared.open(url) }
+        case .shell(let line):
+            focusCurrent()
+            Log.info("bar menu: running a line you typed")
+            MenuShell.run(line, timeout: 30) { [weak self] status, out, err in
+                let said = (status == 0 ? out : err.isEmpty ? out : err).split(separator: "\n").first.map(String.init) ?? ""
+                self?.say(said.isEmpty ? (status == 0 ? "done" : "failed (exit \(status))") : said, from: "›_")
+            }
         case .result(let value):
             copyText(value)
             focusCurrent()
@@ -183,6 +198,8 @@ extension WindowManager {
         case .script: img = NSImage(systemSymbolName: "terminal", accessibilityDescription: nil)
         case .window(_, let pid, _, _, _): img = NSRunningApplication(processIdentifier: pid)?.icon
         case .result: img = NSImage(systemSymbolName: "equal.square", accessibilityDescription: nil)
+        case .webSearch: img = NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: nil)
+        case .shell: img = NSImage(systemSymbolName: "apple.terminal", accessibilityDescription: nil)
         case .choice: img = nil
         }
         img?.size = NSSize(width: 32, height: 32)

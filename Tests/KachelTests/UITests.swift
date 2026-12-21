@@ -56,6 +56,19 @@ final class UITests: XCTestCase {
         try Snapshot.check(Snapshot.image(of: bar(s, content: c), appearance: NSAppearance(named: .aqua)), "bar-light-counts")
     }
 
+    func testBarAppIcons() throws {
+        var s = BarSettings()
+        s.workspaceAppIcons = true
+        s.right = [.date, .clock]
+        var c = Screenshots.demoContent()
+        let app = { (n: String) in Bar.Tag.App(name: n.capitalized, path: "demo:\(n)") }
+        c.tags[0].apps = ["terminal", "safari"].map(app)
+        c.tags[1].apps = ["mail", "calendar"].map(app)
+        c.tags[2].apps = ["messages"].map(app)
+        c.tags[4].apps = ["notes", "maps", "photos", "music", "safari"].map(app)
+        try Snapshot.check(Snapshot.image(of: bar(s, content: c)), "bar-app-icons")
+    }
+
     func testBarTabsInFullLayout() throws {
         var s = BarSettings()
         s.windows = .tabs
@@ -167,6 +180,18 @@ final class UITests: XCTestCase {
         try Snapshot.check(Snapshot.image(of: page(BarPane(m: m)), size: size), "settings-bar")
         try Snapshot.check(Snapshot.image(of: page(BorderPane(m: m)), size: CGSize(width: 620, height: 500)), "settings-border")
         try Snapshot.check(Snapshot.image(of: page(RulesPane(m: m)), size: CGSize(width: 620, height: 700)), "settings-rules")
+    }
+
+    func testProjectsPane() throws {
+        let before = Config.current
+        defer { Config.use(before) }
+        Config.use(try Settings.parse(Screenshots.demoSettings))
+        AppChip.demoIcons = Screenshots.projectIcons
+        defer { AppChip.demoIcons = [:] }
+        let m = SettingsModel()
+        XCTAssertEqual(m.s.projects.map(\.name), ["work", "writing"])
+        try Snapshot.check(Snapshot.image(of: page(ProjectsPane(m: m)), size: CGSize(width: 620, height: 900)),
+                           "settings-projects")
     }
 
     func testScriptingPane() throws {

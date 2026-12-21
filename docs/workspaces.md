@@ -96,10 +96,30 @@ them again (for ten minutes after it starts):
 
 Layouts and sizes come back too. Titles are stored only as hashes, never as text.
 
+### When an app restarts
+
+Apps restart by themselves: an update, a crash, overnight while the Mac is
+locked. Their windows come back on the workspace they were on, in their old
+place, and you stay where you are, even when the app pushes itself to the front.
+That happens when the app comes back as a new process within 30 seconds, or
+after the Mac slept or locked in between. A running app that opens a new window
+still opens it where you are, and so does an app you start from
+[the bar menu](/menu/). App rules and scratchpads come first.
+
+If you quit an app yourself and start it again from the Dock within 30 seconds,
+it goes back to its old workspace too: Kachel can't tell that apart from a
+restart. `mod-shift-N` moves it.
+
 When you quit Kachel, the windows of workspaces that aren't showing come back
 on the display their workspace was last on, at a normal size (about 70 % of
 the display, slightly cascaded); floating windows where they floated. Windows
 in sight stay where they are.
+
+## Projects
+
+A [project](/projects/) opens a set of apps on chosen workspaces with one key,
+for example your work setup after a restart: what isn't running starts, what is
+moves to its workspace, and the layouts are set. You stay where you are.
 
 ## Fullscreen
 

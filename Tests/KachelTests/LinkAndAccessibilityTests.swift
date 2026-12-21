@@ -115,6 +115,12 @@ final class AccessibilityTests: WindowManagerTestCase {
                        "Workspace 2, current, 1 window")
     }
 
+    func testWorkspaceWithApps() {
+        let apps = [Bar.Tag.App(name: "Mail", path: "/Applications/Mail.app"), .init(name: "Calendar", path: "/Applications/Calendar.app")]
+        XCTAssertEqual(Bar.spoken(Bar.Tag(name: "2", active: false, visible: true, hasWindows: true, count: 3, apps: apps)),
+                       "Workspace 2, on another display, 3 windows: Mail, Calendar")
+    }
+
     /// Reduce Transparency: a solid bar, like the menu bar. Increase Contrast:
     /// macOS's high-contrast colours.
     func testBarFollowsTheDisplaySettings() {

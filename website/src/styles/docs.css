@@ -349,3 +349,9 @@ kbd.keys > kbd {
 }
 .shots.panels, .shots.windows { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
 .shots figcaption { margin-top: 0.45rem; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); text-align: center; }
+
+/* Two pictures of the bar side by side (bar.md, app icons). */
+.bar-shots { grid-template-columns: 1fr; }
+.bar-shots .bs-item > p:first-child { margin: 0 0 0.55rem; }
+.bar-shots .bs-item > p:first-child code { font-family: var(--sl-font-mono); font-size: var(--sl-text-sm); font-weight: 600; color: var(--sl-color-white); }
+.bar-shots img { display: block; width: 100%; max-width: 450px; height: auto; border-radius: 0.45rem; }

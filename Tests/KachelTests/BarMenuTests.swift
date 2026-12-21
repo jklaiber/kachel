@@ -294,7 +294,7 @@ final class BarMenuOpeningTests: XCTestCase {
         menu.activates = false
         var first: [String] = [], second: [String] = []
         func name(_ o: BarMenu.Outcome) -> String {
-            switch o { case .cancelled: "cancelled"; case .text(let t): "text \(t)"; case .run(let i, _): "run \(i.title)" }
+            switch o { case .cancelled: "cancelled"; case .text(let t): "text \(t)"; case .run(let i, _): "run \(i.title)"; case .bring(let i): "bring \(i.title)" }
         }
         menu.open(items: [.init(title: "Anna", kind: .choice)], prompt: "Call", recent: [], picking: true, host: host()) { first.append(name($0)) }
         XCTAssertTrue(menu.isOpen)
@@ -347,5 +347,64 @@ final class BarMenuOpeningTests: XCTestCase {
         menu.open(items: ["Anna", "Ben"].map { .init(title: $0, kind: .choice) }, prompt: "Call", recent: [], picking: true, host: host()) { _ in }
         XCTAssertEqual(menu.shown.map(\.title), ["Anna", "Ben"])
         menu.close()
+    }
+
+    private func cmdKey(_ chars: String, keyCode: UInt16) -> NSEvent {
+        NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: 0, context: nil,
+                         characters: chars, charactersIgnoringModifiers: chars, isARepeat: false, keyCode: keyCode)!
+    }
+
+    private func items() -> [Launcher.Item] {
+        [.window(id: 7, pid: 1, app: "Safari", title: "Docs", workspace: "3", focused: false),
+         Launcher.Item(title: "Notes", kind: .app(path: "/Applications/Notes.app")),
+         Launcher.Item(title: "Safari Technology Preview", kind: .app(path: "/Applications/Safari Technology Preview.app"))]
+    }
+
+    func testCommandReturnBringsTheWindowHere() {
+        _ = NSApplication.shared
+        let menu = BarMenu()
+        menu.activates = false
+        var outcome: BarMenu.Outcome?
+        menu.open(items: items(), prompt: "", recent: [], picking: false, host: host()) { outcome = $0 }
+        menu.type("saf")
+        XCTAssertTrue(menu.key(cmdKey("\r", keyCode: 36)))
+        guard case .bring(let item)? = outcome, case .window(let id, _, _, _, _) = item.kind else { return XCTFail("\(String(describing: outcome))") }
+        XCTAssertEqual(id, 7)
+    }
+
+    func testCommandNumberRunsThatMatch() {
+        _ = NSApplication.shared
+        let menu = BarMenu()
+        menu.activates = false
+        var outcome: BarMenu.Outcome?
+        menu.open(items: items(), prompt: "", recent: [], picking: false, host: host()) { outcome = $0 }
+        menu.type("saf")
+        XCTAssertEqual(menu.shown.count, 2)
+        XCTAssertTrue(menu.key(cmdKey("2", keyCode: 19)))
+        guard case .run(let item, _)? = outcome else { return XCTFail() }
+        XCTAssertEqual(item.title, "Safari Technology Preview")
+    }
+
+    func testNothingMatchesOffersTheWebAndTheShell() {
+        _ = NSApplication.shared
+        let menu = BarMenu()
+        menu.activates = false
+        menu.open(items: items(), prompt: "", recent: [], picking: false, host: host()) { _ in }
+        menu.type("uptime")
+        XCTAssertEqual(menu.shown.map(\.kind), [.webSearch("uptime"), .shell("uptime")])
+        menu.close()
+    }
+
+    func testAMarkTakesTheFirstKey() {
+        _ = NSApplication.shared
+        let menu = BarMenu()
+        menu.activates = false
+        var got: String?
+        menu.open(items: [], prompt: "Mark as", recent: [], picking: true, oneKey: true, host: host()) {
+            if case .text(let t) = $0 { got = t }
+        }
+        menu.type("e")
+        XCTAssertEqual(got, "e")
+        XCTAssertFalse(menu.isOpen)
     }
 }

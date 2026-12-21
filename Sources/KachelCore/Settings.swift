@@ -42,6 +42,14 @@ public enum Command: Equatable {
     case toggleFloat, refresh, close, terminal, reload, restart, quit
     case windowSearch, appRule, menu
     case toggleFullscreen, workspaceBack, taller, shorter, resetSizes
+    /// The window you were in before, wherever it is.
+    case windowBack
+    /// mark [a]: mark the focused window with a letter (nil: ask in the bar).
+    case mark(String?)
+    /// jump-to-mark [a]: go to the window with that mark (nil: ask in the bar).
+    case jumpToMark(String?)
+    /// project <name>: open a project's apps on their workspaces (also `up`).
+    case project(String)
     case settings, welcome, shortcuts, tour
     case focusDirection(Direction), swapDirection(Direction)
     case scratchpad(String)
@@ -114,6 +122,8 @@ public struct BarSettings: Equatable {
     public var windowsFullOnly = true
     /// A small window count next to each workspace.
     public var workspaceCounts = false
+    /// The icons of a workspace's apps next to its number.
+    public var workspaceAppIcons = false
     /// The battery widget shows the percentage next to its icon.
     public var batteryPercentage = true
     /// The keep-awake widget's choices, in minutes, shortest first.
@@ -299,6 +309,8 @@ public struct Settings {
     public enum MenubarIconStyle: String { case kachel, workspace }
     public var menubarIconStyle = MenubarIconStyle.kachel
     public var rules: [Rule] = []
+    /// Sets of apps on chosen workspaces (project <name>).
+    public var projects: [Project] = []
     public var gestures = GestureSettings()
     /// Windows without a fullscreen button are dialogs: float them (AeroSpace's heuristic).
     public var floatDialogs = true
@@ -342,7 +354,7 @@ public struct Settings {
                                   "scratchpads", "border", "focus-follows-mouse",
                                   "workspace-back-and-forth", "workspace-screens", "workspace-layouts", "setups", "new-windows",
                                   "haptics", "shortcut-overview", "padding", "builtin-display-padding",
-                                  "smart-gaps", "window-limit", "follow-moved-windows", "follow-focus-screen"]
+                                  "smart-gaps", "window-limit", "follow-moved-windows", "follow-focus-screen", "projects"]
         s.warnings = []
         for bad in dict.keys.sorted() where !known.contains(bad) {
             s.warnings.append(unknown(bad, known))
@@ -516,6 +528,7 @@ public struct Settings {
             }
         }
         if let v = dict["rules"] { s.rules = try parseRules(v, workspaces: s.workspaces) }
+        if let v = dict["projects"] { s.projects = try parseProjects(v, workspaces: s.workspaces) }
         if let v = dict["menubar-icon"] {
             // true: the Kachel icon; workspace: the workspace number instead.
             if let b = v as? Bool { s.menubarIcon = b }
@@ -544,9 +557,10 @@ public struct Settings {
                     s.bar.custom = try customWidgets(v, warnings: &s.warnings)
                 // Each widget's own options, in a block named after it.
                 case "workspaces":
-                    for (k2, v2) in try block(v, "bar.workspaces", keys: ["hide-empty", "window-counts"], warnings: &s.warnings) {
+                    for (k2, v2) in try block(v, "bar.workspaces", keys: ["hide-empty", "window-counts", "app-icons"], warnings: &s.warnings) {
                         if k2 == "hide-empty" { s.bar.hideEmptyWorkspaces = try bool(v2, "bar.workspaces.hide-empty") }
                         if k2 == "window-counts" { s.bar.workspaceCounts = try bool(v2, "bar.workspaces.window-counts") }
+                        if k2 == "app-icons" { s.bar.workspaceAppIcons = try bool(v2, "bar.workspaces.app-icons") }
                     }
                 case "title":
                     for (k2, v2) in try block(v, "bar.title", keys: ["show", "windows", "only-in-full"], warnings: &s.warnings) {
@@ -776,6 +790,18 @@ public struct Settings {
         case "app-rule":             return try noArg(.appRule)
         case "toggle-fullscreen":    return try noArg(.toggleFullscreen)
         case "workspace-back":       return try noArg(.workspaceBack)
+        case "window-back":          return try noArg(.windowBack)
+        case "mark", "jump-to-mark":
+            guard arg.isEmpty || (arg.count == 1 && arg.first!.isLetter) else {
+                throw SettingsError("\(context): '\(name)' takes one letter (or nothing, to ask), e.g. \(name) a")
+            }
+            let letter = arg.isEmpty ? nil : arg.lowercased()
+            return name == "mark" ? .mark(letter) : .jumpToMark(letter)
+        case "project", "up":
+            guard !arg.isEmpty, !arg.contains(" ") else {
+                throw SettingsError("\(context): '\(name)' needs a project's name (see projects:)")
+            }
+            return .project(arg)
         case "taller":               return try noArg(.taller)
         case "shorter":              return try noArg(.shorter)
         case "reset-sizes":          return try noArg(.resetSizes)
@@ -1103,6 +1129,7 @@ bar:
   workspaces:
     hide-empty: false     # hide workspaces without windows
     window-counts: false  # a small window count next to each workspace
+    app-icons: false      # the icons of each workspace's apps next to its number
   layout:
     show: icon            # a small picture of the layout; name = its name ("Tall")
   title:
@@ -1198,6 +1225,16 @@ rules:
     title-not: ["Microsoft Teams", teams.microsoft.com]
     hide: minimize
 
+# Projects: a set of apps on chosen workspaces, opened with `project <name>`
+# (or `kachel up <name>`): what's open moves there, the rest starts.
+#   work:
+#     - workspace: 1
+#       open: [Terminal, Safari]   # app names or bundle IDs, like rules
+#       layout: tall
+#     - workspace: 3
+#       open: [com.tinyspeck.slackmacgap]
+projects: {}
+
 # Keys: <modifiers>-<key>: <command>.  Modifiers: mod, cmd, ctrl, alt, shift.
 # Key names: a–z, 0–9, return, tab, space, escape, delete, left, right, up,
 # down, f1–f12, comma, period, slash, minus, equal, semicolon, quote,
@@ -1220,6 +1257,10 @@ rules:
 #   increase-window-limit  decrease-window-limit   change window-limit
 #   toggle-focus-follows-mouse
 #   workspace-back         the workspace this screen showed before (xmonad toggleWS)
+#   window-back            the window you were in before, wherever it is
+#   mark [a]               mark the focused window with a letter (without one: asks in the bar)
+#   jump-to-mark [a]       go to the window marked with that letter (without one: asks)
+#   project <name>         open a project's apps on their workspaces (see projects:); also: up <name>
 #   taller  shorter        the focused window's share of its column (xmonad ResizableTall)
 #   reset-sizes            equal sizes and the default split again
 #   focus left|right|up|down   focus the window in that direction (across screens)
@@ -1287,6 +1328,9 @@ keys:
   mod-s: scratchpad term    # show/hide the scratchpad terminal
   mod-shift-f: toggle-fullscreen   # mod-f is left free
   mod-tab: workspace-back   # back and forth between the last two workspaces
+  mod-shift-tab: window-back   # back and forth between the last two windows
+  mod-shift-quote: mark     # mark the window with a letter (asks in the bar)
+  mod-quote: jump-to-mark   # go to a marked window: the letter you gave it
   mod-shift-h: shorter      # the focused window's height in its column
   mod-shift-l: taller       # (like mod-h / mod-l for the master)
   # Directional focus and swap (mod-arrows would break word jumps in text)

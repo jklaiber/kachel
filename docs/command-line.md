@@ -12,6 +12,7 @@ kachel workspace 3          # any command from the config's keys
 kachel shift 2
 kachel next-layout
 kachel scratchpad notes
+kachel up work              # open a project: its apps on their workspaces
 kachel query focused        # JSON
 ```
 

@@ -17,6 +17,27 @@ description: "Find any open window by typing, and decide where each app's window
 - **↩** goes to the window (its workspace comes to this display), **⇧↩** brings
   the window to you, **esc** closes.
 
+## Back and marks
+
+- **`mod-shift-tab`** (`window-back`) goes to the window you were in before,
+  wherever it is, and again to come back: `mod-tab` does the same for workspaces.
+- **`mod-shift-'`** (`mark`) marks the focused window: the bar asks for a
+  letter, and you type one. **`mod-'`** (`jump-to-mark`) asks for the letter
+  and takes you to that window, on whatever workspace it is now. The bar shows
+  the marks you have. A window has one letter; giving a letter to another
+  window takes it away from the first.
+
+![The bar asking "Go to mark": e for Visual Studio Code, m for Mail and s for Safari](images/screenshots/bar-menu-marks.png)
+
+To skip the question, bind a key straight to a letter:
+
+```yaml
+keys:
+  mod-e: jump-to-mark e     # the window you marked e, say your editor
+```
+
+Marks last until the window closes or Kachel quits.
+
 ## App rules
 
 Like xmonad's `manageHook`: where an app's windows open, and whether they float.

@@ -66,7 +66,10 @@ you've done it. It's in Kachel's menu whenever you want it again.
   versioned, with a [JSON Schema](schemas/kachel-api-v1.json) the tests hold
   it to. See [Scripting API](https://kachel.app/api/).
 - **Window search** (`mod-p`), **app rules** (`mod-shift-p`) and **scratchpads**
-  (`mod-s`).
+  (`mod-s`); **marks** to jump to a window by its letter, and back to the last one.
+- **[Projects](https://kachel.app/projects/)**: your apps on their workspaces with
+  one key (`kachel up work`). Apps that restart by themselves go back to their
+  workspace.
 - **Trackpad swipes** between workspaces, mouse drag-to-swap, focus border.
 - **A settings window** like System Settings, a shortcut overview when you
   hold `mod`, and a **tour** that has you try each thing with your own keys.

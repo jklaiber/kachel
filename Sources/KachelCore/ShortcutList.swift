@@ -60,6 +60,10 @@ public enum ShortcutList {
         case .view(let i): return ("Go to workspace \(i + 1)", "Workspaces")
         case .shift(let i): return ("Move window to workspace \(i + 1)", "Workspaces")
         case .workspaceBack: return ("Previous workspace (back and forth)", "Workspaces")
+        case .windowBack: return ("Previous window (back and forth)", "Windows")
+        case .mark(let l): return (l.map { "Mark window as \($0)" } ?? "Mark window", "Windows")
+        case .jumpToMark(let l): return (l.map { "Go to window marked \($0)" } ?? "Go to a marked window", "Windows")
+        case .project(let n): return ("Project \(n)", "Tools")
         case .workspaceNext: return ("Next workspace", "Workspaces")
         case .workspacePrev: return ("Previous workspace", "Workspaces")
         case .shiftNext: return ("Move window to next workspace", "Workspaces")
@@ -170,6 +174,9 @@ extension Command {
         case .setLayout(let k): return "layout \(k.configName)"
         case .keepAwake(let m): return "keep-awake" + (m.map { " " + BarSettings.durationText($0) } ?? "")
         case .keepAwakeOff: return "keep-awake off"
+        case .mark(let l): return "mark" + (l.map { " " + $0 } ?? "")
+        case .jumpToMark(let l): return "jump-to-mark" + (l.map { " " + $0 } ?? "")
+        case .project(let n): return "project \(n)"
         default:
             // The rest are single words: focusDown → focus-down.
             return String(describing: self).reduce(into: "") { s, ch in

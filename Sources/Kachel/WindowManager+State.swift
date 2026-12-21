@@ -70,13 +70,13 @@ extension WindowManager {
     }
 
     /// A window back on the workspace it was on before the restart, in its old place.
-    func putBack(_ id: WindowID, _ m: RememberedWindow) {
+    func putBack(_ id: WindowID, _ m: RememberedWindow, why: String = "the restart") {
         let ws = min(m.workspace, ss.workspaces.count - 1)
         if m.floating { ss.floating.insert(id) }
         ss.insert(id, into: ws)
         restoredOrder[id] = m.order
         ss.order(workspace: ws) { self.restoredOrder[$0] }
-        Log.info("window \(id) (\(windows[id].map(appName) ?? m.bundleID)) back on workspace \(ss.workspaces[ws].tag) after the restart")
+        Log.info("window \(id) (\(windows[id].map(appName) ?? m.bundleID)) back on workspace \(ss.workspaces[ws].tag) after \(why)")
     }
 
     /// Last resort when Kachel is crashing: put parked windows back on screen

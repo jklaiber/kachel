@@ -205,7 +205,7 @@ final class SettingsModel: ObservableObject {
 
 enum SettingsPane: String, CaseIterable, Identifiable {
     case general = "General", setups = "Setups", bar = "Bar", border = "Focus Border", trackpad = "Trackpad"
-    case shortcuts = "Shortcuts", rules = "App Rules", scratchpads = "Scratchpads"
+    case shortcuts = "Shortcuts", rules = "App Rules", scratchpads = "Scratchpads", projects = "Projects"
     case scripting = "Scripting"
     case about = "About"
     var id: String { rawValue }
@@ -219,6 +219,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .shortcuts: return "keyboard"
         case .rules: return "macwindow.on.rectangle"
         case .scratchpads: return "rectangle.on.rectangle.angled"
+        case .projects: return "square.stack.3d.up"
         case .scripting: return "terminal"
         case .about: return "info.circle"
         }
@@ -265,6 +266,7 @@ struct SettingsView: View {
                     case .shortcuts: ShortcutsPane(m: model)
                     case .rules: RulesPane(m: model)
                     case .scratchpads: ScratchpadsPane(m: model)
+                    case .projects: ProjectsPane(m: model)
                     case .setups: SetupsPane(m: model)
                     case .scripting: ScriptingPane(m: model)
                     case .about: AboutPane(m: model)
@@ -728,6 +730,11 @@ struct BarPane: View {
                 Toggle("Window count on each workspace", isOn: m.binding({ $0.bar.workspaceCounts }, {
                     block("workspaces", "window-counts", SettingsModel.yaml($0))
                 }))
+                Toggle(isOn: m.binding({ $0.bar.workspaceAppIcons }, {
+                    block("workspaces", "app-icons", SettingsModel.yaml($0))
+                })) {
+                    explained("App icons on each workspace", "Up to three icons of the apps on it, faded where you aren't.")
+                }
             case .title:
                 Picker("Show", selection: m.binding({ $0.bar.titleShows }, { block("title", "show", $0.rawValue) })) {
                     Text("Window title").tag(BarSettings.TitleShows.title)
@@ -1700,6 +1707,7 @@ struct CommandPicker: View {
                     directions("Focus window") { .focusDirection($0) }
                     directions("Swap with window") { .swapDirection($0) }
                     item(.toggleFloat); item(.close)
+                    item(.windowBack); item(.mark(nil)); item(.jumpToMark(nil))
                 }
                 Section("Layout") {
                     item(.nextLayout); item(.prevLayout)
@@ -1929,8 +1937,17 @@ private struct BarPreview: NSViewRepresentable {
             c.layoutKind = .full
             c.title = "Safari"
             let counts = [3, 4, 0, 1, 0]
+            // Apps you're sure to have, for the icons.
+            let apps = [["com.apple.Terminal", "com.apple.Safari"], ["com.apple.Safari", "com.apple.Notes", "com.apple.Terminal"],
+                        [], ["com.apple.mail"], []].map { ids in
+                ids.compactMap { id in
+                    NSWorkspace.shared.urlForApplication(withBundleIdentifier: id).map {
+                        Bar.Tag.App(name: $0.deletingPathExtension().lastPathComponent, path: $0.path)
+                    }
+                }
+            }
             c.tags = counts.enumerated().map { i, n in
-                Bar.Tag(name: "\(i + 1)", active: i == 1, visible: i == 1, hasWindows: n > 0, count: n)
+                Bar.Tag(name: "\(i + 1)", active: i == 1, visible: i == 1, hasWindows: n > 0, count: n, apps: apps[i])
             }
             c.windows = ["Claude", "Safari", "Notes", "Terminal"].enumerated().map { i, t in
                 Bar.Window(id: UInt32(i + 1), title: t, focused: i == 1)
@@ -1960,7 +1977,7 @@ private struct CommitOnLeave: ViewModifier {
 }
 
 extension View {
-    fileprivate func commitOnLeave(_ commit: @escaping () -> Void) -> some View {
+    func commitOnLeave(_ commit: @escaping () -> Void) -> some View {
         modifier(CommitOnLeave(commit: commit))
     }
 }

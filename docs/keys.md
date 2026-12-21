@@ -38,6 +38,8 @@ Turn the option off in that app, or use a `mod` that isn't one-sided.
 | `mod-shift-1…9` | send the window to workspace N |
 | `mod-shift-←` / `→` | send the window to the previous / next workspace |
 | `mod-tab` | back and forth between the last two workspaces |
+| `mod-shift-tab` | back and forth between the last two windows |
+| `mod-shift-'` / `mod-'` | mark the window with a letter / go to a marked window |
 | `mod-j` / `mod-k` | focus next / previous window |
 | `mod-shift-j` / `mod-shift-k` | swap with next / previous window |
 | `mod-m` / `mod-shift-m` | focus / swap with the master |
@@ -110,6 +112,9 @@ In a terminal:
 | `shrink`, `expand`, `inc-master`, `dec-master` | the master area |
 | `taller`, `shorter`, `reset-sizes` | window sizes |
 | `toggle-float`, `close` | the focused window |
+| `window-back` | the window you were in before, wherever it is |
+| `mark [LETTER]`, `jump-to-mark [LETTER]` | mark the window / go to a marked one; without a letter, the bar asks |
+| `project NAME` | open a [project](/projects/)'s apps on their workspaces; also `up NAME` |
 | `menu` | [the bar menu](/menu/) |
 | `window-search`, `app-rule` | search windows, set an app rule |
 | `scratchpad NAME` | show / hide a scratchpad |

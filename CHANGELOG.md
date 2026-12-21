@@ -7,6 +7,17 @@ taken from its section here.
 
 ## [Unreleased]
 
+### Added
+- An app that restarts by itself (an update, a crash, overnight) gets its windows back on their workspaces, and you stay where you are. A running app's new window, or an app you start from the bar menu, still opens where you are.
+- `window-back` (mod-shift-tab): the window you were in before, wherever it is, and back again.
+- Marks: `mark` (mod-shift-') gives the window a letter, `jump-to-mark` (mod-') takes you to it. Both ask in the bar, or take the letter (`jump-to-mark e`).
+- Projects: sets of apps on their workspaces, opened with one key or `kachel up work` (also `project work`, and in the bar menu). Made in Settings → Projects, started from what you have open, or in `projects:` in config.yaml. See [Projects](https://kachel.app/projects/).
+- The bar menu: ⌘↩ brings a window to your workspace, ⌘1–⌘9 run a match (hold ⌘ to see the numbers), the rest of the first match shows in grey as you type, and when nothing matches it offers a web search or running what you typed.
+- `bar.workspaces.app-icons`: the icons of each workspace's apps next to its number, up to three, faded on the workspaces you aren't on. Off by default; also in Settings → Bar.
+
+### Changed
+- CI no longer runs again for release tags: their commit was tested on main, and the release tests it once more.
+
 ## [0.1.43] - 2026-12-18
 
 A calmer bar menu: empty until you type, and easier to read.

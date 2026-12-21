@@ -12,7 +12,7 @@ as soon as you save. You can edit it by hand, use the settings window, or both.
 **Settings…** is in the bar's right-click menu (or the `settings` command, also
 `kachel settings` in a terminal). It
 looks and works like System Settings: General, Setups, Bar, Focus Border, Trackpad,
-Shortcuts, App Rules, Scratchpads, Scripting and About.
+Shortcuts, App Rules, Scratchpads, Projects, Scripting and About.
 
 ![Kachel's settings window on the General pane: the modifier key, which keys, the shortcut overview and the workspaces](images/screenshots/settings/general.png)
 
@@ -22,6 +22,8 @@ Shortcuts, App Rules, Scratchpads, Scripting and About.
   menus. Kachel asks before taking keys that are already in use.
 - **Scratchpads**: add, rename, resize, and fill in app and title from the
   focused window.
+- **Projects**: [projects](/projects/), started from what you have open now;
+  per workspace its apps and layout, and a shortcut for each.
 - **Setups**: [display setups](/setups/), made from
   the displays connected now; a layout and a display per workspace.
 - **Scripting**: the folders your [bar menu scripts](/scripts/) come
@@ -37,6 +39,7 @@ Shortcuts, App Rules, Scratchpads, Scripting and About.
 ![The Shortcuts pane: every shortcut with its keys and what it does](images/screenshots/settings/shortcuts.png "Shortcuts")
 ![The App Rules pane: each app's workspace, floating and minimize](images/screenshots/settings/app-rules.png "App Rules")
 ![The Scratchpads pane: each scratchpad's app, command, size and position](images/screenshots/settings/scratchpads.png "Scratchpads")
+![The Projects pane: each project's workspaces, their apps and layout, and its shortcut](images/screenshots/settings/projects.png "Projects")
 ![The Scripting pane: script folders and hooks](images/screenshots/settings/scripting.png "Scripting")
 
 ## Editing the file

@@ -23,6 +23,31 @@ Click a workspace to show it on that display.
 With `workspaces: {window-counts: true}`, each workspace shows how many windows it has, as
 a small number next to it, instead of the dot.
 
+With `workspaces: {app-icons: true}`, each workspace shows the icons of its apps after its
+number, once per app and up to three, then "+2" for the rest. They're in full colour on the
+workspace you're in and faded on the others, so the one you're in still stands out.
+
+<div class="bar-styles bar-shots not-content">
+<div class="bs-item">
+
+`app-icons: false` (the default)
+
+![Workspaces 1 to 9, with a dot under the ones that have windows](images/screenshots/bar-workspaces.png)
+
+A dot under each workspace with windows.
+
+</div>
+<div class="bs-item">
+
+`app-icons: true`
+
+![The same workspaces, each followed by the icons of its apps](images/screenshots/bar-workspaces-app-icons.png)
+
+The apps on each workspace, faded where you aren't.
+
+</div>
+</div>
+
 ## Windows on this workspace
 
 In the Full layout you only see one window. The `title` widget can show the

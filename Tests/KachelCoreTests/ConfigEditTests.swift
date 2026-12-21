@@ -25,13 +25,16 @@ final class ConfigEditTests: XCTestCase {
         XCTAssertEqual(d.windows, .tabs)
         XCTAssertTrue(d.windowsFullOnly)
         XCTAssertFalse(d.workspaceCounts)
+        XCTAssertFalse(d.workspaceAppIcons)
         var t = Settings.setNested(Settings.defaultYAML, section: "bar", block: "title", key: "windows", value: "dots")
         t = Settings.setNested(t, section: "bar", block: "title", key: "only-in-full", value: "false")
         t = Settings.setNested(t, section: "bar", block: "workspaces", key: "window-counts", value: "true")
+        t = Settings.setNested(t, section: "bar", block: "workspaces", key: "app-icons", value: "true")
         let b = try Settings.parse(t).bar
         XCTAssertEqual(b.windows, .dots)
         XCTAssertFalse(b.windowsFullOnly)
         XCTAssertTrue(b.workspaceCounts)
+        XCTAssertTrue(b.workspaceAppIcons)
         // A bare `off` is a YAML boolean.
         XCTAssertEqual(try Settings.parse("bar:\n  title:\n    windows: off").bar.windows, .off)
         XCTAssertThrowsError(try Settings.parse("bar:\n  title:\n    windows: list"))
@@ -85,6 +88,7 @@ final class CommandTextTests: XCTestCase {
             .windowSearch, .appRule, .menu, .toggleFullscreen, .workspaceBack, .taller, .shorter, .resetSizes,
             .settings, .welcome, .shortcuts, .tour,
             .focusDirection(.left), .swapDirection(.down), .scratchpad("term"), .spawn("open -a Safari"),
+            .windowBack, .mark(nil), .mark("a"), .jumpToMark(nil), .jumpToMark("e"), .project("work"),
         ]
         for c in all {
             XCTAssertEqual(try Settings.parseCommand(c.configText, workspaceCount: 9, context: "test"), c, c.configText)

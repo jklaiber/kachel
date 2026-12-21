@@ -181,6 +181,12 @@ extension WindowManager {
                     clock.after(0.3) { [unowned self] in self.welcomeWindow.bringToFront() }
                 }
                 let wsOfClosed = ss.workspaceIndex(of: id)
+                if let w = windows[id], let app = w.bundleID, let ws = wsOfClosed, !scratchWindow.values.contains(id) {
+                    appRestarts.windowClosed(RememberedWindow(bundleID: app, title: w.title, workspace: ws,
+                                                              floating: ss.floating.contains(id),
+                                                              order: ss.workspaces[ws].windows.firstIndex(of: id) ?? 0),
+                                             pid: w.pid, at: clock.now)
+                }
                 let wasFocused = id == ss.current.focused
                 ss.remove(id)
                 if wasFocused, let w = wsOfClosed { refocus(afterLosing: id, in: w, gone: gone) }
@@ -188,6 +194,8 @@ extension WindowManager {
                 floatRel[id] = nil
                 minSize[id] = nil
                 scratchParked.remove(id)
+                placedQuietly[id] = nil
+                marks = marks.filter { $0.value != id }
                 scratchWindow = scratchWindow.filter { $0.value != id }
                 changed = true
                 lastWindowGone = clock.now
@@ -200,12 +208,29 @@ extension WindowManager {
             changed = true
         }
         let placed = takeRemembered(found.filter { ss.workspaceIndex(of: $0.key) == nil })
+        // An app that quit and came back by itself: its windows go back too.
+        // Rules and scratchpads still come first.
+        let restarted = appRestarts.take(found.compactMap { id, w in
+            guard ss.workspaceIndex(of: id) == nil, placed[id] == nil, let app = w.bundleID,
+                  ruleWorkspace(for: w) == nil, projectWorkspace(for: w) == nil,
+                  startingScratchpad(for: w) == nil, unclaimedScratchpad(for: w) == nil
+            else { return nil }
+            return AppRestarts.Candidate(.init(id: id, bundleID: app, title: w.title), pid: w.pid)
+        }, now: clock.now, away: lastAway)
         // Several new at once (an app restoring its windows): in the order
         // they were opened, which is the order of their IDs.
         for (id, w) in found.sorted(by: { $0.key < $1.key }) where ss.workspaceIndex(of: id) == nil {
             if let m = placed[id] {
                 windows[id] = w
                 putBack(id, m)
+                hidden.remove(id)
+                changed = true
+                continue
+            }
+            if let m = restarted[id] {
+                windows[id] = w
+                putBack(id, m, why: "its app restarted")
+                quietly(id)
                 hidden.remove(id)
                 changed = true
                 continue
@@ -240,7 +265,12 @@ extension WindowManager {
                 changed = true
                 continue
             }
-            if let ws = ruleWorkspace(for: w), ws != ss.currentWorkspaceIndex {
+            if let ws = projectWorkspace(for: w) {
+                // A project opened it: its workspace, and you stay where you are.
+                ss.insert(id, into: ws)
+                if ws != ss.currentWorkspaceIndex { quietly(id) }
+                Log.info("project: \(appName(of: w)) window \(id) → workspace \(ss.workspaces[ws].tag)")
+            } else if let ws = ruleWorkspace(for: w), ws != ss.currentWorkspaceIndex {
                 // A rule sends it elsewhere (xmonad doShift): it appears there, you stay here.
                 ss.insert(id, into: ws)
                 Log.info("rule: \(appName(of: w)) window \(id) → workspace \(ss.workspaces[ws].tag)")
@@ -348,5 +378,15 @@ extension WindowManager {
 
     func ruleWorkspace(for w: AppWindow) -> Int? {
         rule(for: w)?.workspace.flatMap(Config.current.workspaceIndex(named:))
+    }
+}
+
+extension WindowManager {
+    /// It was put on another workspace by itself: its coming to the front
+    /// shortly after doesn't take you there. Only the last few seconds count,
+    /// so older ones go.
+    func quietly(_ id: WindowID) {
+        placedQuietly = placedQuietly.filter { clock.now.timeIntervalSince($0.value) < 10 }
+        placedQuietly[id] = clock.now
     }
 }

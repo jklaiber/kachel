@@ -387,6 +387,19 @@ extension WindowManager {
         }
     }
 
+    /// The apps of these windows, once each, in their order.
+    func barApps(_ ids: [WindowID]) -> [Bar.Tag.App] {
+        var seen = Set<pid_t>(), out: [Bar.Tag.App] = []
+        for id in ids {
+            guard let w = windows[id], seen.insert(w.pid).inserted else { continue }
+            if barAppCache[w.pid] == nil, let app = NSRunningApplication(processIdentifier: w.pid), let url = app.bundleURL {
+                barAppCache[w.pid] = Bar.Tag.App(name: app.localizedName ?? url.deletingPathExtension().lastPathComponent, path: url.path)
+            }
+            if let a = barAppCache[w.pid], !out.contains(a) { out.append(a) }
+        }
+        return out
+    }
+
     /// What each display's bar shows, left to right.
     func barContents() -> [Bar.Content] {
         var contents: [Bar.Content] = []
@@ -395,12 +408,14 @@ extension WindowManager {
             c.isCurrentScreen = s == ss.currentScreen
             // Windows you can see on a workspace (not minimized, not a put-away scratchpad).
             func shown(_ ws: Workspace) -> [WindowID] { ws.windows.filter { windows[$0] != nil && !scratchParked.contains($0) } }
+            let icons = Config.current.bar.workspaceAppIcons
             for (i, ws) in ss.workspaces.enumerated() {
-                let n = shown(ws).count
+                let ids = shown(ws)
                 c.tags.append(Bar.Tag(name: ws.tag,
                                       active: i == ss.currentWorkspaceIndex,
                                       visible: ss.isVisible(workspace: i),
-                                      hasWindows: n > 0, count: n))
+                                      hasWindows: !ids.isEmpty, count: ids.count,
+                                      apps: icons ? barApps(ids) : []))
             }
             let ws = ss.workspaces[wsIndex]
             c.layout = tilingPaused ? "Paused" : ws.effectiveLayout.rawValue

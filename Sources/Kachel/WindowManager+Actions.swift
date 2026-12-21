@@ -30,6 +30,10 @@ extension WindowManager {
             } else {
                 greedyView(i)
             }
+        case .windowBack: windowBack()
+        case .mark(let letter): mark(letter)
+        case .jumpToMark(let letter): jumpToMark(letter)
+        case .project(let name): openProject(name)
         case .workspaceBack:
             syncFocusFromSystem(followHidden: false)
             if let p = ss.previousWorkspace { greedyView(p) }

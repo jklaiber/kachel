@@ -41,7 +41,7 @@ const shots = { bar, window_search };
 // Settings: the window with each of a few panes, rendered by the app itself
 // (ScreenshotsSettings.swift). Its sidebar lists every pane, in this order;
 // the ones with a picture can be clicked.
-const SETTINGS_SIDEBAR = ['General', 'Setups', 'Bar', 'Focus Border', 'Trackpad', 'Shortcuts', 'App Rules', 'Scratchpads', 'Scripting', 'About'];
+const SETTINGS_SIDEBAR = ['General', 'Setups', 'Bar', 'Focus Border', 'Trackpad', 'Shortcuts', 'App Rules', 'Scratchpads', 'Projects', 'Scripting', 'About'];
 const settingsPics = import.meta.glob('../../../docs/images/screenshots/settings/*.png', { eager: true, import: 'default' });
 const settingsPanes = SETTINGS_SIDEBAR.map((name, i) => ({
   name, row: i,

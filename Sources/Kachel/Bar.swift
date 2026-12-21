@@ -16,6 +16,14 @@ final class Bar {
         var visible = false       // shown on some screen
         var hasWindows = false
         var count = 0
+        /// Its apps, once each, in the order of their windows (bar.workspaces.app-icons).
+        var apps: [App] = []
+
+        struct App: Hashable {
+            var name: String
+            /// Where the app is, for its icon; "demo:…" in pictures and tests.
+            var path: String
+        }
     }
 
     /// A window of the workspace on this screen, for the position, dots and tabs.
@@ -267,6 +275,16 @@ final class Bar {
         return i
     }
 
+    /// An app's icon by where it is, for the workspaces widget (cached, as above).
+    func appIcon(path: String) -> NSImage? {
+        if let i = appIcons[path] { return i }
+        let source = path.hasPrefix("demo:") ? Screenshots.demoAppIcon(path) : NSWorkspace.shared.icon(forFile: path)
+        guard let source else { return nil }
+        let i = Self.bitmap(source, points: 32)
+        appIcons[path] = i
+        return i
+    }
+
     static func bitmap(_ image: NSImage, points: CGFloat) -> NSImage {
         let px = Int(points * 2)                       // sharp on Retina
         guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px, bitsPerSample: 8,
@@ -332,6 +350,7 @@ final class Bar {
         if t.active { s += ", current" } else if t.visible { s += ", on another display" }
         if t.count > 0 { s += t.count == 1 ? ", 1 window" : ", \(t.count) windows" }
         else { s += t.hasWindows ? ", has windows" : ", empty" }
+        if !t.apps.isEmpty { s += ": " + t.apps.map(\.name).joined(separator: ", ") }
         return s
     }
 
@@ -547,6 +566,9 @@ private struct Segment {
     var color: NSColor = .labelColor
     /// An app's icon in front (badges).
     var appIcon: NSImage? = nil
+    /// A workspace's app icons after its number, and how many more there are.
+    var tagIcons: [NSImage] = []
+    var moreApps = 0
     /// A layout's picture in front (the layout widget).
     var layoutIcon: (kind: LayoutKind, portrait: Bool)? = nil
     var bold = false
@@ -615,6 +637,8 @@ private final class BarView: NSView {
                 h.combine(seg.tab); h.combine(seg.tag)
                 h.combine(seg.color)
                 h.combine(seg.appIcon.map(ObjectIdentifier.init))
+                for i in seg.tagIcons { h.combine(ObjectIdentifier(i)) }
+                h.combine(seg.moreApps)
                 h.combine(seg.layoutIcon?.kind); h.combine(seg.layoutIcon?.portrait)
                 h.combine(seg.bold); h.combine(seg.boxed); h.combine(seg.flexible)
             }
@@ -651,9 +675,15 @@ private final class BarView: NSView {
             case .workspaces:
                 for (i, t) in content.tags.enumerated()
                 where !(s.hideEmptyWorkspaces && !t.hasWindows && !t.visible) {
-                    out.append(Segment(parts: [(nil, t.name)], tag: t,
-                                       color: t.hasWindows || t.visible ? .labelColor : .tertiaryLabelColor,
-                                       bold: t.active, action: .workspace(i), spoken: Bar.spoken(t)))
+                    var seg = Segment(parts: [(nil, t.name)], tag: t,
+                                      color: t.hasWindows || t.visible ? .labelColor : .tertiaryLabelColor,
+                                      bold: t.active, action: .workspace(i), spoken: Bar.spoken(t))
+                    if s.workspaceAppIcons {
+                        // Up to three, then "+2": the pills stay short.
+                        seg.tagIcons = t.apps.prefix(Self.maxTagIcons).compactMap { bar.appIcon(path: $0.path) }
+                        seg.moreApps = t.apps.count - min(t.apps.count, Self.maxTagIcons)
+                    }
+                    out.append(seg)
                 }
             case .layout:
                 let icon = s.layoutStyle == .icon ? content.layoutKind.map { ($0, content.portrait) } : nil
@@ -838,6 +868,20 @@ private final class BarView: NSView {
         }
     }
 
+    static let maxTagIcons = 3
+    private var tagIconSize: CGFloat { CGFloat(bar.settings.fontSize) + 2 }
+    private let tagIconStep: CGFloat = 2       // between two icons
+    private let tagIconGap: CGFloat = 5        // between the number and the first icon
+
+    /// The width of a workspace's icons and "+2", with the gap before them.
+    private func tagIconsWidth(_ seg: Segment) -> CGFloat {
+        guard !seg.tagIcons.isEmpty else { return 0 }
+        let n = CGFloat(seg.tagIcons.count)
+        var w = tagIconGap + n * tagIconSize + (n - 1) * tagIconStep
+        if seg.moreApps > 0 { w += tagIconStep + ("+\(seg.moreApps)" as NSString).size(withAttributes: [.font: countFont]).width }
+        return w
+    }
+
     private var dotSize: CGFloat { max(5, CGFloat(bar.settings.fontSize) * 0.45) }
     private var countFont: NSFont { NSFont.monospacedDigitSystemFont(ofSize: max(8, CGFloat(bar.settings.fontSize) * 0.65), weight: .medium) }
 
@@ -860,6 +904,7 @@ private final class BarView: NSView {
             w += (p.text as NSString).size(withAttributes: [.font: f]).width
         }
         if let c = countText(seg) { w += (c as NSString).size(withAttributes: [.font: countFont]).width + 1 }
+        w += tagIconsWidth(seg)
         let total = ceil(w) + 2 * pad
         // Workspace pills are at least square, so 1…9 line up evenly.
         return seg.tag != nil ? max(total, bounds.height - 6) : total
@@ -918,14 +963,15 @@ private final class BarView: NSView {
             }
             return
         }
-        if seg.tag?.hasWindows == true, countText(seg) == nil {
+        if seg.tag?.hasWindows == true, countText(seg) == nil, seg.tagIcons.isEmpty {
             // One dot = has windows, like a running app in the Dock.
             let d: CGFloat = 3.5
             color.setFill()
             NSBezierPath(ovalIn: NSRect(x: pill.midX - d / 2, y: pill.minY + 2.5, width: d, height: d)).fill()
         }
-        // Workspace numbers sit a little higher to leave room for the dot.
-        let lift: CGFloat = seg.tag != nil ? 1.5 : 0
+        // Workspace numbers sit a little higher to leave room for the dot
+        // (not beside icons, which stand in for it).
+        let lift: CGFloat = seg.tag != nil && seg.tagIcons.isEmpty ? 1.5 : 0
 
         let f = font(seg.bold)
         let style = NSMutableParagraphStyle()
@@ -943,15 +989,18 @@ private final class BarView: NSView {
         var x = rect.minX + pad
         if seg.tag != nil, let t = seg.parts.first?.text {
             let textW = (t as NSString).size(withAttributes: attrs).width
+            let icons = tagIconsWidth(seg)
             if let c = countText(seg) {
                 // The number and its window count, centred together; the count
                 // sits up and to the right, like a superscript.
                 let cAttrs: [NSAttributedString.Key: Any] = [.font: countFont, .foregroundColor: color.withAlphaComponent(0.75)]
                 let cSize = (c as NSString).size(withAttributes: cAttrs)
-                x = rect.midX - (textW + 1 + cSize.width) / 2
+                x = rect.midX - (textW + 1 + cSize.width + icons) / 2
                 (c as NSString).draw(at: NSPoint(x: x + textW + 1, y: h / 2 - 1), withAttributes: cAttrs)
+                if icons > 0 { drawTagIcons(seg, from: x + textW + 1 + cSize.width, color: color) }
             } else {
-                x = rect.midX - textW / 2
+                x = rect.midX - (textW + icons) / 2
+                if icons > 0 { drawTagIcons(seg, from: x + textW, color: color) }
             }
         }
         let maxX = rect.maxX - pad
@@ -990,6 +1039,23 @@ private final class BarView: NSView {
                                       options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], attributes: attrs)
             x += w
         }
+    }
+
+    /// A workspace's app icons, from `x` on: in full colour where you are,
+    /// faded elsewhere, like the numbers of workspaces you aren't on.
+    private func drawTagIcons(_ seg: Segment, from x: CGFloat, color: NSColor) {
+        let h = bounds.height, size = tagIconSize
+        let fraction: CGFloat = seg.tag?.active == true ? 1 : 0.5
+        var x = x + tagIconGap
+        for img in seg.tagIcons {
+            img.draw(in: NSRect(x: x, y: ((h - size) / 2).rounded(), width: size, height: size),
+                     from: .zero, operation: .sourceOver, fraction: fraction)
+            x += size + tagIconStep
+        }
+        guard seg.moreApps > 0 else { return }
+        let attrs: [NSAttributedString.Key: Any] = [.font: countFont, .foregroundColor: color.withAlphaComponent(0.75)]
+        let more = "+\(seg.moreApps)" as NSString
+        more.draw(at: NSPoint(x: x, y: ((h - more.size(withAttributes: attrs).height) / 2).rounded()), withAttributes: attrs)
     }
 
     override func draw(_ dirtyRect: NSRect) {

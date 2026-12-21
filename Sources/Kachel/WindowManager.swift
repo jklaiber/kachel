@@ -105,6 +105,20 @@ final class WindowManager {
     /// When a window last closed or an app quit. macOS then activates some
     /// other app on its own; that must not drag us to that app's workspace.
     var lastWindowGone = Date.distantPast
+    /// Windows of apps that quit, to put back if the app comes back by itself.
+    var appRestarts = AppRestarts()
+    /// When the Mac last went to sleep or locked.
+    var lastAway: Date?
+    /// Windows just put on a workspace you aren't on (their app restarted, a
+    /// project opened them): the app pushing itself to the front must not
+    /// take you there.
+    var placedQuietly: [WindowID: Date] = [:]
+    /// Off in tests: a project only notes what it would open.
+    var launchesApps = true
+    /// Marked windows, by letter (mark / jump-to-mark).
+    var marks: [String: WindowID] = [:]
+    /// Apps a project just opened, and the workspace their windows go to.
+    var projectPending: [(app: String, workspace: Int, until: Date)] = []
     var followPending = false
     /// Between "going to sleep" and shortly after waking: windows and screens
     /// are in flux, so don't draw conclusions from them.
@@ -136,6 +150,8 @@ final class WindowManager {
     /// Scratchpads: which window each one is, which are put away, which are starting.
     var scratchWindow: [String: WindowID] = [:]
     var scratchParked: Set<WindowID> = []
+    /// Each running app's name and place, for its icon in the bar (by process).
+    var barAppCache: [pid_t: Bar.Tag.App] = [:]
     var scratchPending: [String: Date] = [:]
     /// What went wrong the last time a scratchpad was started (shown in the
     /// bar until it works).
@@ -350,6 +366,7 @@ final class WindowManager {
         ws.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { [unowned self] note in
             if let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication {
                 self.system.appQuit(app.processIdentifier)
+                self.barAppCache[app.processIdentifier] = nil
             }
             self.lastWindowGone = Date()
             self.scheduleRefresh()
@@ -607,6 +624,7 @@ final class WindowManager {
     func willSleep() {
         if !asleep {
             Log.info("sleeping: pausing window tracking")
+            lastAway = clock.now
             rememberWindows()
             saveSnapshot()
         }
@@ -629,6 +647,7 @@ final class WindowManager {
     /// pauses, so they aren't taken for closed.
     func screenLocked() {
         Log.info("screen locked: pausing window tracking")
+        lastAway = clock.now
         if managing { rememberWindows(); saveSnapshot() }
         locked = true
     }

@@ -6,7 +6,15 @@ import SwiftUI
 /// by the app's own pane views. The sidebar is drawn here: the real one is a
 /// material, which comes out blank offscreen. Writes `<dir>/settings/<pane>.png`.
 extension Screenshots {
-    static let settingsPanes: [SettingsPane] = [.general, .setups, .bar, .shortcuts, .rules, .scratchpads, .scripting]
+    static let settingsPanes: [SettingsPane] = [.general, .setups, .bar, .shortcuts, .rules, .scratchpads, .projects, .scripting]
+
+    /// Icons for the apps in the demo projects, the same on every Mac.
+    static let projectIcons: [String: NSImage] = [
+        "Terminal": appIcon("terminal", .darkGray), "Safari": appIcon("safari", .systemBlue),
+        "Mail": appIcon("envelope.fill", .systemBlue), "Calendar": appIcon("calendar", .systemRed),
+        "Slack": appIcon("number", .systemPurple), "Music": appIcon("music.note", .systemPink),
+        "Visual Studio Code": appIcon("chevron.left.forwardslash.chevron.right", .systemBlue),
+    ]
 
     @MainActor static func renderSettings(to dir: URL) throws {
         let out = dir.appendingPathComponent("settings")
@@ -19,6 +27,8 @@ extension Screenshots {
                                               ScreenInfo(name: "DELL U2723QE", builtin: false, main: true)],
                                     active: "Home office")
         defer { SetupsPane.Now.demo = nil }
+        AppChip.demoIcons = projectIcons
+        defer { AppChip.demoIcons = [:] }
         let m = SettingsModel()
         for pane in settingsPanes {
             m.pane = pane
@@ -54,6 +64,20 @@ extension Screenshots {
           - name: MacBook
             displays: [builtin]
             workspace-layouts: {"9": full}
+        projects:
+          work:
+            - workspace: "1"
+              open: [Terminal, Visual Studio Code]
+              layout: tall
+            - workspace: "2"
+              open: [Safari]
+              layout: full
+            - workspace: "3"
+              open: [Mail, Calendar, Slack]
+              layout: column
+          writing:
+            - workspace: "9"
+              open: [Music]
         hooks:
           workspace: sketchybar --trigger kachel_workspace
           window-opened: ~/bin/place-window.sh
@@ -131,6 +155,7 @@ private struct SettingsPicture: View {
         case .shortcuts: ShortcutsPane(m: m)
         case .rules: RulesPane(m: m)
         case .scratchpads: ScratchpadsPane(m: m)
+        case .projects: ProjectsPane(m: m)
         case .setups: SetupsPane(m: m)
         case .scripting: ScriptingPane(m: m)
         case .about: AboutPane(m: m)

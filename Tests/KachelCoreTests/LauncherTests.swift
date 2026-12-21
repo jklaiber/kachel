@@ -335,3 +335,30 @@ final class LauncherLookTests: XCTestCase {
         XCTAssertTrue(wide.letters.allSatisfy { $0 < 8 })
     }
 }
+
+final class LauncherCompletionTests: XCTestCase {
+    func testTheRestOfTheFirstMatch() {
+        let safari = Launcher.Item(title: "Safari", kind: .app(path: "/Applications/Safari.app"))
+        XCTAssertEqual(Launcher.completion("saf", first: safari), "ari")
+        XCTAssertEqual(Launcher.completion("SAF", first: safari), "ari")
+        XCTAssertEqual(Launcher.completion("sfr", first: safari), "", "only when it starts that way")
+        XCTAssertEqual(Launcher.completion("", first: safari), "")
+        XCTAssertEqual(Launcher.completion("safari", first: safari), "")
+        XCTAssertEqual(Launcher.completion("= 8", first: Launcher.Item(title: "= 84", kind: .result("84"))), "")
+        let notes = Launcher.Item.window(id: 1, pid: 1, app: "Notes", title: "Ideas", workspace: "3", focused: false)
+        XCTAssertEqual(Launcher.completion("no", first: notes), "tes", "a window: its app's name, not its title")
+    }
+
+    func testFallbacks() {
+        XCTAssertEqual(Launcher.fallbacks("  ").count, 0)
+        XCTAssertEqual(Launcher.fallbacks("uptime ").map(\.kind), [.webSearch("uptime"), .shell("uptime")])
+        XCTAssertEqual(Launcher.searchURL("a&b c")?.absoluteString, "https://www.google.com/search?q=a%26b%20c")
+    }
+
+    func testMarksAndProjectsAreInTheMenu() {
+        let titles = Launcher.commands(workspaces: ["1"], scratchpads: [], layouts: [], projects: ["work"]).map(\.title)
+        XCTAssertTrue(titles.contains("Project work"))
+        XCTAssertTrue(titles.contains("Go to a marked window"))
+        XCTAssertTrue(titles.contains("Previous window (back and forth)"))
+    }
+}

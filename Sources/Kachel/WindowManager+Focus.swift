@@ -175,6 +175,13 @@ extension WindowManager {
             }
             guard self.focusedSystemWindow() == id, let ws = self.ss.workspaceIndex(of: id),
                   !self.ss.isVisible(workspace: ws) else { return }
+            // Its app restarted and put itself in front: the window went back
+            // to its workspace, and you stay where you are.
+            if let back = self.placedQuietly[id], clock.now.timeIntervalSince(back) < 10, self.lastUserInput < back {
+                Log.info("not following focus to window \(id): it was just put on its workspace, and its app came to the front by itself")
+                self.focusCurrent()
+                return
+            }
             // The workspace you just left, and you didn't click or type since:
             // macOS merely kept its app in front (#15). Stay.
             if let left = self.leftWorkspace, left.index == ws, clock.now.timeIntervalSince(left.at) < 3,

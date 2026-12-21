@@ -44,6 +44,7 @@ export default defineConfig({
             { label: 'Mouse and trackpad', slug: 'mouse-and-trackpad' },
             { label: 'Window search and app rules', slug: 'window-search-and-rules' },
             { label: 'Scratchpads', slug: 'scratchpads' },
+            { label: 'Projects', slug: 'projects' },
           ],
         },
         {

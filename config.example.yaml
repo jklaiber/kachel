@@ -116,6 +116,7 @@ bar:
   workspaces:
     hide-empty: false     # hide workspaces without windows
     window-counts: false  # a small window count next to each workspace
+    app-icons: false      # the icons of each workspace's apps next to its number
   layout:
     show: icon            # a small picture of the layout; name = its name ("Tall")
   title:
@@ -211,6 +212,16 @@ rules:
     title-not: ["Microsoft Teams", teams.microsoft.com]
     hide: minimize
 
+# Projects: a set of apps on chosen workspaces, opened with `project <name>`
+# (or `kachel up <name>`): what's open moves there, the rest starts.
+#   work:
+#     - workspace: 1
+#       open: [Terminal, Safari]   # app names or bundle IDs, like rules
+#       layout: tall
+#     - workspace: 3
+#       open: [com.tinyspeck.slackmacgap]
+projects: {}
+
 # Keys: <modifiers>-<key>: <command>.  Modifiers: mod, cmd, ctrl, alt, shift.
 # Key names: a–z, 0–9, return, tab, space, escape, delete, left, right, up,
 # down, f1–f12, comma, period, slash, minus, equal, semicolon, quote,
@@ -233,6 +244,10 @@ rules:
 #   increase-window-limit  decrease-window-limit   change window-limit
 #   toggle-focus-follows-mouse
 #   workspace-back         the workspace this screen showed before (xmonad toggleWS)
+#   window-back            the window you were in before, wherever it is
+#   mark [a]               mark the focused window with a letter (without one: asks in the bar)
+#   jump-to-mark [a]       go to the window marked with that letter (without one: asks)
+#   project <name>         open a project's apps on their workspaces (see projects:); also: up <name>
 #   taller  shorter        the focused window's share of its column (xmonad ResizableTall)
 #   reset-sizes            equal sizes and the default split again
 #   focus left|right|up|down   focus the window in that direction (across screens)
@@ -300,6 +315,9 @@ keys:
   mod-s: scratchpad term    # show/hide the scratchpad terminal
   mod-shift-f: toggle-fullscreen   # mod-f is left free
   mod-tab: workspace-back   # back and forth between the last two workspaces
+  mod-shift-tab: window-back   # back and forth between the last two windows
+  mod-shift-quote: mark     # mark the window with a letter (asks in the bar)
+  mod-quote: jump-to-mark   # go to a marked window: the letter you gave it
   mod-shift-h: shorter      # the focused window's height in its column
   mod-shift-l: taller       # (like mod-h / mod-l for the master)
   # Directional focus and swap (mod-arrows would break word jumps in text)

@@ -25,6 +25,11 @@ enum Screenshots {
             ("window-search-query.png", NSSize(width: 720, height: 300), { drawSearch(query: "term") }),
             ("app-rule.png", NSSize(width: 720, height: 230), drawRulePicker),
             ("bar-menu.png", NSSize(width: 760, height: 46), { drawBarMenu(query: "no") }),
+            ("bar-menu-numbers.png", NSSize(width: 760, height: 46), { drawBarMenu(query: "s", numbers: true) }),
+            ("bar-menu-fallback.png", NSSize(width: 760, height: 46), { drawBarMenu(query: "weather in zurich") }),
+            ("bar-menu-marks.png", NSSize(width: 760, height: 46), { drawMarks() }),
+            ("bar-workspaces.png", NSSize(width: 450, height: 34), { drawWorkspaces(appIcons: false) }),
+            ("bar-workspaces-app-icons.png", NSSize(width: 450, height: 34), { drawWorkspaces(appIcons: true) }),
         ]
         try MainActor.assumeIsolated { try renderWelcome(to: dir.appendingPathComponent("welcome.png")) }
         try renderWidgets(to: dir)
@@ -88,15 +93,43 @@ enum Screenshots {
             fontSize: 14)
     }
 
+    /// Only the workspaces, with or without their apps' icons (bar.workspaces.app-icons).
+    static func drawWorkspaces(appIcons: Bool) {
+        wallpaper(NSRect(x: 0, y: 0, width: 450, height: 34), offset: CGPoint(x: 0, y: -600))
+        var s = BarSettings()
+        s.left = [.workspaces]
+        s.right = []
+        s.workspaceAppIcons = appIcons
+        var c = demoContent()
+        let app = { (n: String) in Bar.Tag.App(name: n.capitalized, path: "demo:\(n)") }
+        c.tags[0].apps = ["terminal", "safari"].map(app)
+        c.tags[1].apps = ["mail", "calendar"].map(app)
+        c.tags[2].apps = ["messages"].map(app)
+        c.tags[4].apps = ["notes", "maps", "photos", "music", "safari"].map(app)
+        let v = Bar.demoView(width: 450, height: 34, settings: s, content: c, now: demoNow,
+                             cpu: 0, memory: 0, down: 0, up: 0)
+        v.appearance = dark
+        place(v, at: .zero)
+    }
+
     /// The bar menu open, with `query` typed: the real strip and the real
     /// ranking, over made-up windows, apps and Kachel's own commands.
-    static func drawBarMenu(query: String) {
+    static func drawBarMenu(query: String, numbers: Bool = false) {
         wallpaper(NSRect(x: 0, y: 0, width: 760, height: 46), offset: CGPoint(x: -120, y: -600))
-        barMenu(query: query, width: 760, height: 34, y: 6)
+        barMenu(query: query, width: 760, height: 34, y: 6, numbers: numbers)
+    }
+
+    /// "Go to mark": the bar asks for a letter and lists your marks.
+    static func drawMarks() {
+        wallpaper(NSRect(x: 0, y: 0, width: 760, height: 46), offset: CGPoint(x: -120, y: -600))
+        let marks = [("e", "Visual Studio Code — kachel"), ("m", "Mail — Inbox"), ("s", "Safari — Kachel docs")]
+        barMenu(query: "", width: 760, height: 34, y: 6, prompt: "Go to mark", placeholder: "its letter",
+                only: marks.map { Launcher.Item(title: "\($0.0)  \($0.1)", kind: .choice) })
     }
 
     /// The open menu itself, `y` above the bottom (also in the video).
-    static func barMenu(query: String, width: CGFloat, height: CGFloat, y bottom: CGFloat) {
+    static func barMenu(query: String, width: CGFloat, height: CGFloat, y bottom: CGFloat, numbers: Bool = false,
+                        prompt: String = "", placeholder: String = "", only: [Launcher.Item]? = nil) {
         let windows: [(String, String, String, NSImage)] = [
             ("Terminal", "kachel — zsh", "1", appIcon("terminal", .darkGray)),
             ("Safari", "Kachel — a tiling window manager", "1", appIcon("safari", .systemBlue)),
@@ -119,16 +152,26 @@ enum Screenshots {
         }
         items += Launcher.commands(workspaces: (1...9).map(String.init), scratchpads: ["notes", "term"],
                                    layouts: ["tall", "wide", "three-column", "column", "full"].compactMap(LayoutKind.init(configName:)))
-        let shown = query.isEmpty ? [] : Launcher.results(query, in: items)
+        var shown = only ?? (query.isEmpty ? [] : Launcher.results(query, in: items))
+        if only == nil, shown.isEmpty, !query.isEmpty { shown = Launcher.fallbacks(query) }   // nothing for it
         let font = NSFont.menuBarFont(ofSize: 14)
         let strip = MenuStrip(frame: NSRect(x: 0, y: 0, width: width, height: height))
         strip.font = font
         strip.appearance = dark
-        strip.set(prompt: "", items: shown, query: query, hint: false, icon: { item in
+        strip.set(prompt: prompt, items: shown, query: query, hint: false, icon: { item in
             if let i = icons[item.key] { return i }
-            return NSImage(systemSymbolName: "square.grid.3x3.square", accessibilityDescription: nil)
+            switch item.kind {
+            case .choice: return nil
+            case .webSearch: return NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: nil)
+            case .shell: return NSImage(systemSymbolName: "apple.terminal", accessibilityDescription: nil)
+            default: return NSImage(systemSymbolName: "square.grid.3x3.square", accessibilityDescription: nil)
+            }
         }, empty: query.isEmpty ? "" : "no match")
-        strip.makeRoom(for: query)
+        strip.showNumbers = numbers
+        // The rest of the first match in grey, as you type.
+        strip.typed = query
+        strip.completion = only != nil ? "" : Launcher.completion(query, first: shown.first)
+        strip.makeRoom(for: query + strip.completion)
         // The frosted glass, painted (offscreen views can't blur what's behind them).
         NSColor(srgbRed: 0.13, green: 0.15, blue: 0.17, alpha: 0.78).setFill()
         NSRect(x: 0, y: bottom, width: width, height: height).fill(using: .sourceOver)
@@ -138,6 +181,10 @@ enum Screenshots {
         let lineH = font.ascender - font.descender
         let y = (bottom + height / 2 - lineH / 2).rounded()
         (query as NSString).draw(at: CGPoint(x: strip.fieldX + 2, y: y), withAttributes: attrs)
+        if query.isEmpty, !placeholder.isEmpty {
+            (placeholder as NSString).draw(at: CGPoint(x: strip.fieldX + 4, y: y),
+                                           withAttributes: [.font: font, .foregroundColor: NSColor.white.withAlphaComponent(0.35)])
+        }
         let caretX = strip.fieldX + 3 + (query as NSString).size(withAttributes: attrs).width
         NSColor.white.setFill()
         NSRect(x: caretX, y: y + 1, width: 1.5, height: lineH - 2).fill()
@@ -354,6 +401,18 @@ enum Screenshots {
         NSColor.white.withAlphaComponent(0.14).setStroke()
         p.lineWidth = 0.5
         p.stroke()
+    }
+
+    /// Made-up app icons for pictures and tests ("demo:safari"), the same on every Mac.
+    static func demoAppIcon(_ path: String) -> NSImage? {
+        let icons: [String: (String, NSColor)] = [
+            "demo:terminal": ("terminal", .darkGray), "demo:safari": ("safari", .systemBlue),
+            "demo:notes": ("note.text", .systemYellow), "demo:mail": ("envelope.fill", .systemBlue),
+            "demo:music": ("music.note", .systemPink), "demo:messages": ("message.fill", .systemGreen),
+            "demo:calendar": ("calendar", .systemRed), "demo:maps": ("map.fill", .systemTeal),
+            "demo:photos": ("photo.fill", .systemOrange),
+        ]
+        return icons[path].map { appIcon($0.0, $0.1) }
     }
 
     static func appIcon(_ symbol: String, _ color: NSColor) -> NSImage {

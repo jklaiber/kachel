@@ -12,6 +12,8 @@ import KachelCore
 final class BarMenu: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     enum Outcome {
         case run(Launcher.Item, arguments: [String])
+        /// ⌘↩ on a window: bring it to the workspace you're on.
+        case bring(Launcher.Item)
         /// `kachel menu`: the line picked, or what you typed.
         case text(String)
         case cancelled
@@ -45,6 +47,9 @@ final class BarMenu: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     private var prompt = ""
     /// `kachel menu`: lines to pick from; what you typed counts too.
     private var picking = false
+    /// mark / jump-to-mark: the first key typed is the answer.
+    private var oneKey = false
+    private var placeholder: String?
     /// The script waiting for its argument, and the word that named it.
     private var argumentFor: (item: Launcher.Item, keyword: String)?
     private(set) var shown: [Launcher.Item] = []
@@ -80,6 +85,11 @@ final class BarMenu: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         field.cell?.lineBreakMode = .byClipping
         field.setAccessibilityLabel("Menu")
         strip.addSubview(field)
+        panel.onKey = { [weak self] in self?.key($0) ?? false }
+        panel.onModifiers = { [weak self] flags in
+            guard let self, self.argumentFor == nil else { return }
+            self.strip.showNumbers = flags.contains(.command)
+        }
         strip.onPick = { [weak self] i in self?.choose(i) }
         panel.contentView = root
     }
@@ -89,8 +99,8 @@ final class BarMenu: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     /// `done` hears how it ends. A menu that was open already ends first,
     /// cancelled, and its own `done` hears that (a `kachel menu` waiting on
     /// it gets its answer instead of waiting for ever).
-    func open(items: [Launcher.Item], prompt: String, recent: [String], picking: Bool, host: Host,
-              done: @escaping (Outcome) -> Void) {
+    func open(items: [Launcher.Item], prompt: String, recent: [String], picking: Bool, oneKey: Bool = false,
+              placeholder: String? = nil, host: Host, done: @escaping (Outcome) -> Void) {
         if isOpen { finish(.cancelled) }
         onDone = done
         message.hide()
@@ -99,6 +109,8 @@ final class BarMenu: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         self.recent = recent
         self.prompt = prompt
         self.picking = picking
+        self.oneKey = oneKey
+        self.placeholder = placeholder
         self.host = host
         argumentFor = nil
         browsing = false
@@ -156,6 +168,7 @@ final class BarMenu: NSObject, NSTextFieldDelegate, NSWindowDelegate {
             return
         }
         shownValues = []
+        strip.completion = ""
         if let a = argumentFor, let s = a.item.script {
             let pos = Launcher.argumentPosition(text, count: s.arguments.count)
             let arg = pos.index < s.arguments.count ? s.arguments[pos.index] : nil
@@ -185,7 +198,11 @@ final class BarMenu: NSObject, NSTextFieldDelegate, NSWindowDelegate {
                 let r = Calculator.format(v)
                 shown.insert(Launcher.Item(title: "= " + r, kind: .result(r)), at: 0)
             }
-            field.placeholderString = nil
+            // Nothing for it: look it up, or run it.
+            if !picking, shown.isEmpty, !nothingTyped { shown = Launcher.fallbacks(text) }
+            strip.completion = picking ? "" : Launcher.completion(text, first: shown.first)
+            strip.typed = text
+            field.placeholderString = text.isEmpty ? placeholder : nil
             strip.set(prompt: prompt, items: shown, query: text, hint: false, icon: icon,
                       empty: quiet ? "" : picking && !text.isEmpty ? "↩ \(text)" : "no match")
         }
@@ -232,7 +249,7 @@ final class BarMenu: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     }
 
     private func layoutField() {
-        strip.makeRoom(for: field.stringValue.isEmpty ? field.placeholderString ?? "" : field.stringValue)
+        strip.makeRoom(for: field.stringValue.isEmpty ? field.placeholderString ?? "" : field.stringValue + strip.completion)
         let h = ceil((field.font?.ascender ?? 12) - (field.font?.descender ?? -3)) + 2
         field.frame = NSRect(x: strip.fieldX, y: ((strip.bounds.height - h) / 2).rounded(), width: strip.fieldWidth, height: h)
     }
@@ -286,7 +303,38 @@ final class BarMenu: NSObject, NSTextFieldDelegate, NSWindowDelegate {
         return "bar menu: \(item.title)"
     }
 
-    func controlTextDidChange(_ obj: Notification) { refilter() }
+    /// ⌘↩ brings the chosen window here; ⌘1…⌘9 run the match with that number.
+    func key(_ event: NSEvent) -> Bool {
+        let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        guard mods == .command, argumentFor == nil else { return false }
+        if event.keyCode == 36 || event.keyCode == 76 {               // return, enter
+            guard !picking, strip.selected < shown.count, case .window = shown[strip.selected].kind else {
+                NSSound.beep(); return true
+            }
+            Log.info("bar menu: bring \(Self.logLine(shown[strip.selected]).dropFirst("bar menu: ".count)) here")
+            finish(.bring(shown[strip.selected]))
+            return true
+        }
+        if let c = event.charactersIgnoringModifiers, let n = Int(c), (1...9).contains(n) {
+            let i = strip.firstVisible + n - 1
+            guard i < shown.count else { NSSound.beep(); return true }
+            strip.showNumbers = false
+            choose(i)
+            return true
+        }
+        return false
+    }
+
+    /// As if typed (tests).
+    func type(_ text: String) {
+        field.stringValue = text
+        controlTextDidChange(Notification(name: NSControl.textDidChangeNotification))
+    }
+
+    func controlTextDidChange(_ obj: Notification) {
+        if oneKey, let c = field.stringValue.first { finish(.text(String(c))); return }
+        refilter()
+    }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy sel: Selector) -> Bool {
         switch sel {
@@ -318,6 +366,19 @@ final class BarMenu: NSObject, NSTextFieldDelegate, NSWindowDelegate {
 }
 
 private final class MenuPanel: NSPanel {
+    var onKey: ((NSEvent) -> Bool)?
+    var onModifiers: ((NSEvent.ModifierFlags) -> Void)?
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        onKey?(event) == true || super.performKeyEquivalent(with: event)
+    }
+    override func flagsChanged(with event: NSEvent) {
+        onModifiers?(event.modifierFlags)
+        super.flagsChanged(with: event)
+    }
+    override func orderOut(_ sender: Any?) {
+        onModifiers?([])
+        super.orderOut(sender)
+    }
     init() {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         level = .popUpMenu
@@ -353,6 +414,13 @@ final class MenuStrip: NSView {
     private var hint = false
     private var empty = ""
     private var first = 0
+    /// The first match in sight: ⌘1 runs it.
+    var firstVisible: Int { first }
+    /// While ⌘ is down: 1…9 on the matches in sight.
+    var showNumbers = false { didSet { if showNumbers != oldValue { needsDisplay = true } } }
+    /// What you typed, and the grey rest of the first match's name after it.
+    var typed = ""
+    var completion = ""
     private var icon: (Launcher.Item) -> NSImage? = { _ in nil }
     private(set) var hits: [(CGRect, Int)] = []
 
@@ -438,6 +506,10 @@ final class MenuStrip: NSView {
             text(prompt + " ›", at: edge, .secondaryLabelColor)
         }
 
+        if !completion.isEmpty, selected == 0 {
+            // Inside the field, after what you typed: the rest of the first match.
+            text(completion, at: fieldX + 2 + textWidth(typed) - 0.5, .tertiaryLabelColor)
+        }
         let start = fieldX + fieldWidth + 4
         var end = bounds.width - edge
         guard !items.isEmpty else { text(empty, at: start + pad, .secondaryLabelColor); return }
@@ -495,6 +567,12 @@ final class MenuStrip: NSView {
                 text(b, at: box.midX - textWidth(b, badgeFont) / 2, dim, badgeFont)
             }
             NSGraphicsContext.restoreGraphicsState()
+            if showNumbers, i - first < 9 {
+                // ⌘ held: which number runs it.
+                let n = "\(i - first + 1)" as NSString
+                let f = NSFont.monospacedDigitSystemFont(ofSize: max(8, font.pointSize * 0.62), weight: .semibold)
+                n.draw(at: CGPoint(x: r.minX + 1.5, y: r.maxY - f.ascender + 1), withAttributes: [.font: f, .foregroundColor: dim])
+            }
             hits.append((r, i))
             x += w + between
         }

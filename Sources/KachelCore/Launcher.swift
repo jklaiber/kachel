@@ -16,6 +16,10 @@ public enum Launcher {
             case window(id: WindowID, pid: Int32, app: String, title: String, focused: Bool)
             /// What you typed, worked out ("12*7" → "84"): ↩ copies it.
             case result(String)
+            /// Nothing matched: look it up on the web…
+            case webSearch(String)
+            /// …or run it as a shell command, its output in the bar.
+            case shell(String)
         }
         public var title: String
         public var kind: Kind
@@ -37,6 +41,8 @@ public enum Launcher {
             case .choice: return "choice:" + title
             case .window(let id, _, _, _, _): return "window:\(id)"
             case .result: return "result:"
+            case .webSearch: return "web:"
+            case .shell: return "shell:"
             }
         }
 
@@ -197,7 +203,9 @@ public enum Launcher {
             let words = item.words
             // Each word you typed marks letters where it fits best, as in `results`.
             var letters: [Int: Set<Int>] = [:]
-            if case .result = item.kind {} else {
+            switch item.kind {
+            case .result, .webSearch, .shell: break
+            default:
                 for t in tokens {
                     var best: (word: Int, match: (score: Int, letters: [Int]))?
                     for (i, w) in words.enumerated() {
@@ -218,10 +226,41 @@ public enum Launcher {
                 }
             case .app where windows[item.title] != nil:
                 look.verb = "Open"
+            case .webSearch:
+                look.verb = "Search the web for"
+            case .shell:
+                look.verb = "Run"
             default: break
             }
             return look
         }
+    }
+
+    /// What ↩ can still do when nothing matches what you typed.
+    public static func fallbacks(_ text: String) -> [Item] {
+        let t = text.trimmingCharacters(in: .whitespaces)
+        guard !t.isEmpty else { return [] }
+        return [Item(title: t, kind: .webSearch(t)), Item(title: t, kind: .shell(t))]
+    }
+
+    /// The web search for `text`.
+    public static func searchURL(_ text: String) -> URL? {
+        var c = URLComponents(string: "https://www.google.com/search")!
+        c.queryItems = [URLQueryItem(name: "q", value: text)]
+        return c.url
+    }
+
+    /// The rest of the first match's name, for the grey text after what you
+    /// typed: "saf" → "ari". Only when its name starts with what you typed.
+    public static func completion(_ text: String, first: Item?) -> String {
+        guard let first, !text.isEmpty, !text.hasSuffix(" ") else { return "" }
+        switch first.kind {
+        case .result, .webSearch, .shell, .choice: return ""
+        default: break
+        }
+        let name = first.words[0]                 // a window: its app, as the match shows it
+        guard name.count > text.count, name.lowercased().hasPrefix(text.lowercased()) else { return "" }
+        return String(name.dropFirst(text.count))
     }
 
     /// `text` in at most `limit` characters: its beginning, or, when what you
@@ -447,15 +486,16 @@ public enum Launcher {
     /// The commands worth picking from a menu: going places, layouts,
     /// scratchpads, and Kachel's windows.
     public static func commands(workspaces: [String], scratchpads: [String], layouts: [LayoutKind], screens: Int = 1,
-                                keepAwake: [Int] = BarSettings().keepAwakeMinutes) -> [Item] {
+                                keepAwake: [Int] = BarSettings().keepAwakeMinutes, projects: [String] = []) -> [Item] {
         var out: [Command] = workspaces.indices.map { .greedyView($0) }
+        out += projects.map { .project($0) }
         out += scratchpads.map { .scratchpad($0) }
         out += layouts.map { .setLayout($0) }
         out += [.nextLayout, .toggleFloat, .toggleFullscreen, .resetSizes, .toggleTiling, .windowSearch, .appRule,
                 .toggleFocusFollowsMouse, .settings, .shortcuts, .tour, .welcome, .reload, .restart, .quit]
         // The window you're in: "move 4", "close", "master".
         out += workspaces.indices.map { .shift($0) }
-        out += [.close, .swapMaster]
+        out += [.close, .swapMaster, .windowBack, .mark(nil), .jumpToMark(nil)]
         if screens > 1 { out += [.shiftToNextScreen, .shiftToPrevScreen] }
         // Keep awake, also as "caffeinate 8h" / "decaffeinate" (like Raycast's).
         out += keepAwake.map { .keepAwake(minutes: $0) } + [.keepAwake(minutes: nil), .keepAwakeOff]
