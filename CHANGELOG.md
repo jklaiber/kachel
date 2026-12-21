@@ -7,6 +7,10 @@ taken from its section here.
 
 ## [Unreleased]
 
+## [0.1.44] - 2026-12-21
+
+Projects, marks, and apps that restart keep their workspace.
+
 ### Added
 - An app that restarts by itself (an update, a crash, overnight) gets its windows back on their workspaces, and you stay where you are. A running app's new window, or an app you start from the bar menu, still opens where you are.
 - `window-back` (mod-shift-tab): the window you were in before, wherever it is, and back again.
@@ -848,7 +852,8 @@ First release.
 - Configuration in `~/.config/kachel/config.yaml`, applied on save.
 - Homebrew: `brew install --cask jklaiber/tap/kachel`.
 
-[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.43...HEAD
+[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.44...HEAD
+[0.1.44]: https://github.com/jklaiber/kachel/compare/v0.1.43...v0.1.44
 [0.1.43]: https://github.com/jklaiber/kachel/compare/v0.1.42...v0.1.43
 [0.1.42]: https://github.com/jklaiber/kachel/compare/v0.1.41...v0.1.42
 [0.1.41]: https://github.com/jklaiber/kachel/compare/v0.1.40...v0.1.41
