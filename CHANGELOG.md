@@ -7,6 +7,10 @@ taken from its section here.
 
 ## [Unreleased]
 
+## [0.1.45] - 2026-12-21
+
+Projects can open a web page in a new browser window, a new terminal, or run any command.
+
 ### Added
 - Projects can run commands of their own, like a web page in a new browser window or a new terminal window. The window the command opens goes on the project's workspace, and the app's other windows stay where they are. Settings → Projects has recipes to start from, and the bar says when no window came. See [Projects](https://kachel.app/projects/#commands-of-your-own).
 - An [FAQ](https://kachel.app/faq/) in the docs: SIP, Spaces, Stage Manager, several displays, other tools, privacy, uninstalling.
@@ -856,7 +860,8 @@ First release.
 - Configuration in `~/.config/kachel/config.yaml`, applied on save.
 - Homebrew: `brew install --cask jklaiber/tap/kachel`.
 
-[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.44...HEAD
+[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.45...HEAD
+[0.1.45]: https://github.com/jklaiber/kachel/compare/v0.1.44...v0.1.45
 [0.1.44]: https://github.com/jklaiber/kachel/compare/v0.1.43...v0.1.44
 [0.1.43]: https://github.com/jklaiber/kachel/compare/v0.1.42...v0.1.43
 [0.1.42]: https://github.com/jklaiber/kachel/compare/v0.1.41...v0.1.42
