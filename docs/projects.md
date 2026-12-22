@@ -19,9 +19,11 @@ The easiest way is **Settings → Projects**.
    as what you have open now: every workspace with windows, the apps on it, and
    its layout.
 2. Take out what doesn't belong (the **×** on an app) and add what's missing:
-   **Add App** lists the apps that are running, or type an app's name.
-   **Add Workspace** adds another, **⊖** takes one out.
-3. Give it a name and a **Shortcut**.
+   **Add App** lists the apps that are running, or type an app's name and press
+   Return. **Add Workspace** adds another, the bin takes one out.
+3. Put the entries in order with the arrows. The one marked **Master** gets the
+   [big spot](#which-window-is-the-master).
+4. Give it a name and a **Shortcut**.
 
 **Add Command** adds a [command of your own](#commands-of-your-own), like a
 web page in a new browser window. **Take from Now** replaces a project's
@@ -53,8 +55,23 @@ when everything already was.
 - Workspaces and apps the project doesn't name aren't touched, and you stay on
   the workspace you're on.
 
-A project never closes or quits anything. Opening it twice moves nothing the
-second time, but its [commands](#commands-of-your-own) run again: another
+### Which window is the master
+
+The windows line up in the order of the project's list, apps and commands alike,
+whichever appears first: in Tall, the first entry is the master on the left and
+the others stack on the right. When a later entry is faster, it has the
+workspace to itself for a moment and moves over when the first one arrives.
+
+- Windows that were on the workspace already and aren't in the project keep
+  their place, and the project's come after them. With
+  `new-windows: master` they come before them.
+- Swap windows afterwards as you like: the order is set only while a project opens.
+- Two commands for the **same app** (two Chrome pages, say) both open at once,
+  and Kachel can't tell which window came from which. The first to appear takes
+  the first place.
+
+A project never closes or quits anything. Opening it again puts its
+apps back in place and in order, and its [commands](#commands-of-your-own) run again: another
 browser window, another terminal. A project wins over an [app rule](/window-search-and-rules/#app-rules)
 for the windows it opens; afterwards the rules apply again.
 

@@ -18,8 +18,14 @@ Shortcuts, App Rules, Scratchpads, Projects, Scripting and About.
 
 - Every change is written into `config.yaml` straight away, **comments
   included**, and applies at once. Edits in the file show up in the window.
-- **Shortcuts**: click a shortcut and press new keys; pick what it does from
-  menus. Kachel asks before taking keys that are already in use.
+- **What's what**: you can type in the outlined boxes (Return, or leaving the
+  box, applies it), the filled buttons with arrows are menus, and greyed ones are
+  still on their default.
+- **Shortcuts**: find one by what it does or by its keys, click its keys and press
+  new ones, and pick what it does from menus. Kachel asks before taking keys that are already in use.
+- **App Rules**: a line per rule with what it does; click it to change
+  [what happens to the app's windows](/window-search-and-rules/#app-rules). The
+  arrows move it: the first rule that matches a window counts.
 - **Scratchpads**: add, rename, resize, and fill in app and title from the
   focused window.
 - **Projects**: [projects](/projects/), started from what you have open now;
@@ -37,7 +43,7 @@ Shortcuts, App Rules, Scratchpads, Projects, Scripting and About.
 - A change that wouldn't load is rolled back and shown at the top of the window.
 
 ![The Shortcuts pane: every shortcut with its keys and what it does](images/screenshots/settings/shortcuts.png "Shortcuts")
-![The App Rules pane: each app's workspace, floating and minimize](images/screenshots/settings/app-rules.png "App Rules")
+![The App Rules pane: a line per rule, and the Teams rule open with its settings](images/screenshots/settings/app-rules.png "App Rules")
 ![The Scratchpads pane: each scratchpad's app, command, size and position](images/screenshots/settings/scratchpads.png "Scratchpads")
 ![The Projects pane: each project's workspaces, their apps and layout, and its shortcut](images/screenshots/settings/projects.png "Projects")
 ![The Scripting pane: script folders and hooks](images/screenshots/settings/scripting.png "Scripting")

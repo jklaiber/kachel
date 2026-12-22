@@ -202,6 +202,26 @@ extension Settings {
         return lines.joined(separator: "\n")
     }
 
+    /// Move the rule at `index` one up (-1) or down (1) in the `rules:` list, with
+    /// the comments next to it and right above it. Nothing at the ends.
+    public static func moveRule(_ text: String, at index: Int, by step: Int) -> String {
+        var lines = text.components(separatedBy: "\n")
+        let entries = ruleEntries(lines)
+        guard abs(step) == 1, entries.indices.contains(index), entries.indices.contains(index + step) else { return text }
+        /// The entry and the indented comment lines that introduce it.
+        func block(_ i: Int) -> Range<Int> {
+            let floor = i == 0 ? 0 : entries[i - 1].upperBound
+            var start = entries[i].lowerBound
+            while start > floor, lines[start - 1].hasPrefix(" "),
+                  lines[start - 1].trimmingCharacters(in: .whitespaces).hasPrefix("#") { start -= 1 }
+            return start..<entries[i].upperBound
+        }
+        let a = block(min(index, index + step)), b = block(max(index, index + step))
+        let between = lines[a.upperBound..<b.lowerBound]
+        lines.replaceSubrange(a.lowerBound..<b.upperBound, with: lines[b] + between + lines[a])
+        return lines.joined(separator: "\n")
+    }
+
     /// The lines of one `- app: …` entry.
     static func entryLines(_ rule: Rule, comment: String) -> [String] {
         var entry = ["  - app: \(yamlScalar(rule.app))" + comment]
@@ -240,6 +260,9 @@ extension Settings {
 
     public static func yamlScalar(_ s: String) -> String {
         let plain = s.allSatisfy { $0.isLetter || $0.isNumber || "._-".contains($0) }
-        return plain && !s.isEmpty ? s : "\"\(s.replacingOccurrences(of: "\"", with: "\\\""))\""
+        if plain, !s.isEmpty { return s }
+        let escaped = s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+            .replacingOccurrences(of: "\n", with: "\\n").replacingOccurrences(of: "\t", with: "\\t")
+        return "\"\(escaped)\""
     }
 }

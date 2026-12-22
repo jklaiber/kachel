@@ -7,6 +7,20 @@ taken from its section here.
 
 ## [Unreleased]
 
+### Changed
+- A project's windows line up in the order of its list, whichever appears first: the first entry is the master. Until now the fastest window was. Apps and commands are one list, and arrows in Settings → Projects move them, and the master is marked.
+- Settings is easier to read: what you can type in has an outlined box, menus are filled buttons, and commands have the whole width and wrap instead of being cut off.
+- Settings → App Rules shows a line per rule, with what it does; click one to change it. In Settings → Setups the menus line up, and workspaces you haven't changed are greyed.
+- The settings window is bigger to start with and remembers its size and place.
+
+### Added
+- Settings → App Rules: arrows move a rule up or down. The first rule that matches a window counts.
+- Settings → Shortcuts: find a shortcut by what it does or by its keys.
+- Settings → Bar: the date and clock formats show what they look like now.
+
+### Fixed
+- Commands with a backslash, a `#`, a `: ` or several lines could be damaged when Settings saved them.
+
 ## [0.1.45] - 2026-12-21
 
 Projects can open a web page in a new browser window, a new terminal, or run any command.

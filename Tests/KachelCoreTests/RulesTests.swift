@@ -191,4 +191,67 @@ final class TopLevelEditTests: XCTestCase {
         let added = Settings.setTopLevel("gap: 3\nkeys:\n  mod-1: workspace 1\n", key: "menubar-icon", value: "true")
         XCTAssertTrue(try Settings.parse(added).menubarIcon)
     }
+
+    // MARK: moving
+
+    private let ordered = """
+        gap: 5
+        rules:
+          # Mail and its friends
+          - app: com.apple.mail   # Mail
+            workspace: 3
+
+          # Only meetings
+          # (all of them)
+          - app: teams
+            title: Meet
+            float: true
+          - app: teams   # the rest
+            workspace: 4
+
+        # Keys: here
+        keys:
+          mod-1: workspace 1
+        """
+
+    func testMovingARuleTakesItsCommentsAlong() throws {
+        let t = Settings.moveRule(ordered, at: 0, by: 1)
+        XCTAssertEqual(t, """
+        gap: 5
+        rules:
+          # Only meetings
+          # (all of them)
+          - app: teams
+            title: Meet
+            float: true
+
+          # Mail and its friends
+          - app: com.apple.mail   # Mail
+            workspace: 3
+          - app: teams   # the rest
+            workspace: 4
+
+        # Keys: here
+        keys:
+          mod-1: workspace 1
+        """)
+        XCTAssertEqual(Settings.moveRule(t, at: 1, by: -1), ordered, "and back again")
+    }
+
+    func testMovingEveryRuleMatchesTheParsedOrder() throws {
+        for text in [ordered, Settings.defaultYAML] {
+            let before = try Settings.parse(text).rules
+            for i in before.indices {
+                for step in [-1, 1] {
+                    var want = before
+                    if want.indices.contains(i + step) { want.swapAt(i, i + step) }
+                    XCTAssertEqual(try Settings.parse(Settings.moveRule(text, at: i, by: step)).rules, want, "\(i) by \(step)")
+                }
+            }
+        }
+        XCTAssertEqual(Settings.moveRule(ordered, at: 0, by: -1), ordered, "nothing at the ends")
+        XCTAssertEqual(Settings.moveRule(ordered, at: 2, by: 1), ordered)
+        XCTAssertEqual(Settings.moveRule("gap: 5\n", at: 0, by: 1), "gap: 5\n", "no rules")
+    }
+
 }

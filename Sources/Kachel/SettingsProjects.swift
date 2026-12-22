@@ -13,7 +13,7 @@ struct ProjectsPane: View {
                 Button { newProject() } label: { Label("New Project", systemImage: "plus") }
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("A project opens a set of apps on chosen workspaces with one key or command, like your work setup after a restart. What isn't running starts, what is moves to its workspace, and the layouts are set. You stay where you are.")
+                    Text("A project opens a set of apps on chosen workspaces with one key or command, like your work setup after a restart. What isn't running starts, what is moves to its workspace, and the layouts are set. The windows line up in the order of the list: the first is the master. You stay where you are.")
                         .foregroundStyle(.secondary)
                     Link("Projects", destination: URL(string: "https://kachel.app/workspaces/#projects")!)
                 }
@@ -46,7 +46,7 @@ struct ProjectEditor: View {
 
     var body: some View {
         Section {
-            TextField("Name", text: $name).commitOnLeave { rename() }
+            FieldRow("Name", text: $name) { rename() }
             HStack {
                 Text("Shortcut")
                 Spacer()
@@ -131,7 +131,7 @@ struct ProjectEditor: View {
 }
 
 /// A workspace in a project: which, its apps, and its layout.
-private struct PlaceRow: View {
+struct PlaceRow: View {
     @ObservedObject var m: SettingsModel
     var place: Project.Place
     var workspaces: [String]
@@ -141,68 +141,96 @@ private struct PlaceRow: View {
     var remove: () -> Void
     @State private var typed = ""
 
+    /// The first entry with a window: it gets the big spot.
+    static func master(_ items: [Project.Item]) -> Int? {
+        items.firstIndex { if case .run(let r) = $0 { return r.app != nil }; return true }
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Text("Workspace").fontWeight(.medium)
                 Picker("Workspace", selection: Binding(get: { place.workspace }, set: { v in change { $0.workspace = v } })) {
                     ForEach(workspaces, id: \.self) { w in Text(w).tag(w).disabled(taken.contains(w)) }
                     if !workspaces.contains(place.workspace) { Text(place.workspace).tag(place.workspace) }
                 }
-                .frame(width: 160)
+                .labelsHidden().filledMenu()
+                Text("Layout").padding(.leading, 12)
                 Picker("Layout", selection: Binding(get: { place.layout?.configName ?? "" },
                                                     set: { v in change { $0.layout = LayoutKind(configName: v) } })) {
                     Text("As it is").tag("")
                     ForEach(layouts, id: \.self) { Text($0.rawValue).tag($0.configName) }
                 }
-                .frame(width: 200)
+                .labelsHidden().filledMenu()
                 Spacer()
-                Menu {
-                    ForEach(Project.Run.recipes, id: \.name) { r in
-                        Button(r.name) { change { $0.run.append(r.run) } }
-                    }
-                } label: { Label("Add Command", systemImage: "terminal") }
-                .menuStyle(.borderlessButton).fixedSize()
-                .help("A shell command of your own, like a browser window with a page: pick one to start from and edit it")
-                Button(role: .destructive) { remove() } label: { Label("Remove", systemImage: "minus.circle") }
-                    .buttonStyle(.borderless).labelStyle(.iconOnly).help("Take this workspace out of the project")
+                RemoveButton("Take this workspace out of the project") { remove() }
             }
-            HStack(spacing: 6) {
-                ForEach(place.open, id: \.self) { app in
-                    AppChip(app: app) { change { $0.open.removeAll { $0 == app } } }
+            ForEach(Array(place.items.enumerated()), id: \.offset) { i, item in
+                Divider()
+                let last = place.items.count - 1, isMaster = i == Self.master(place.items)
+                switch item {
+                case .app(let app):
+                    HStack(spacing: 8) {
+                        EntryNumber(i)
+                        AppIcon(app: app)
+                        Text(AppChip.name(app)).lineLimit(1)
+                        if isMaster { MasterTag() }
+                        Spacer()
+                        EntryButtons(name: AppChip.name(app), index: i, last: last) { step in change { $0.move(i, by: step) } } remove: { removeItem(i) }
+                    }
+                case .run(let r):
+                    CommandRow(run: r, apps: commandApps, index: i, last: last, isMaster: isMaster) { new in
+                        change { if $0.items.indices.contains(i) { $0.items[i] = .run(new) } }
+                    } move: { step in
+                        change { $0.move(i, by: step) }
+                    } remove: { removeItem(i) }
                 }
+            }
+            Divider()
+            HStack(spacing: 8) {
                 Menu {
                     ForEach(runningApps, id: \.self) { a in
                         Button(a.name) { add(a.id) }
                     }
                 } label: { Label("Add App", systemImage: "plus") }
-                .menuStyle(.borderlessButton).fixedSize()
-                TextField("", text: $typed, prompt: Text("or type a name"))
-                    .frame(maxWidth: 140)
-                    .onSubmit { add(typed); typed = "" }
-            }
-            ForEach(Array(place.run.enumerated()), id: \.offset) { i, r in
-                CommandRow(run: r, apps: runningApps.map(\.name)) { new in
-                    change { if $0.run.indices.contains(i) { $0.run[i] = new } }
-                } remove: {
-                    change { if $0.run.indices.contains(i) { $0.run.remove(at: i) } }
-                }
+                .filledMenu()
+                BoxedField(title: "Add an app by name", text: $typed, prompt: "or type a name, then Return", onlyOnReturn: true) { add(typed); typed = "" }
+                    .frame(width: 200)
+                Spacer()
+                Menu {
+                    ForEach(Project.Run.recipes, id: \.name) { r in
+                        Button(r.name) { change { $0.items.append(.run(r.run)) } }
+                    }
+                } label: { Label("Add Command", systemImage: "terminal") }
+                .filledMenu()
+                .help("A shell command of your own, like a browser window with a page: pick one to start from and edit it")
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 4)
+    }
+
+    private func removeItem(_ i: Int) {
+        change { if $0.items.indices.contains(i) { $0.items.remove(at: i) } }
     }
 
     private func add(_ app: String) {
         let a = app.trimmingCharacters(in: .whitespaces)
         guard !a.isEmpty, !place.open.contains(where: { $0.lowercased() == a.lowercased() }) else { return }
-        change { $0.open.append(a) }
+        change { $0.items.append(.app(a)) }
     }
 
+    /// Whose window a command can open: any running app, also one in the list.
+    private var commandApps: [String] { allRunning.map(\.name) }
+
     private var runningApps: [RunningApp] {
+        allRunning.filter { a in !place.open.contains { Project.same($0, bundleID: a.id, appName: a.name) } }
+    }
+
+    private var allRunning: [RunningApp] {
         if let demo = AppChip.demoRunning { return demo }
         return NSWorkspace.shared.runningApplications
             .filter { $0.activationPolicy == .regular && $0.bundleIdentifier != nil && $0.bundleIdentifier != Bundle.main.bundleIdentifier }
             .map { RunningApp(id: $0.bundleIdentifier!, name: $0.localizedName ?? $0.bundleIdentifier!) }
-            .filter { a in !place.open.contains { Project.same($0, bundleID: a.id, appName: a.name) } }
             .sorted { $0.name < $1.name }
     }
 
@@ -215,50 +243,84 @@ struct PlaceRowApp: Hashable { var id: String; var name: String }
 private struct CommandRow: View {
     var run: Project.Run
     var apps: [String]
+    var index: Int
+    var last: Int
+    var isMaster: Bool
     var save: (Project.Run) -> Void
+    var move: (Int) -> Void
     var remove: () -> Void
     @State private var command = ""
 
     var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "terminal").foregroundStyle(.secondary)
-            TextField("Command", text: $command, prompt: Text(#"open -na "Google Chrome" --args --new-window https://…"#))
-                .labelsHidden()
-                .font(.system(.callout, design: .monospaced))
-                .commitOnLeave { if command != run.command, !command.isEmpty { save(.init(command, app: run.app)) } }
-            Menu {
-                Button("No window: just run it") { save(.init(run.command, app: nil)) }
-                Divider()
-                ForEach(apps, id: \.self) { a in Button(a) { save(.init(run.command, app: a)) } }
-            } label: {
-                Text(run.app.map { "window of \(AppChip.name($0))" } ?? "no window")
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                EntryNumber(index)
+                Image(systemName: "terminal").foregroundStyle(.secondary).frame(width: 18)
+                Text("Command opens")
+                Menu(run.app.map { "a window of \(AppChip.name($0))" } ?? "no window") {
+                    Button("No Window: Just Run It") { save(.init(typed, app: nil)) }
+                    Divider()
+                    ForEach(apps, id: \.self) { a in Button(a) { save(.init(typed, app: a)) } }
+                }
+                .filledMenu()
+                .help("The app whose new window this opens: that window goes on this workspace")
+                if isMaster { MasterTag() }
+                Spacer()
+                // What you typed but haven't left yet moves along.
+                EntryButtons(name: "this command", index: index, last: last) { step in commit(); move(step) } remove: { remove() }
             }
-            .menuStyle(.borderlessButton).fixedSize()
-            .help("The app whose new window this opens: that window goes on this workspace")
-            Button(role: .destructive) { remove() } label: { Image(systemName: "xmark.circle.fill") }
-                .buttonStyle(.borderless).foregroundStyle(.secondary).help("Remove this command")
+            BoxedField(title: "Command", text: $command, prompt: #"open -na "Google Chrome" --args --new-window https://…"#, command: true) { commit() }
+                .padding(.leading, 22)
         }
         .onAppear { command = run.command }
         .onChange(of: run.command) { _, c in command = c }
     }
+
+    /// What's in the field, or the saved command while it's empty.
+    private var typed: String { command.isEmpty ? run.command : command }
+
+    private func commit() {
+        if command != run.command, !command.isEmpty { save(.init(command, app: run.app)) }
+    }
 }
 
-/// An app in a project: its icon and name, and a way to take it out.
-struct AppChip: View {
-    var app: String
-    var remove: () -> Void
-
+/// An entry's place in the list, which is its window's place on the workspace.
+private struct EntryNumber: View {
+    var index: Int
+    init(_ index: Int) { self.index = index }
     var body: some View {
-        HStack(spacing: 4) {
-            if let icon = Self.icon(app) { Image(nsImage: icon).resizable().frame(width: 16, height: 16) }
-            Text(Self.name(app)).lineLimit(1)
-            Button { remove() } label: { Image(systemName: "xmark.circle.fill") }
-                .buttonStyle(.borderless).foregroundStyle(.secondary).help("Take \(Self.name(app)) out")
-        }
-        .padding(.leading, 6).padding(.trailing, 4).padding(.vertical, 3)
-        .background(Capsule().fill(Color.secondary.opacity(0.15)))
+        Text("\(index + 1)").font(.caption.monospacedDigit()).foregroundStyle(.secondary).frame(width: 14, alignment: .trailing)
     }
+}
 
+/// Up, down and out of the list.
+private struct EntryButtons: View {
+    var name: String
+    var index: Int
+    var last: Int
+    var move: (Int) -> Void
+    var remove: () -> Void
+    var body: some View {
+        HStack(spacing: 6) {
+            MoveButtons(name: name, index: index, last: last, first: "the first is the master", move: move)
+            Button { remove() } label: { Image(systemName: "xmark.circle.fill") }
+                .help("Take \(name) out").accessibilityLabel("Take \(name) out")
+        }
+        .buttonStyle(.borderless).foregroundStyle(.secondary)
+    }
+}
+
+/// Which entry's window gets the big spot.
+private struct MasterTag: View {
+    var body: some View {
+        Text("Master").font(.caption.weight(.semibold)).padding(.horizontal, 6).padding(.vertical, 2)
+            .background(Capsule().fill(Color.accentColor.opacity(0.2))).foregroundStyle(Color.accentColor)
+            .help("The first window in the list is the master: the big one, on the left in Tall")
+    }
+}
+
+/// How an app of a project is shown: its icon and name.
+enum AppChip {
     /// The website's pictures: icons that look the same on every Mac.
     static var demoIcons: [String: NSImage] = [:]
     static var demoRunning: [PlaceRowApp]?

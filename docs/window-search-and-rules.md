@@ -97,7 +97,8 @@ The default config includes the Teams rule; add the others if you use Zoom or
 Webex. Outlook's meeting reminder needs no rule: it floats above other windows
 on its own, and Kachel leaves such windows alone.
 
-In **Settings → App Rules** this is the **Minimize** switch.
+In **Settings → App Rules** this is the
+**Minimize when out of sight** switch: click the app's rule to open its settings.
 
 ![App rule picker: Music, always open on workspace 9](images/screenshots/app-rule.png)
 

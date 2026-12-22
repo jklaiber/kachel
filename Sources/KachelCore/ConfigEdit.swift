@@ -91,6 +91,7 @@ extension Settings {
     /// Bind (or with `command == nil`, unbind) a key in `keys:`. The existing
     /// line is found by meaning, so `mod-j` and `alt-j` are the same key.
     public static func setKey(_ text: String, chord: KeyChord, chordText: String, command: String?, mod: Set<Modifier>) -> String {
+        let command = command.map(commandScalar)
         var lines = text.components(separatedBy: "\n")
         guard let head = lines.firstIndex(where: { $0.hasPrefix("keys:") }) else {
             guard let command else { return text }
@@ -116,6 +117,12 @@ extension Settings {
         }
         if let command { lines.insert("  \(chordText): \(command)", at: lastBinding + 1) }
         return lines.joined(separator: "\n")
+    }
+
+    /// A command as a value: as it is, or quoted when YAML would read part of
+    /// it as something else (`spawn say "a: b" # c`).
+    public static func commandScalar(_ c: String) -> String {
+        c.contains(" #") || c.contains(": ") || c.hasSuffix(":") || c.contains(where: \.isNewline) ? yamlScalar(c) : c
     }
 
     // MARK: helpers
@@ -327,6 +334,7 @@ extension Settings {
     /// A shell command or path as YAML, exactly as typed: plain when that's
     /// safe, else single-quoted (no backslash escapes, `'` doubled).
     static func literal(_ s: String) -> String {
+        if s.contains(where: \.isNewline) { return yamlScalar(s) }   // keeps the lines
         let special = ":#{}[],&*!|>'\"%@`"
         let plain = !s.isEmpty && !s.contains(": ") && !s.contains(" #") && !s.hasSuffix(":")
             && !special.contains(s.first!) && !"-?".contains(s.first!) && s.allSatisfy { !"{}[],'\"".contains($0) }

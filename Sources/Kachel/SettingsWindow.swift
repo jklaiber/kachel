@@ -12,6 +12,14 @@ final class SettingsWindow {
     private var window: NSWindow?
     private let model = SettingsModel()
 
+    static let minSize = NSSize(width: 820, height: 560)
+
+    /// Roomy, but never bigger than the display has room for.
+    static func startSize(on visible: NSSize?) -> NSSize {
+        guard let v = visible else { return NSSize(width: 1000, height: 740) }
+        return NSSize(width: max(minSize.width, min(1000, v.width - 80)), height: max(minSize.height, min(740, v.height - 80)))
+    }
+
     func show(_ pane: SettingsPane? = nil) {
         if let pane { model.pane = pane }
         if window == nil {
@@ -19,16 +27,22 @@ final class SettingsWindow {
             w.title = "Kachel Settings"
             w.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             w.toolbarStyle = .unified
-            w.setContentSize(NSSize(width: 820, height: 600))
-            w.minSize = NSSize(width: 720, height: 460)
+            w.setContentSize(Self.startSize(on: NSScreen.main?.visibleFrame.size))
+            w.minSize = Self.minSize
             w.isReleasedWhenClosed = false
             w.center()
+            // The size and place you gave it, also after a restart.
+            w.setFrameAutosaveName("KachelSettings")
             window = w
         }
         model.reload()
+        let opening = window?.isVisible != true
         NSApp.comeForward()
         window?.orderFrontRegardless()
         window?.makeKeyAndOrderFront(nil)
+        // macOS puts the cursor in the first field, all of it selected: a stray
+        // key would replace your workspace names. Start with none.
+        if opening { DispatchQueue.main.async { [weak self] in self?.window?.makeFirstResponder(nil) } }
     }
 }
 
@@ -311,7 +325,7 @@ struct GeneralPane: View {
     var body: some View {
         Form {
             Section("Keyboard") {
-                Picker(selection: m.binding({ modName($0.mod) }, { name in
+                Choice(selection: m.binding({ modName($0.mod) }, { name in
                     // Keep "left only" / "right only" when the modifier changes.
                     let mods = (try? KSettings.parseMod(name).0) ?? m.s.mod
                     let side = m.s.modSides.values.first
@@ -324,7 +338,7 @@ struct GeneralPane: View {
                 } label: {
                     explained("Modifier (mod)", "The key you hold for every Kachel shortcut. Option on its own is easiest; add Control if Option types characters you need.")
                 }
-                Picker(selection: m.binding({ $0.modSides.values.first?.rawValue ?? "both" }, { side in
+                Choice(selection: m.binding({ $0.modSides.values.first?.rawValue ?? "both" }, { side in
                     let s = ModifierSide(rawValue: side)
                     m.top("mod", KSettings.modText(m.s.mod, sides: s.map { s in Dictionary(uniqueKeysWithValues: m.s.mod.map { ($0, s) }) } ?? [:]))
                 })) {
@@ -343,18 +357,16 @@ struct GeneralPane: View {
                 } minimumValueLabel: { Text("Off") } maximumValueLabel: { Text("2 s") }
             }
             Section("Workspaces") {
-                TextField(text: $workspacesText, prompt: Text("1 2 3 4 5 6 7 8 9")) {
-                    explained("Names", "Separated by spaces. In the bar, and for the keys: ⌥1 shows the first, ⌥2 the second …")
+                FieldRow("Names", "Separated by spaces. In the bar, and for the keys: ⌥1 shows the first, ⌥2 the second …",
+                         text: $workspacesText, prompt: "1 2 3 4 5 6 7 8 9") {
+                    let names = workspacesText.split(separator: " ").map(String.init)
+                    if !names.isEmpty, names != m.s.workspaces { m.top("workspaces", KSettings.flowList(names)) }
                 }
-                    .commitOnLeave {
-                        let names = workspacesText.split(separator: " ").map(String.init)
-                        if !names.isEmpty, names != m.s.workspaces { m.top("workspaces", KSettings.flowList(names)) }
-                    }
                 Toggle(isOn: m.binding({ $0.followMovedWindows }, { m.top("follow-moved-windows", SettingsModel.yaml($0)) })) {
                     explained("Go along when you move a window to another workspace",
                               "On: ⌥⇧3 sends the window to 3 and takes you there too. Off: you stay where you are.")
                 }
-                Picker(selection: m.binding({ $0.followFocusScreen }, { m.top("follow-focus-screen", $0.rawValue) })) {
+                Choice(selection: m.binding({ $0.followFocusScreen }, { m.top("follow-focus-screen", $0.rawValue) })) {
                     Text("On this display").tag(KSettings.FollowFocusScreen.current)
                     Text("On the display it was last on").tag(KSettings.FollowFocusScreen.last)
                 } label: {
@@ -370,7 +382,7 @@ struct GeneralPane: View {
                 }
                 DisclosureGroup(isExpanded: $pinsOpen) {
                 ForEach(m.s.workspaces, id: \.self) { tag in
-                    Picker("Workspace \(tag) always on", selection: m.binding({ $0.workspaceScreens[tag] ?? "" }, { pin(tag, $0) })) {
+                    Choice("Workspace \(tag) always on", selection: m.binding({ $0.workspaceScreens[tag] ?? "" }, { pin(tag, $0) })) {
                         Text("Any display").tag("")
                         Text("Main display").tag("main")
                         Text("External display").tag("external")
@@ -380,6 +392,7 @@ struct GeneralPane: View {
                             Text(p).tag(p)
                         }
                     }
+                    .quiet(m.s.workspaceScreens[tag] == nil)
                 }
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
@@ -393,18 +406,19 @@ struct GeneralPane: View {
                 }
                 DisclosureGroup("Starting layout per workspace", isExpanded: $layoutsOpen) {
                     ForEach(Array(m.s.workspaces.enumerated()), id: \.element) { i, tag in
-                        Picker("Workspace \(tag) starts with", selection: m.binding({ $0.configuredLayout(forWorkspace: i)?.configName ?? "" },
+                        Choice("Workspace \(tag) starts with", selection: m.binding({ $0.configuredLayout(forWorkspace: i)?.configName ?? "" },
                                                                                    { startLayout(tag, $0) })) {
                             Text("The layout it had").tag("")
                             ForEach(m.s.layouts, id: \.self) { Text($0.rawValue).tag($0.configName) }
                         }
+                        .quiet(m.s.configuredLayout(forWorkspace: i) == nil)
                     }
                     Text("Applies when Kachel starts and right after you change it here. Only layouts from Layouts below.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
             Section("Windows") {
-                Picker(selection: m.binding({ $0.newWindows }, { m.top("new-windows", $0.rawValue) })) {
+                Choice(selection: m.binding({ $0.newWindows }, { m.top("new-windows", $0.rawValue) })) {
                     Text("At the end of the stack").tag(InsertPosition.end)
                     Text("Below the focused window").tag(InsertPosition.below)
                     Text("Above the focused window (xmonad)").tag(InsertPosition.above)
@@ -477,7 +491,7 @@ struct GeneralPane: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Mouse") {
-                Picker(selection: m.binding({ $0.mouseFollowsFocus }, { m.top("mouse-follows-focus", $0.rawValue) })) {
+                Choice(selection: m.binding({ $0.mouseFollowsFocus }, { m.top("mouse-follows-focus", $0.rawValue) })) {
                     Text("To the focused window").tag(KSettings.MouseFollows.window)
                     Text("Only between displays").tag(KSettings.MouseFollows.screen)
                     Text("Never").tag(KSettings.MouseFollows.off)
@@ -494,16 +508,15 @@ struct GeneralPane: View {
             }
             Section("Kachel") {
                 Toggle("Start at login", isOn: m.binding({ $0.startAtLogin }, { m.top("start-at-login", SettingsModel.yaml($0)) }))
-                Picker("Icon in the menu bar", selection: m.binding({ $0.menubarIcon ? $0.menubarIconStyle.rawValue : "off" }, { v in
+                Choice("Icon in the menu bar", selection: m.binding({ $0.menubarIcon ? $0.menubarIconStyle.rawValue : "off" }, { v in
                     m.top("menubar-icon", v == "off" ? "false" : v == "kachel" ? "true" : v)
                 })) {
                     Text("None").tag("off")
                     Text("Kachel icon").tag("kachel")
                     Text("Workspace number").tag("workspace")
                 }
-                TextField(text: $terminalText) {
-                    explained("Terminal command", "What the Terminal command starts (give it a key under Shortcuts), e.g. open -na Ghostty.")
-                }.commitOnLeave {
+                FieldRow("Terminal command", "What the Terminal command starts. Give it a key under Shortcuts.",
+                         text: $terminalText, prompt: "open -na Ghostty", command: true) {
                     if !terminalText.isEmpty, terminalText != m.s.terminal { m.top("terminal", KSettings.yamlScalar(terminalText)) }
                 }
             }
@@ -569,11 +582,11 @@ struct BarPane: View {
                 Stepper(value: m.binding({ $0.bar.fontSize }, { m.nested("bar", "font-size", SettingsModel.yaml($0)) }), in: 9...20) {
                     Text("Text size: \(Int(m.s.bar.fontSize)) pt")
                 }
-                Picker("Background", selection: m.binding({ $0.bar.background }, { m.nested("bar", "background", $0.rawValue) })) {
+                Choice("Background", selection: m.binding({ $0.bar.background }, { m.nested("bar", "background", $0.rawValue) })) {
                     Text("Transparent, like the menu bar").tag(BarSettings.Background.transparent)
                     Text("Frosted glass").tag(BarSettings.Background.blur)
                 }
-                Picker("Text colour", selection: m.binding({ $0.bar.appearance }, { m.nested("bar", "appearance", $0.rawValue) })) {
+                Choice("Text colour", selection: m.binding({ $0.bar.appearance }, { m.nested("bar", "appearance", $0.rawValue) })) {
                     Text("Automatic, from the wallpaper").tag(BarSettings.Appearance.auto)
                     Text("Dark text").tag(BarSettings.Appearance.light)
                     Text("Light text").tag(BarSettings.Appearance.dark)
@@ -601,7 +614,7 @@ struct BarPane: View {
                                        onSave: { new, w in saveWidget(old: name, new: new, w) },
                                        onDelete: { deleteWidget(name) })
                 }
-                Button("Add a Widget") { addWidget() }
+                Button { addWidget() } label: { Label("Add a Widget", systemImage: "plus") }
             } header: {
                 Text("Your Widgets")
             } footer: {
@@ -759,7 +772,7 @@ struct BarPane: View {
                 Text(windowsHelp(m.s.bar.windows)).font(.caption).foregroundStyle(.secondary)
             case .cpu, .memory, .network:
                 if lastStats {
-                    Picker("Update CPU, memory and network", selection: m.binding({ $0.bar.interval }, {
+                    Choice("Update CPU, memory and network", selection: m.binding({ $0.bar.interval }, {
                         block("stats", "interval", SettingsModel.yaml($0))
                     })) {
                         ForEach(intervals(including: m.s.bar.interval), id: \.self) { s in
@@ -772,11 +785,11 @@ struct BarPane: View {
                     block("battery", "percentage", SettingsModel.yaml($0))
                 }))
             case .date:
-                TextField("Format", text: $date, prompt: Text("EEE d MMM")).commitOnLeave {
+                FieldRow("Format", Self.example(date, or: "EEE d MMM"), text: $date, prompt: "EEE d MMM") {
                     if !date.isEmpty, date != m.s.bar.dateFormat { block("date", "format", KSettings.yamlScalar(date)) }
                 }
             case .clock:
-                TextField("Format", text: $clock, prompt: Text("HH:mm")).commitOnLeave {
+                FieldRow("Format", Self.example(clock, or: "HH:mm"), text: $clock, prompt: "HH:mm") {
                     if !clock.isEmpty, clock != m.s.bar.clockFormat { block("clock", "format", KSettings.yamlScalar(clock)) }
                 }
             case .layout:
@@ -786,12 +799,13 @@ struct BarPane: View {
                 }
                 .pickerStyle(.segmented)
             case .badges:
-                TextField("Apps", text: $badgeApps, prompt: Text("Every app with a badge")).commitOnLeave {
+                FieldRow("Apps", "Bundle IDs or names, separated by commas, like Slack, Microsoft Outlook.",
+                         text: $badgeApps, prompt: "Every app with a badge") {
                     let apps = badgeApps.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
                     if apps != m.s.bar.badgeApps { block("badges", "apps", KSettings.flowList(apps)) }
                 }
                 .onAppear { badgeApps = m.s.bar.badgeApps.joined(separator: ", ") }
-                Text("Unread counts from the Dock icons. Bundle IDs or names, separated by commas, e.g. Slack, Microsoft Outlook. Shown only while there's a number.")
+                Text("Unread counts from the Dock icons. Shown only while there's a number.")
                     .font(.caption).foregroundStyle(.secondary)
             case .disk:
                 Text("Free space on the startup disk, counted like Finder. Click it for every disk, and to eject the ones you can.")
@@ -800,7 +814,8 @@ struct BarPane: View {
                 Text("The volume. Click it for a volume slider and where sound goes; scroll over it to turn it up or down.")
                     .font(.caption).foregroundStyle(.secondary)
             case .keepAwake:
-                TextField("Choices", text: $awakeTimes, prompt: Text("15m 1h 2h 5h 8h")).commitOnLeave {
+                FieldRow("Choices", "Separated by spaces: m for minutes, h for hours, like 1h30m.",
+                         text: $awakeTimes, prompt: "15m 1h 2h 5h 8h") {
                     do {
                         let words = awakeTimes.split(whereSeparator: { $0 == " " || $0 == "," }).map(String.init)
                         let minutes = try BarSettings.durations(words)
@@ -817,7 +832,7 @@ struct BarPane: View {
                 if let awakeProblem {
                     Text(awakeProblem).font(.caption).foregroundStyle(.orange)
                 }
-                Text("Keeps the Mac and its display from sleeping. Click it to choose how long: these times, separated by spaces (m = minutes, h = hours, e.g. 1h30m), or until you turn it off.")
+                Text("Keeps the Mac and its display from sleeping. Click it to choose how long: one of these times, or until you turn it off.")
                     .font(.caption).foregroundStyle(.secondary)
             case .microphone:
                 Text("Shown while an app uses the microphone, or while it's muted. Click it to mute or unmute.")
@@ -833,6 +848,13 @@ struct BarPane: View {
             }
         }
         .padding(.leading, 28)
+    }
+
+    /// What a date or clock format shows now: the letters aren't obvious.
+    static func example(_ format: String, or standard: String, now: Date? = nil) -> String {
+        let f = DateFormatter()
+        f.dateFormat = format.isEmpty ? standard : format
+        return "Shows \(f.string(from: now ?? (RowBackground.plain ? Screenshots.demoNow : Date())))"
     }
 
     private func block(_ block: String, _ key: String, _ value: String) {
@@ -955,10 +977,10 @@ struct TrackpadPane: View {
                               info: Info(text: "macOS uses the same swipe for its Spaces. In System Settings → Trackpad → More Gestures, set \"Swipe between full-screen applications\" to Off (or to the other number of fingers). The welcome window checks it.",
                                          docs: "mouse-and-trackpad/#trackpad-swipes"))
                 }
-                Picker("Fingers", selection: m.binding({ $0.gestures.fingers }, { m.nested("gestures", "fingers", String($0)) })) {
+                Choice("Fingers", selection: m.binding({ $0.gestures.fingers }, { m.nested("gestures", "fingers", String($0)) })) {
                     Text("Three").tag(3); Text("Four").tag(4)
                 }
-                Picker("Direction", selection: m.binding({ $0.gestures.direction }, { m.nested("gestures", "direction", $0.rawValue) })) {
+                Choice("Direction", selection: m.binding({ $0.gestures.direction }, { m.nested("gestures", "direction", $0.rawValue) })) {
                     Text("Like macOS (follows Natural scrolling)").tag(GestureSettings.SwipeDirection.auto)
                     Text("Natural").tag(GestureSettings.SwipeDirection.natural)
                     Text("Reversed").tag(GestureSettings.SwipeDirection.reversed)
@@ -980,7 +1002,7 @@ struct TrackpadPane: View {
 
     private func swipeRow(_ label: String, _ key: String, _ cmd: Command?) -> some View {
         LabeledContent(label) {
-            CommandPicker(value: cmd, allowNone: true, settings: m.s) { m.nested("gestures", key, $0?.configText ?? "~") }
+            CommandPicker(value: cmd, allowNone: true, settings: m.s) { m.nested("gestures", key, $0.map { KSettings.commandScalar($0.configText) } ?? "~") }
         }
     }
 }
@@ -988,6 +1010,15 @@ struct TrackpadPane: View {
 struct ShortcutsPane: View {
     @ObservedObject var m: SettingsModel
     @State private var newCommand: Command?
+    @State private var search = ""
+
+    /// Does a shortcut match what's typed: its command, or its keys?
+    static func matches(_ search: String, _ chord: KeyChord, _ command: Command) -> Bool {
+        let words = search.lowercased().split(separator: " ")
+        let d = ShortcutList.describe(command)
+        let text = "\(d.group) \(d.label) \(command.configText) \(chord.description) \(ShortcutList.glyphs(chord))".lowercased()
+        return words.allSatisfy { text.contains($0) }
+    }
 
     var rows: [(chord: KeyChord, command: Command)] {
         m.s.keys.map { ($0.key, $0.value) }.sorted {
@@ -1000,7 +1031,7 @@ struct ShortcutsPane: View {
     var body: some View {
         Form {
             Section("Add a Shortcut") {
-                HStack {
+                HStack(alignment: .top) {
                     CommandPicker(value: newCommand, settings: m.s) { newCommand = $0 }
                     Spacer()
                     KeyRecorder(chord: nil) { chord in
@@ -1012,12 +1043,21 @@ struct ShortcutsPane: View {
                 }
                 Text("Choose what it should do, then click Record and press the keys.").font(.caption).foregroundStyle(.secondary)
             }
+            Section {
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                    BoxedField(title: "Find a shortcut", text: $search, prompt: "Find a shortcut: what it does, or its keys") {}
+                }
+                if !search.isEmpty, !rows.contains(where: { Self.matches(search, $0.chord, $0.command) }) {
+                    Text("No shortcut matches “\(search)”.").foregroundStyle(.secondary)
+                }
+            }
             ForEach(ShortcutList.order, id: \.self) { group in
-                let inGroup = rows.filter { ShortcutList.describe($0.command).group == group }
+                let inGroup = rows.filter { ShortcutList.describe($0.command).group == group && Self.matches(search, $0.chord, $0.command) }
                 if !inGroup.isEmpty {
                     Section(group) {
                         ForEach(inGroup, id: \.chord) { row in
-                            HStack {
+                            HStack(alignment: .top) {
                                 KeyRecorder(chord: row.chord) { new in
                                     guard new != row.chord else { return }
                                     m.assign(new, command: row.command.configText, replacing: row.chord)
@@ -1029,9 +1069,10 @@ struct ShortcutsPane: View {
                                                               command: new.configText, mod: m.s.mod) }
                                 }
                                 Spacer()
-                                Button(role: .destructive) {
+                                RemoveButton("Remove this shortcut") {
                                     m.edit { KSettings.setKey($0, chord: row.chord, chordText: "", command: nil, mod: m.s.mod) }
-                                } label: { Image(systemName: "minus.circle") }.buttonStyle(.borderless).help("Remove this shortcut")
+                                }
+                                .padding(.top, 3)
                             }
                         }
                     }
@@ -1043,6 +1084,8 @@ struct ShortcutsPane: View {
 
 struct RulesPane: View {
     @ObservedObject var m: SettingsModel
+    /// The rules whose settings show; the others are one line each.
+    @State var open: Set<Int> = []
 
     var body: some View {
         Form {
@@ -1051,32 +1094,48 @@ struct RulesPane: View {
                     Text("No rules yet. Add one below, or press ⌥⇧P on any window.").foregroundStyle(.secondary)
                 }
                 ForEach(Array(m.s.rules.enumerated()), id: \.offset) { i, rule in
-                    RuleRow(m: m, index: i, rule: rule)
+                    RuleRow(m: m, index: i, rule: rule, isOpen: open.contains(i)) {
+                        open.formSymmetricDifference([i])
+                    } move: { step in
+                        open = Self.after(moving: i, by: step, open)
+                        m.edit { KSettings.moveRule($0, at: i, by: step) }
+                    } remove: {
+                        // The rules after it move up one.
+                        open = Self.after(removing: i, open)
+                        m.edit { KSettings.setRule($0, at: i, rule: nil) }
+                    }
                         // Fresh text field state when the rule at this position changes.
                         .id("\(i)|\(rule.app)|\(rule.title ?? "")|\(rule.titleNot)")
                 }
-            } footer: {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("**Window title contains**: only windows whose title contains this text. Empty: every window of the app.")
-                    Text("**But not if it contains**: leaves out windows whose title contains one of these (separate with commas). For every Teams meeting, whatever it's called: leave the first field empty and put “Microsoft Teams, teams.microsoft.com” here, the titles of Teams' main window.")
-                    Text("**Workspace**: new windows of the app open there, and you stay where you are.")
-                    Text("**Float**: the window isn't tiled. It keeps its own size and position, above the tiled windows.")
-                    Text("**Minimize**: while its workspace is out of sight, the window is minimized instead of moved into a corner. Teams, Zoom and Webex then show their small call window, and clicking it takes you back.")
-                    Text("The first rule that matches a window counts, so put rules with a title above the app's other rules.")
-                }
-                .font(.caption).foregroundStyle(.secondary)
-            }
-            Section {
-                Menu("Add a Rule for…") {
+                Menu {
                     ForEach(runningApps, id: \.bundleIdentifier) { app in
                         Button(app.localizedName ?? app.bundleIdentifier ?? "?") {
                             guard let id = app.bundleIdentifier else { return }
+                            let before = m.s.rules.count
                             m.edit { KSettings.addRule($0, Rule(app: id), comment: app.localizedName) }
+                            // It does nothing yet: open it to say what it should do.
+                            if m.s.rules.count > before { open.insert(m.s.rules.count - 1) }
                         }
                     }
+                } label: { Label("Add a Rule for…", systemImage: "plus") }
+                    .filledMenu()
+            } footer: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("A rule says what happens to an app's new windows. Click one to change it. The first rule that matches a window counts: with the arrows, move a rule for only some windows above the app's other rules.")
+                        .foregroundStyle(.secondary)
+                    Link("App rules", destination: URL(string: "https://kachel.app/window-search-and-rules/#app-rules")!)
                 }
+                .font(.caption)
             }
         }
+    }
+
+    static func after(moving i: Int, by step: Int, _ open: Set<Int>) -> Set<Int> {
+        Set(open.map { $0 == i ? i + step : $0 == i + step ? i : $0 })
+    }
+
+    static func after(removing i: Int, _ open: Set<Int>) -> Set<Int> {
+        Set(open.compactMap { $0 == i ? nil : $0 > i ? $0 - 1 : $0 })
     }
 
     private var runningApps: [NSRunningApplication] {
@@ -1086,57 +1145,81 @@ struct RulesPane: View {
     }
 }
 
-/// One rule: which windows (app, title) and what happens to them.
-private struct RuleRow: View {
+/// One rule: closed, what it does in a few words; open, its settings.
+struct RuleRow: View {
     @ObservedObject var m: SettingsModel
     let index: Int
     let rule: Rule
+    var isOpen: Bool
+    var toggle: () -> Void
+    var move: (Int) -> Void
+    var remove: () -> Void
     @State private var title = ""
     @State private var titleNot = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(Self.appName(rule.app)).fontWeight(.medium)
-                Text(rule.app).font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Button(role: .destructive) {
-                    m.edit { KSettings.setRule($0, at: index, rule: nil) }
-                } label: { Image(systemName: "minus.circle") }.help("Delete this rule")
-                    .buttonStyle(.borderless)
-                    .help("Remove this rule")
-            }
-            TextField("Window title contains", text: $title, prompt: Text("Any window"))
-                .commitOnLeave { saveTitle() }
-            // Offscreen pictures draw placeholders like text: there, the example would read as set.
-            TextField("But not if it contains", text: $titleNot,
-                      prompt: RowBackground.plain ? nil : Text("Microsoft Teams, teams.microsoft.com"))
-                .commitOnLeave { saveTitle() }
-            HStack {
-                Picker("Workspace", selection: Binding(get: { rule.workspace ?? "" }, set: { ws in
-                    update { $0.workspace = ws.isEmpty ? nil : ws }
-                })) {
-                    Text("Any").tag("")
-                    ForEach(m.s.workspaces, id: \.self) { Text($0).tag($0) }
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 14) {
+                Button(action: toggle) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                            .rotationEffect(.degrees(isOpen ? 90 : 0)).frame(width: 12)
+                        AppIcon(app: rule.app)
+                        Text(Self.appName(rule.app)).fontWeight(.medium)
+                        Spacer()
+                        Text(Self.summary(rule)).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    .contentShape(Rectangle())
                 }
-                .frame(width: 170)
-                Spacer()
-                // Checkboxes: in a row, a switch's label and switch drift apart and it's
-                // unclear which belongs to which; a checkbox sits right next to its label.
-                Toggle("Float", isOn: Binding(get: { rule.float }, set: { on in update { $0.float = on } }))
-                    .toggleStyle(.checkbox)
-                    .help("Not tiled: keeps its own size and position, above the tiled windows.")
-                Toggle("Minimize", isOn: Binding(get: { rule.hide == .minimize }, set: { on in update { $0.hide = on ? .minimize : .park } }))
-                    .toggleStyle(.checkbox)
-                    .padding(.leading, 12)
-                    .help("Minimized while its workspace is out of sight, so call apps show their small window.")
-                InfoButton(info: Info(text: "For calls: Teams, Zoom and Webex only show their small call window when the meeting window is minimized. With Minimize, the window is minimized while its workspace is out of sight, and restored when you come back. For every Teams meeting, whatever it's called: leave \"Window title contains\" empty and put \"Microsoft Teams, teams.microsoft.com\" under \"But not if it contains\".",
-                                      docs: "window-search-and-rules/#calls-minimize-instead-of-hiding"))
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(Self.appName(rule.app)): \(Self.summary(rule))")
+                .accessibilityHint(isOpen ? "Closes its settings" : "Opens its settings")
+                // A title you typed but haven't left yet moves along.
+                MoveButtons(name: "the rule for \(Self.appName(rule.app))", index: index, last: m.s.rules.count - 1,
+                            first: "the first rule that matches counts") { step in saveTitle(); move(step) }
+                RemoveButton("Remove this rule", action: remove)
             }
+            if isOpen { settings.padding(.leading, 20) }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, isOpen ? 4 : 0)
         .onAppear { title = rule.title ?? ""; titleNot = rule.titleNot.joined(separator: ", ") }
         .onDisappear { saveTitle() }
+    }
+
+    @ViewBuilder private var settings: some View {
+        LabeledContent("App", value: rule.app)
+        FieldRow("Only titles with", "Only windows whose title contains this text.",
+                 text: $title, prompt: "Any window") { saveTitle() }
+        FieldRow("But not titles with", "Leaves out windows whose title contains one of these. Separate several with commas.",
+                 text: $titleNot, prompt: "Leaves none out") { saveTitle() }
+        Choice(selection: Binding(get: { rule.workspace ?? "" }, set: { ws in
+            update { $0.workspace = ws.isEmpty ? nil : ws }
+        })) {
+            Text("Where you are").tag("")
+            ForEach(m.s.workspaces, id: \.self) { Text($0).tag($0) }
+        } label: {
+            explained("Open on workspace", "New windows open there, and you stay where you are.")
+        }
+        Toggle(isOn: Binding(get: { rule.float }, set: { on in update { $0.float = on } })) {
+            explained("Float", "Not tiled: keeps its own size and position, above the tiled windows.")
+        }
+        Toggle(isOn: Binding(get: { rule.hide == .minimize }, set: { on in update { $0.hide = on ? .minimize : .park } })) {
+            explained("Minimize when out of sight", "While its workspace isn't showing, so Teams, Zoom and Webex show their small call window.",
+                      info: Info(text: "Teams, Zoom and Webex only show their small call window when the meeting window is minimized. It's restored when you come back, and clicking the small window takes you there. For every Teams meeting, whatever it's called: leave \"Only titles with\" empty and put \"Microsoft Teams, teams.microsoft.com\", the titles of Teams' main window, under \"But not titles with\".",
+                                 docs: "window-search-and-rules/#calls-minimize-instead-of-hiding"))
+        }
+    }
+
+    /// "Workspace 3, floats".
+    static func summary(_ r: Rule) -> String {
+        var parts: [String] = []
+        if let w = r.workspace { parts.append("Workspace \(w)") }
+        if r.float { parts.append("floats") }
+        if r.hide == .minimize { parts.append("minimized when out of sight") }
+        if parts.isEmpty { parts.append("does nothing yet") }
+        if r.title != nil || !r.titleNot.isEmpty { parts.append("only some windows") }
+        let text = parts.joined(separator: ", ")
+        return text.prefix(1).uppercased() + text.dropFirst()
     }
 
     private func update(_ change: (inout Rule) -> Void) {
@@ -1273,7 +1356,7 @@ struct SetupEditor: View {
 
     var body: some View {
         Section {
-            TextField("Name", text: $name).commitOnLeave { rename() }
+            FieldRow("Name", text: $name) { rename() }
             LabeledContent("Displays") {
                 VStack(alignment: .trailing, spacing: 2) {
                     ForEach(Array(setup.displays.enumerated()), id: \.offset) { _, d in
@@ -1296,21 +1379,21 @@ struct SetupEditor: View {
                 ForEach(Array(m.s.workspaces.enumerated()), id: \.element) { i, tag in
                     GridRow {
                         Text(tag).monospacedDigit()
-                        Picker("Layout of workspace \(tag)", selection: Binding(get: { layoutKey(i).flatMap { setup.workspaceLayouts[$0]?.configName } ?? "" },
-                                                                               set: { v in setLayout(i, v) })) {
+                        let layout = layoutKey(i).flatMap { setup.workspaceLayouts[$0] }
+                        TableMenu(title: "Layout of workspace \(tag)", current: layout?.rawValue ?? "As in General",
+                                  selection: Binding(get: { layout?.configName ?? "" }, set: { v in setLayout(i, v) }), width: 200) {
                             Text("As in General").tag("")
                             ForEach(m.s.layouts, id: \.self) { Text($0.rawValue).tag($0.configName) }
                         }
-                        .labelsHidden()
-                        .frame(width: 170, alignment: .leading)
-                        Picker("Display of workspace \(tag)", selection: Binding(get: { pinKey(i).flatMap { setup.workspaceScreens[$0] } ?? "" },
-                                                                                set: { v in setPin(i, v) })) {
+                        .quiet(layout == nil)
+                        let pin = pinKey(i).flatMap { setup.workspaceScreens[$0] }
+                        TableMenu(title: "Display of workspace \(tag)", current: pin.map(SetupsPane.readable) ?? "Any display",
+                                  selection: Binding(get: { pin ?? "" }, set: { v in setPin(i, v) }), width: 230) {
                             Text("Any display").tag("")
                             ForEach(setup.displays, id: \.self) { Text(SetupsPane.readable($0)).tag($0) }
-                            if let p = pinKey(i).flatMap({ setup.workspaceScreens[$0] }), !setup.displays.contains(p) { Text(p).tag(p) }
+                            if let pin, !setup.displays.contains(pin) { Text(pin).tag(pin) }
                         }
-                        .labelsHidden()
-                        .frame(width: 200, alignment: .leading)
+                        .quiet(pin == nil)
                         .disabled(setup.displays.count < 2 && pinKey(i) == nil)
                     }
                 }
@@ -1418,8 +1501,7 @@ struct ScriptingPane: View {
                         Text(folder).lineLimit(1).truncationMode(.middle)
                         Spacer()
                         Button("Show in Finder") { Self.reveal(folder) }.controlSize(.small)
-                        Button(role: .destructive) { m.removeScriptFolder(at: i) } label: { Label("Remove", systemImage: "trash") }
-                            .buttonStyle(.borderless).labelStyle(.iconOnly).help("Stop taking scripts from this folder")
+                        RemoveButton("Stop taking scripts from this folder") { m.removeScriptFolder(at: i) }
                     }
                 }
                 Button { addFolder() } label: { Label("Add a Folder…", systemImage: "plus") }
@@ -1490,7 +1572,6 @@ struct HookRow: View {
     var save: (KSettings.Hook) -> Void
     var remove: () -> Void
     @State private var command = ""
-    @FocusState private var focused: Bool
 
     static let events: [(String, String)] = [
         ("workspace", "Workspace switched"), ("focus", "Focus changed"), ("layout", "Layout changed"),
@@ -1508,39 +1589,30 @@ struct HookRow: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 // A new hook is kept here until Add; one in the file changes at once.
-                Picker("When", selection: Binding(get: { event }, set: { e in
+                Choice("When", selection: Binding(get: { event }, set: { e in
                     event = e
                     if !isDraft { save(KSettings.Hook(event: e, command: hook.command)) }
                 })) {
                     ForEach(Self.events, id: \.0) { Text($0.1).tag($0.0) }
                 }
-                Button(role: .destructive) { remove() } label: {
-                    Label(isDraft ? "Cancel" : "Remove", systemImage: isDraft ? "xmark" : "trash")
-                }
-                .buttonStyle(.borderless).labelStyle(.iconOnly).help(isDraft ? "Don't add it" : "Remove this hook")
+                if !isDraft { RemoveButton("Remove this hook") { remove() } }
+            }
+            BoxedField(title: "Command to run", text: $command, prompt: "~/bin/place-window.sh", command: true, autofocus: isDraft) {
+                if !isDraft, command != hook.command { save(KSettings.Hook(event: hook.event, command: command)) }
             }
             if isDraft {
                 HStack {
-                    TextField("Run", text: $command, prompt: Text("shell command, e.g. ~/bin/place-window.sh"))
-                        .font(.system(.body, design: .monospaced))
-                        .focused($focused)
-                        .onSubmit(add)
+                    Spacer()
+                    Button("Cancel") { remove() }
                     Button("Add", action: add)
                         .disabled(command.trimmingCharacters(in: .whitespaces).isEmpty)
                         .keyboardShortcut(.defaultAction)
                 }
-            } else {
-                TextField("Run", text: $command, prompt: Text("shell command"))
-                    .font(.system(.body, design: .monospaced))
-                    .commitOnLeave {
-                        if command != hook.command { save(KSettings.Hook(event: hook.event, command: command)) }
-                    }
             }
         }
         .onAppear {
             command = hook.command
             event = hook.event
-            if isDraft { focused = true }
         }
     }
 
@@ -1562,25 +1634,27 @@ struct ScratchpadEditor: View {
 
     var body: some View {
         Section {
-            TextField("Name", text: $name).commitOnLeave { rename() }
-            HStack {
-                TextField("App", text: $app, prompt: Text("bundle ID or app name")).commitOnLeave {
-                    if app != pad.app { save { $0.app = app } }
-                }
-                Menu {
+            FieldRow("Name", "One word: it's what the shortcut and the bar menu call it.", text: $name) { rename() }
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("App")
+                Spacer()
+                Menu("Choose") {
                     ForEach(runningApps, id: \.bundleIdentifier) { a in
                         Button(a.localizedName ?? a.bundleIdentifier ?? "?") { app = a.bundleIdentifier ?? ""; save { $0.app = app } }
                     }
-                } label: { Image(systemName: "app.badge") }.menuStyle(.borderlessButton).fixedSize().help("Choose a running app")
+                }
+                .filledMenu().help("Choose a running app")
+                BoxedField(title: "App", text: $app, prompt: "Bundle ID or app name") {
+                    if app != pad.app { save { $0.app = app } }
+                }
+                .frame(width: FieldRow.width)
             }
-            TextField(text: $title, prompt: Text("optional")) {
-                explained("Window title contains", "A short part that stays the same, like the file name. Case doesn't matter.")
-            }.commitOnLeave {
+            FieldRow("Window title contains", "A short part that stays the same, like the file name. Case doesn't matter.",
+                     text: $title, prompt: "Any window") {
                 if (title.isEmpty ? nil : title) != pad.title { save { $0.title = title.isEmpty ? nil : title } }
             }
-            TextField(text: $run, prompt: Text("shell command, e.g. open -a Notes")) {
-                explained("Start with", "A shell command, run when the scratchpad isn't open. Quote paths with spaces.")
-            }.commitOnLeave {
+            FieldRow("Start with", "A shell command, run when the scratchpad isn't open. Quote paths with spaces.",
+                     text: $run, prompt: "open -a Notes", command: true) {
                 if (run.isEmpty ? nil : run) != pad.run { save { $0.run = run.isEmpty ? nil : run } }
             }
             Button("Take App and Title from the Focused Window") {
@@ -1594,7 +1668,7 @@ struct ScratchpadEditor: View {
             Slider(value: Binding(get: { pad.height }, set: { v in save { $0.height = (v * 20).rounded() / 20 } }), in: 0.2...1) {
                 Text("Height: \(Int(pad.height * 100)) %")
             }
-            Picker("Position", selection: Binding(get: { pad.position }, set: { v in save { $0.position = v } })) {
+            Choice("Position", selection: Binding(get: { pad.position }, set: { v in save { $0.position = v } })) {
                 Text("Centred").tag(Scratchpad.Position.center)
                 Text("At the top, like a drop-down").tag(Scratchpad.Position.top)
                 Text("At the bottom").tag(Scratchpad.Position.bottom)
@@ -1616,8 +1690,7 @@ struct ScratchpadEditor: View {
             HStack {
                 Text(pad.name)
                 Spacer()
-                Button(role: .destructive) { delete() } label: { Label("Remove", systemImage: "trash") }
-                    .buttonStyle(.borderless).labelStyle(.iconOnly).help("Remove this scratchpad")
+                RemoveButton("Remove this scratchpad") { delete() }
             }
         }
         .onAppear { name = pad.name; app = pad.app; title = pad.title ?? ""; run = pad.run ?? "" }
@@ -1693,7 +1766,7 @@ struct CommandPicker: View {
     @State private var keysText = ""
 
     var body: some View {
-        HStack {
+        VStack(alignment: .leading, spacing: 6) {
             Menu(label) {
                 Section("Workspaces") {
                     numbered("Show workspace") { .greedyView($0) }
@@ -1753,20 +1826,18 @@ struct CommandPicker: View {
                     Button("Nothing") { onPick(nil) }
                 }
             }
-            .fixedSize()
+            .filledMenu()
             if askSpawn || isSpawn {
-                TextField("Shell command", text: $spawnText, prompt: Text("e.g. open -a Safari"))
-                    .commitOnLeave {
-                        let c = spawnText.trimmingCharacters(in: .whitespaces)
-                        if !c.isEmpty, value != .spawn(c) { onPick(.spawn(c)) }
-                        askSpawn = false
-                    }
-                    .frame(minWidth: 180)
+                BoxedField(title: "Shell command", text: $spawnText, prompt: "open -a Safari", command: true, autofocus: askSpawn) {
+                    let c = spawnText.trimmingCharacters(in: .whitespaces)
+                    if !c.isEmpty, value != .spawn(c) { onPick(.spawn(c)) }
+                    askSpawn = false
+                }
+                .frame(minWidth: 220)
             }
             if askKeys || isSendKey {
                 // Typed like the keys in config.yaml, e.g. cmd-w.
-                TextField("Keys", text: $keysText, prompt: Text("e.g. cmd-w"))
-                    .commitOnLeave {
+                BoxedField(title: "Keys to send", text: $keysText, prompt: "cmd-w", autofocus: askKeys) {
                         let t = keysText.trimmingCharacters(in: .whitespaces)
                         if !t.isEmpty, let c = try? KSettings.parseCommand("send-key \(t)", workspaceCount: settings.workspaces.count,
                                                                                context: "send-key"), value != c {
@@ -1774,7 +1845,7 @@ struct CommandPicker: View {
                         }
                         askKeys = false
                     }
-                    .frame(minWidth: 120)
+                    .frame(width: 160)
             }
         }
         .onAppear {
@@ -1960,29 +2031,6 @@ private struct BarPreview: NSViewRepresentable {
 }
 
 
-/// Text fields apply on Return and when you leave them (a click elsewhere,
-/// Tab, another pane, closing the window), like the fields in System Settings.
-/// The action must do nothing when the value didn't change.
-private struct CommitOnLeave: ViewModifier {
-    let commit: () -> Void
-    @FocusState private var focused: Bool
-
-    func body(content: Content) -> some View {
-        content
-            .focused($focused)
-            .onSubmit(commit)
-            .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
-            .onDisappear(perform: commit)
-    }
-}
-
-extension View {
-    func commitOnLeave(_ commit: @escaping () -> Void) -> some View {
-        modifier(CommitOnLeave(commit: commit))
-    }
-}
-
-
 /// One of your bar widgets: name, command, interval, icon, click.
 struct CustomWidgetEditor: View {
     let name: String
@@ -1998,22 +2046,23 @@ struct CustomWidgetEditor: View {
     @State private var click = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Image(systemName: NSImage(systemSymbolName: icon, accessibilityDescription: nil) == nil ? "questionmark.square.dashed" : icon)
                     .foregroundStyle(.secondary).frame(width: 20)
-                TextField("Name", text: $newName, prompt: Text("vpn")).commitOnLeave { save() }
+                Text(name).fontWeight(.medium)
                 Spacer()
-                Button(role: .destructive) { onDelete() } label: { Image(systemName: "trash") }
-                    .buttonStyle(.borderless).help("Delete this widget")
+                RemoveButton("Delete this widget") { onDelete() }
             }
-            TextField("Command", text: $run, prompt: Text("e.g. scutil --nc status 'Work VPN' | head -1")).commitOnLeave { save() }
+            FieldRow("Name", text: $newName, prompt: "vpn") { save() }
+            FieldRow("Command", "The bar shows the first line it prints.", text: $run,
+                     prompt: "scutil --nc status 'Work VPN' | head -1", command: true) { save() }
             Stepper(value: Binding(get: { widget.interval }, set: { v in var w = widget; w.interval = v; onSave(name, w) }),
                     in: 2...3600, step: widget.interval < 10 ? 1 : 5) {
                 Text("Every \(SettingsModel.yaml(widget.interval)) s")
             }
-            TextField("Icon (SF Symbol)", text: $icon, prompt: Text("e.g. lock.fill")).commitOnLeave { save() }
-            TextField("When clicked, run", text: $click, prompt: Text("optional shell command")).commitOnLeave { save() }
+            FieldRow("Icon", "The name of an SF Symbol, Apple's icon set.", text: $icon, prompt: "lock.fill") { save() }
+            FieldRow("When clicked, run", text: $click, prompt: "Nothing", command: true) { save() }
         }
         .padding(.vertical, 4)
         .onAppear {

@@ -124,4 +124,124 @@ final class ProjectCommandTests: WindowManagerTestCase {
         XCTAssertEqual([workspace(of: a), workspace(of: b)], ["8", "8"])
         XCTAssertEqual(commandsRun.count, 6)
     }
+
+    // MARK: order
+
+    let term = "com.googlecode.iterm2"
+    /// Chrome first, then iTerm, in Tall.
+    private func ordered(_ extra: String = "") -> String {
+        """
+        \(extra)
+        projects:
+          p:
+            - workspace: 8
+              layout: tall
+              open:
+                - run: open chrome
+                  app: com.google.Chrome
+                - run: open iterm
+                  app: com.googlecode.iterm2
+                - com.apple.mail
+        """
+    }
+    private var on8: [WindowID] { wm.ss.workspaces[7].windows }
+
+    /// The first in the list is the master, whichever window is faster.
+    func testTheFirstInTheListIsTheMaster() throws {
+        for order in [[0, 1, 2], [1, 0, 2], [2, 1, 0], [1, 2, 0]] {
+            try start(config: ordered())
+            try run("up p")
+            var w: [Int: FakeWindow] = [:]
+            for i in order {
+                w[i] = sys.open([chrome, term, "com.apple.mail"][i], pid: pid_t(1001 + i))
+                refresh()
+            }
+            XCTAssertEqual(on8, [w[0]!.id, w[1]!.id, w[2]!.id], "appeared as \(order)")
+        }
+    }
+
+    /// On screen too: iTerm first, alone; then Chrome takes the left side.
+    func testTheMasterIsOnTheLeft() throws {
+        try start(config: ordered())
+        try run("workspace 8")
+        try run("up p")
+        let i = sys.open(term, pid: 1002)
+        refresh()
+        let c = sys.open(chrome, pid: 1001)
+        refresh()
+        clock.advance(by: 1)
+        XCTAssertLessThan(try XCTUnwrap(c.frame).minX, try XCTUnwrap(i.frame).minX)
+    }
+
+    /// Windows already there that the project doesn't name keep their place.
+    func testWindowsAlreadyThereStayInFront() throws {
+        try start(config: ordered())
+        let mine = sys.open("com.apple.Notes", pid: 1005)
+        refresh()
+        try run("shift 8")
+        try run("up p")
+        let i = sys.open(term, pid: 1002)
+        refresh()
+        let c = sys.open(chrome, pid: 1001)
+        refresh()
+        XCTAssertEqual(on8, [mine.id, c.id, i.id])
+    }
+
+    /// `new-windows: master`: the project's windows in front, still in its order.
+    func testNewWindowsMasterKeepsTheOrder() throws {
+        try start(config: ordered("new-windows: master"))
+        let mine = sys.open("com.apple.Notes", pid: 1005)
+        refresh()
+        try run("shift 8")
+        try run("up p")
+        let c = sys.open(chrome, pid: 1001)
+        refresh()
+        let i = sys.open(term, pid: 1002)
+        refresh()
+        XCTAssertEqual(on8, [c.id, i.id, mine.id])
+    }
+
+    /// An app that's open is moved there and has its place in the list too.
+    func testAnOpenAppHasItsPlaceToo() throws {
+        try start(config: ordered())
+        let mail = sys.open("com.apple.mail", pid: 1003)
+        refresh()
+        try run("up p")
+        XCTAssertEqual(on8, [mail.id])
+        let i = sys.open(term, pid: 1002)
+        refresh()
+        let c = sys.open(chrome, pid: 1001)
+        refresh()
+        XCTAssertEqual(on8, [c.id, i.id, mail.id])
+    }
+
+    /// What you arrange afterwards stays: later windows don't sort it again.
+    func testYourOwnOrderStaysAfterwards() throws {
+        try start(config: ordered())
+        try run("up p")
+        let c = sys.open(chrome, pid: 1001)
+        _ = sys.open(term, pid: 1002)
+        _ = sys.open("com.apple.mail", pid: 1003)
+        refresh()
+        try run("workspace 8")
+        clock.advance(by: 70)
+        XCTAssertEqual(on8.first, c.id)
+        try run("swap-master")
+        let mine = on8
+        XCTAssertNotEqual(mine.first, c.id, "you made another one the master")
+        let later = sys.open(chrome, title: "Later", pid: 1001)
+        refresh()
+        XCTAssertEqual(on8, mine + [later.id])
+    }
+
+    func testClosedWindowsAreForgotten() throws {
+        try start(config: ordered())
+        try run("up p")
+        let c = sys.open(chrome, pid: 1001)
+        refresh()
+        XCTAssertEqual(wm.projectOrder.count, 1)
+        sys.close(c.id)
+        refresh()
+        XCTAssertTrue(wm.projectOrder.isEmpty)
+    }
 }

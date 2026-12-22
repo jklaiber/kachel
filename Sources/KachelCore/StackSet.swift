@@ -208,7 +208,6 @@ public struct StackSet {
 
     // MARK: windows
 
-    /// Like xmonad's insertUp: the new window goes above the focused one and gets focus.
     /// Put a workspace's windows in order by `rank` (lower first); windows
     /// without a rank keep their place after the ranked ones.
     public mutating func order(workspace i: Int, by rank: (WindowID) -> Int?) {
@@ -218,6 +217,17 @@ public struct StackSet {
         workspaces[i].windows = ranked + ws.filter { rank($0) == nil }
     }
 
+    /// Sort only the windows with a rank, among the places they have; the
+    /// others stay exactly where they are. Equal ranks keep their order.
+    public mutating func arrange(workspace i: Int, by rank: (WindowID) -> Int?) {
+        guard workspaces.indices.contains(i) else { return }
+        let ws = workspaces[i].windows
+        let places = ws.indices.filter { rank(ws[$0]) != nil }
+        let sorted = places.sorted { (rank(ws[$0])!, $0) < (rank(ws[$1])!, $1) }
+        for (to, from) in zip(places, sorted) { workspaces[i].windows[to] = ws[from] }
+    }
+
+    /// Like xmonad's insertUp: the new window goes above the focused one and gets focus.
     public mutating func insert(_ w: WindowID, into target: Int? = nil) {
         guard workspaceIndex(of: w) == nil else { return }
         let i = target ?? currentWorkspaceIndex

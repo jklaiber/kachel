@@ -174,6 +174,7 @@ final class UITests: XCTestCase {
     }
 
     func testSettingsPanes() throws {
+        RowBackground.plain = true   // also stops the clock: the Bar page shows the time
         let m = SettingsModel()
         let size = CGSize(width: 620, height: 1100)
         try Snapshot.check(Snapshot.image(of: page(GeneralPane(m: m)), size: CGSize(width: 620, height: 2100)), "settings-general")
@@ -293,6 +294,7 @@ final class BarWidgetTests: XCTestCase {
 
     /// Settings → Bar with two widgets of yours: one in the bar, one not.
     func testSettingsYourWidgets() throws {
+        RowBackground.plain = true   // also stops the clock: the Bar page shows the time
         _ = NSApplication.shared
         AppVersion.override = "0.1.21"
         Config.use(try Settings.parse("""

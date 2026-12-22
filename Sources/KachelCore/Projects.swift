@@ -15,14 +15,36 @@ import Foundation
 public struct Project: Equatable {
     public struct Place: Equatable {
         public var workspace: String
-        /// Bundle IDs or app names, like rules.
-        public var open: [String]
+        /// Apps and commands in the order of the list, which is the order of
+        /// their windows: the first is the master.
+        public var items: [Item]
         public var layout: LayoutKind?
-        /// Commands of your own: `open -na "Google Chrome" --args --new-window URL`.
-        public var run: [Run]
-        public init(workspace: String, open: [String], layout: LayoutKind? = nil, run: [Run] = []) {
-            self.workspace = workspace; self.open = open; self.layout = layout; self.run = run
+
+        public init(workspace: String, items: [Item], layout: LayoutKind? = nil) {
+            self.workspace = workspace; self.items = items; self.layout = layout
         }
+        /// The apps first, then the commands.
+        public init(workspace: String, open: [String], layout: LayoutKind? = nil, run: [Run] = []) {
+            self.init(workspace: workspace, items: open.map(Item.app) + run.map(Item.run), layout: layout)
+        }
+
+        /// Only the apps.
+        public var open: [String] { items.compactMap { if case .app(let a) = $0 { return a }; return nil } }
+        /// Only the commands.
+        public var run: [Run] { items.compactMap { if case .run(let r) = $0 { return r }; return nil } }
+
+        /// Move an entry one up (-1) or down (1); nothing at the ends.
+        public mutating func move(_ i: Int, by step: Int) {
+            guard items.indices.contains(i), items.indices.contains(i + step) else { return }
+            items.swapAt(i, i + step)
+        }
+    }
+
+    public enum Item: Equatable {
+        /// A bundle ID or app name, like rules.
+        case app(String)
+        /// A command of yours: `open -na "Google Chrome" --args --new-window URL`.
+        case run(Run)
     }
 
     /// A shell command, and the app whose next new window it opens: that
@@ -77,10 +99,13 @@ extension Settings {
                 guard let ws = d["workspace"].map({ "\($0)" }), probe.workspaceIndex(named: ws) != nil else {
                     throw SettingsError("\(at) needs workspace: one of \(workspaces.joined(separator: ", "))")
                 }
-                var open: [String] = [], run: [Project.Run] = []
+                var out: [Project.Item] = []
                 let items: [Any] = d["open"].map { ($0 as? [Any]) ?? [$0] } ?? []
                 for (j, o) in items.enumerated() {
-                    guard let m = o as? [String: Any] else { open.append("\(o)"); continue }
+                    guard let m = o as? [String: Any] else {
+                        if !"\(o)".isEmpty { out.append(.app("\(o)")) }
+                        continue
+                    }
                     let here = "\(at).open[\(j + 1)]"
                     if let bad = m.keys.first(where: { !["run", "app"].contains($0) }) {
                         throw SettingsError("\(here): unknown setting '\(bad)' (use run, and app for whose window it opens)")
@@ -89,14 +114,14 @@ extension Settings {
                         throw SettingsError("\(here) needs run: a shell command")
                     }
                     let app = m["app"].map { "\($0)" }
-                    run.append(Project.Run(c, app: app?.isEmpty == true ? nil : app))
+                    out.append(.run(Project.Run(c, app: app?.isEmpty == true ? nil : app)))
                 }
                 var layout: LayoutKind?
                 if let l = d["layout"] {
                     guard let k = LayoutKind(configName: "\(l)") else { throw SettingsError("\(at): unknown layout '\(l)'") }
                     layout = k
                 }
-                return Project.Place(workspace: ws, open: open.filter { !$0.isEmpty }, layout: layout, run: run)
+                return Project.Place(workspace: ws, items: out, layout: layout)
             }
             return Project(name: name, places: places)
         }
@@ -118,11 +143,16 @@ extension Settings {
                     entries.append("      open: \(flowList(place.open))")
                 } else {
                     entries.append("      open:")
-                    entries += place.open.map { "        - \(yamlScalar($0))" }
-                    for r in place.run {
-                        // Single quotes: a command's quotes and backslashes stay as they are.
-                        entries.append("        - run: '\(r.command.replacingOccurrences(of: "'", with: "''"))'")
-                        if let a = r.app { entries.append("          app: \(yamlScalar(a))") }
+                    for item in place.items {
+                        switch item {
+                        case .app(let a): entries.append("        - \(yamlScalar(a))")
+                        case .run(let r):
+                            // Single quotes: a command's quotes and backslashes stay as they are.
+                            // (A script of several lines needs double ones to keep its lines.)
+                            let c = r.command.contains("\n") ? yamlScalar(r.command) : "'\(r.command.replacingOccurrences(of: "'", with: "''"))'"
+                            entries.append("        - run: \(c)")
+                            if let a = r.app { entries.append("          app: \(yamlScalar(a))") }
+                        }
                     }
                 }
                 if let l = place.layout { entries.append("      layout: \(l.configName)") }
@@ -150,12 +180,15 @@ extension Settings {
 
 extension Project {
     /// "Take from Now": the apps and layouts open now, keeping the commands
-    /// (they open windows of their own, which aren't "the apps on a workspace").
+    /// (they open windows of their own, which aren't "the apps on a workspace")
+    /// where they were in the list.
     public static func places(now: [Place], keepingCommandsOf old: [Place]) -> [Place] {
         var out = now
         for o in old where !o.run.isEmpty {
             if let i = out.firstIndex(where: { $0.workspace == o.workspace }) {
-                out[i].run = o.run
+                for (at, item) in o.items.enumerated() {
+                    if case .run = item { out[i].items.insert(item, at: min(at, out[i].items.count)) }
+                }
             } else {
                 out.append(Place(workspace: o.workspace, open: [], layout: o.layout, run: o.run))
             }

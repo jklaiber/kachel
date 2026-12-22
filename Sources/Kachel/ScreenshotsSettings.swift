@@ -121,7 +121,7 @@ extension SettingsPane {
 
 /// The settings window as it looks on screen, with `pane` chosen.
 private struct SettingsPicture: View {
-    static let size = CGSize(width: 900, height: 580)
+    static let size = CGSize(width: 1000, height: 740)
     /// Room around the window for its shadow.
     static let margin: CGFloat = 24
     @ObservedObject var m: SettingsModel
@@ -162,7 +162,7 @@ private struct SettingsPicture: View {
         case .border: BorderPane(m: m)
         case .trackpad: TrackpadPane(m: m)
         case .shortcuts: ShortcutsPane(m: m)
-        case .rules: RulesPane(m: m)
+        case .rules: RulesPane(m: m, open: [4])
         case .scratchpads: ScratchpadsPane(m: m)
         case .projects: ProjectsPane(m: m)
         case .setups: SetupsPane(m: m)

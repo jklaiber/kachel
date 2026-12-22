@@ -195,6 +195,7 @@ extension WindowManager {
                 minSize[id] = nil
                 scratchParked.remove(id)
                 placedQuietly[id] = nil
+                projectOrder[id] = nil
                 marks = marks.filter { $0.value != id }
                 scratchWindow = scratchWindow.filter { $0.value != id }
                 changed = true
@@ -212,7 +213,7 @@ extension WindowManager {
         // Rules and scratchpads still come first.
         let restarted = appRestarts.take(found.compactMap { id, w in
             guard ss.workspaceIndex(of: id) == nil, placed[id] == nil, let app = w.bundleID,
-                  ruleWorkspace(for: w) == nil, projectWorkspace(for: w, take: false) == nil,
+                  ruleWorkspace(for: w) == nil, projectPlace(for: w, take: false) == nil,
                   startingScratchpad(for: w) == nil, unclaimedScratchpad(for: w) == nil
             else { return nil }
             return AppRestarts.Candidate(.init(id: id, bundleID: app, title: w.title), pid: w.pid)
@@ -265,9 +266,12 @@ extension WindowManager {
                 changed = true
                 continue
             }
-            if let ws = projectWorkspace(for: w) {
-                // A project opened it: its workspace, and you stay where you are.
+            if let (ws, rank) = projectPlace(for: w) {
+                // A project opened it: its workspace, in the order of the
+                // project's list, and you stay where you are.
                 ss.insert(id, into: ws)
+                projectOrder[id] = (ws, rank)
+                arrangeProject(on: ws)
                 if ws != ss.currentWorkspaceIndex { quietly(id) }
                 Log.info("project: \(appName(of: w)) window \(id) → workspace \(ss.workspaces[ws].tag)")
             } else if let ws = ruleWorkspace(for: w), ws != ss.currentWorkspaceIndex {

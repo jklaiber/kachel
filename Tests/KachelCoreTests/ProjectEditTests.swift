@@ -97,4 +97,34 @@ final class ProjectEditTests: XCTestCase {
         let p = Project(name: "r", places: [.init(workspace: "1", open: [], run: Project.Run.recipes.map(\.run))])
         XCTAssertEqual(try Settings.parse(Settings.setProjects(Settings.defaultYAML, [p])).project(named: "r"), p)
     }
+
+    // MARK: order
+
+    /// Apps and commands mixed: the order in the file is kept, both ways.
+    func testTheOrderOfTheListIsKept() throws {
+        let mixed = Project(name: "mixed", places: [.init(workspace: "8", items: [
+            .run(.init("open one", app: "Google Chrome")), .app("Slack"), .run(.init("open two", app: "iTerm")), .app("Mail"),
+        ], layout: .tall)])
+        let t = Settings.setProjects(Settings.defaultYAML, [mixed])
+        XCTAssertEqual(try Settings.parse(t).project(named: "mixed"), mixed, t)
+    }
+
+    func testMovingAnEntry() {
+        var p = Project.Place(workspace: "1", open: ["A", "B", "C"])
+        p.move(2, by: -1)
+        XCTAssertEqual(p.open, ["A", "C", "B"])
+        p.move(0, by: 1)
+        XCTAssertEqual(p.open, ["C", "A", "B"])
+        p.move(0, by: -1)
+        p.move(2, by: 1)
+        XCTAssertEqual(p.open, ["C", "A", "B"], "nothing at the ends")
+    }
+
+    /// A command that was first (the master) still is.
+    func testTakeFromNowKeepsACommandsPlace() {
+        let chrome = Project.Item.run(.init("open one", app: "Google Chrome"))
+        let old = [Project.Place(workspace: "8", items: [chrome, .app("Slack")])]
+        let merged = Project.places(now: [.init(workspace: "8", open: ["Mail", "Notes"])], keepingCommandsOf: old)
+        XCTAssertEqual(merged[0].items, [chrome, .app("Mail"), .app("Notes")])
+    }
 }

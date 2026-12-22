@@ -86,65 +86,85 @@ extension WindowManager {
         }
         syncFocusFromSystem(followHidden: false)
         projectPending.removeAll { $0.until < clock.now }
+        let used = Set(p.places.compactMap { cfg.workspaceIndex(named: $0.workspace) })
+        projectOrder = projectOrder.filter { !used.contains($0.value.workspace) }
         var started: [String] = []
+        var rank = 0
         for place in p.places {
             guard let ws = cfg.workspaceIndex(named: place.workspace) else { continue }
             if let l = place.layout { ss.on(workspace: ws) { $0.setLayout(l) } }
-            for app in place.open {
-                let mine = windows.filter { id, w in
-                    !scratchParked.contains(id) && isApp(app, w)
-                }
-                for (id, _) in mine.sorted(by: { $0.key < $1.key }) where ss.workspaceIndex(of: id) != ws {
-                    ss.shift(id, to: ws)
-                }
-                guard mine.isEmpty else { continue }
-                // Not open yet: its windows go there when they appear.
-                projectPending.append(ProjectWait(app: app, workspace: ws, until: clock.now.addingTimeInterval(60)))
-                guard let url = Self.appURL(app) else {
-                    Log.info("project \(p.name): no app called \(app)")
-                    continue
-                }
-                let config = NSWorkspace.OpenConfiguration()
-                config.activates = false
-                if launchesApps { NSWorkspace.shared.openApplication(at: url, configuration: config) }
-                started.append(url.deletingPathExtension().lastPathComponent)
-            }
-            for r in place.run {
-                if let app = r.app {
-                    // Its next new window goes there, the app's others stay put. An app
-                    // that has to start first gets a minute, one that's open 10 s.
-                    let open = windows.values.contains { isApp(app, $0) }
-                    let wait: TimeInterval = open ? 10 : 60
-                    let w = ProjectWait(app: app, workspace: ws, until: clock.now.addingTimeInterval(wait), once: true)
-                    projectPending.append(w)
-                    // No window came: say so, a command that opens none is easy to miss.
-                    let project = p.name, command = r.command
-                    clock.after(wait + 0.5) { [weak self] in
-                        guard let self, let i = self.projectPending.firstIndex(where: { $0.id == w.id }) else { return }
-                        self.projectPending.remove(at: i)
-                        Log.info("project \(project): no new \(app) window came from \(command)")
-                        self.say("\(project): no new \(app) window came (the command opened none?)", from: "up")
+            for item in place.items {
+                rank += 1
+                switch item {
+                case .app(let app):
+                    if let name = openProjectApp(app, on: ws, rank: rank, project: p.name) { started.append(name) }
+                case .run(let r):
+                    if let app = r.app {
+                        waitForWindow(of: app, from: r.command, on: ws, rank: rank, project: p.name)
+                        if !started.contains(app) { started.append(app) }
                     }
-                    if !started.contains(app) { started.append(app) }
+                    runProjectCommand(r.command, p.name)
                 }
-                runProjectCommand(r.command, p.name)
             }
+            arrangeProject(on: ws)
         }
         Log.info("project \(p.name): \(started.isEmpty ? "everything was open" : "opening \(started.joined(separator: ", "))")")
         render()
         say(started.isEmpty ? "\(p.name): in place" : "\(p.name): opening \(started.joined(separator: ", "))", from: "up")
     }
 
-    /// The workspace a project wants this new window on.
-    /// `take`: this window is placed now, so a command's wait is used up
-    /// (false only asks).
-    func projectWorkspace(for w: AppWindow, take: Bool = true) -> Int? {
+    /// An app of a project: its windows go to `ws`; if it has none, it starts
+    /// (its name is returned) and they go there when they appear.
+    private func openProjectApp(_ app: String, on ws: Int, rank: Int, project: String) -> String? {
+        let mine = windows.filter { id, w in !scratchParked.contains(id) && isApp(app, w) }.keys.sorted()
+        for id in mine {
+            if ss.workspaceIndex(of: id) != ws { ss.shift(id, to: ws) }
+            projectOrder[id] = (ws, rank)
+        }
+        guard mine.isEmpty else { return nil }
+        projectPending.append(ProjectWait(app: app, workspace: ws, rank: rank, until: clock.now.addingTimeInterval(60)))
+        guard let url = Self.appURL(app) else {
+            Log.info("project \(project): no app called \(app)")
+            return nil
+        }
+        let config = NSWorkspace.OpenConfiguration()
+        config.activates = false
+        if launchesApps { NSWorkspace.shared.openApplication(at: url, configuration: config) }
+        return url.deletingPathExtension().lastPathComponent
+    }
+
+    /// A command's window: the next new one of `app` goes to `ws`, the app's
+    /// others stay put. An app that has to start first gets a minute, one
+    /// that's open 10 s.
+    private func waitForWindow(of app: String, from command: String, on ws: Int, rank: Int, project: String) {
+        let wait: TimeInterval = windows.values.contains { isApp(app, $0) } ? 10 : 60
+        let w = ProjectWait(app: app, workspace: ws, rank: rank, until: clock.now.addingTimeInterval(wait), once: true)
+        projectPending.append(w)
+        // No window came: say so, a command that opens none is easy to miss.
+        clock.after(wait + 0.5) { [weak self] in
+            guard let self, let i = self.projectPending.firstIndex(where: { $0.id == w.id }) else { return }
+            self.projectPending.remove(at: i)
+            Log.info("project \(project): no new \(app) window came from \(command)")
+            self.say("\(project): no new \(app) window came (the command opened none?)", from: "up")
+        }
+    }
+
+    /// The project's windows on `ws` in the order of its list: the first is
+    /// the master on an empty workspace. Other windows keep their place.
+    func arrangeProject(on ws: Int) {
+        ss.arrange(workspace: ws) { id in projectOrder[id].flatMap { $0.workspace == ws ? $0.rank : nil } }
+    }
+
+    /// The workspace a project wants this new window on, and its place in the
+    /// project's list. `take`: this window is placed now, so a command's wait
+    /// is used up (false only asks).
+    func projectPlace(for w: AppWindow, take: Bool = true) -> (workspace: Int, rank: Int)? {
         guard !projectPending.isEmpty else { return nil }
         projectPending.removeAll { $0.until <= clock.now }
         guard let i = projectPending.firstIndex(where: { isApp($0.app, w) }) else { return nil }
-        let ws = projectPending[i].workspace
-        if take, projectPending[i].once { projectPending.remove(at: i) }   // a command's one window
-        return ws
+        let wait = projectPending[i]
+        if take, wait.once { projectPending.remove(at: i) }   // a command's one window
+        return (wait.workspace, wait.rank)
     }
 
     /// Is `w` a window of `app` (a bundle ID, or a name: as the app calls

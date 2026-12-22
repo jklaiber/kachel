@@ -121,7 +121,10 @@ final class WindowManager {
     /// Windows a project waits for: of an app it started (all of them, for a
     /// minute), or the one a command of it opens (`once`).
     var projectPending: [ProjectWait] = []
-    struct ProjectWait { var app: String; var workspace: Int; var until: Date; var once = false; var id = UUID() }
+    struct ProjectWait { var app: String; var workspace: Int; var rank: Int; var until: Date; var once = false; var id = UUID() }
+    /// Where the windows of the project opened last on a workspace are in its
+    /// list: that's their order there, whichever appears first.
+    var projectOrder: [WindowID: (workspace: Int, rank: Int)] = [:]
     /// Runs a project's command (tests catch them instead).
     lazy var runProjectCommand: (_ command: String, _ project: String) -> Void = { [unowned self] command, project in
         Log.info("project \(project): run \(command)")
