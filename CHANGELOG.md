@@ -7,6 +7,10 @@ taken from its section here.
 
 ## [Unreleased]
 
+## [0.1.46] - 2026-12-22
+
+Settings that are easier to read, and projects whose first entry is the master.
+
 ### Changed
 - A project's windows line up in the order of its list, whichever appears first: the first entry is the master. Until now the fastest window was. Apps and commands are one list, and arrows in Settings → Projects move them, and the master is marked.
 - Settings is easier to read: what you can type in has an outlined box, menus are filled buttons, and commands have the whole width and wrap instead of being cut off.
@@ -874,7 +878,8 @@ First release.
 - Configuration in `~/.config/kachel/config.yaml`, applied on save.
 - Homebrew: `brew install --cask jklaiber/tap/kachel`.
 
-[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.45...HEAD
+[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.46...HEAD
+[0.1.46]: https://github.com/jklaiber/kachel/compare/v0.1.45...v0.1.46
 [0.1.45]: https://github.com/jklaiber/kachel/compare/v0.1.44...v0.1.45
 [0.1.44]: https://github.com/jklaiber/kachel/compare/v0.1.43...v0.1.44
 [0.1.43]: https://github.com/jklaiber/kachel/compare/v0.1.42...v0.1.43
