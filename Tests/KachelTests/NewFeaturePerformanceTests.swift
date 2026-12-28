@@ -34,6 +34,16 @@ final class NewFeaturePerformanceTests: WindowManagerTestCase {
         return (here, away)
     }
 
+    /// The fastest of a few runs: a busy machine (CI) can slow down one of them,
+    /// code that got slower slows them all.
+    private func fastest(of runs: Int = 5, _ work: () -> Void) -> TimeInterval {
+        (0..<runs).map { _ in
+            let t = Date()
+            work()
+            return Date().timeIntervalSince(t)
+        }.min()!
+    }
+
     // MARK: restarted apps
 
     /// An app on another workspace restarts: its new window goes back there,
@@ -59,12 +69,14 @@ final class NewFeaturePerformanceTests: WindowManagerTestCase {
         let start = Date(timeIntervalSince1970: 1_000_000)
         // 50 apps' windows (their titles are hashed when made: not part of closing).
         let made = (0..<50).map { RememberedWindow(bundleID: "com.example.app\($0)", title: "Window \($0)", workspace: 0, floating: false, order: 0) }
-        let t = Date()
-        for i in 0..<20_000 {
-            r.windowClosed(made[i % 50], pid: Int32(i % 50), at: start.addingTimeInterval(Double(i) * 3))
+        let time = fastest {
+            r = AppRestarts()
+            for i in 0..<20_000 {
+                r.windowClosed(made[i % 50], pid: Int32(i % 50), at: start.addingTimeInterval(Double(i) * 3))
+            }
         }
         XCTAssertLessThanOrEqual(r.closed.count, r.most + r.most / 4)
-        XCTAssertLessThan(Date().timeIntervalSince(t), 0.5, "each close stays cheap")
+        XCTAssertLessThan(time, 0.5, "each close stays cheap")
         XCTAssertEqual(r.closed.last?.at, start.addingTimeInterval(19_999 * 3), "the newest stay")
     }
 
@@ -79,9 +91,12 @@ final class NewFeaturePerformanceTests: WindowManagerTestCase {
         let windows = (0..<200).map { i in
             AppRestarts.Candidate(WindowMemory.Candidate(id: WindowID(i), bundleID: "com.example.app\(i % 30)", title: "Window \(i)"), pid: Int32(100 + i % 30))
         }
-        let t = Date()
-        let found = r.take(windows, now: now, away: nil)
-        XCTAssertLessThan(Date().timeIntervalSince(t), 0.25)
+        var found: [WindowID: RememberedWindow] = [:]
+        let time = fastest {
+            var full = r   // matching uses it up
+            found = full.take(windows, now: now, away: nil)
+        }
+        XCTAssertLessThan(time, 0.25)
         XCTAssertEqual(found.count, 200)
     }
 
@@ -173,12 +188,12 @@ final class NewFeaturePerformanceTests: WindowManagerTestCase {
         items += Launcher.commands(workspaces: (1...9).map(String.init), scratchpads: ["notes"], layouts: LayoutKind.allCases, projects: ["work"])
         var slowest: TimeInterval = 0
         for query in ["d", "do", "doc", "docu", "docum", "document 1", "zzzz nothing"] {
-            let t = Date()
-            let shown = Launcher.results(query, in: items)
-            let extra = shown.isEmpty ? Launcher.fallbacks(query) : []
-            _ = Launcher.completion(query, first: (shown + extra).first)
-            _ = Launcher.looks(Array(shown.prefix(12)), query: query)
-            slowest = max(slowest, Date().timeIntervalSince(t))
+            slowest = max(slowest, fastest {
+                let shown = Launcher.results(query, in: items)
+                let extra = shown.isEmpty ? Launcher.fallbacks(query) : []
+                _ = Launcher.completion(query, first: (shown + extra).first)
+                _ = Launcher.looks(Array(shown.prefix(12)), query: query)
+            })
         }
         XCTAssertLessThan(slowest, 0.1, "slowest key: \(Int(slowest * 1000)) ms")
     }
