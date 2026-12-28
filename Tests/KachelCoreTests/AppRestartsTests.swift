@@ -86,4 +86,29 @@ final class AppRestartsTests: XCTestCase {
         let back = r.take([candidate(7, "Claude", pid: 200)], now: t0.addingTimeInterval(4), away: nil)
         XCTAssertEqual(back[7]?.workspace, 0)
     }
+
+    func testClosedInSightDoesntGoBack() {
+        for away in [nil, t0.addingTimeInterval(4)] {
+            var r = AppRestarts()
+            r.windowClosed(remembered("Claude", ws: 0), pid: 100, at: t0, inSight: true)
+            XCTAssertEqual(r.take([candidate(7, "Claude", pid: 200)], now: t0.addingTimeInterval(8), away: away), [:])
+            XCTAssertTrue(r.closed.isEmpty, "used once")
+        }
+    }
+
+    /// Windows in sight on 1 and out of sight on 4: each new one is matched to its own.
+    func testOnlyTheOnesOutOfSightGoBack() {
+        var r = AppRestarts()
+        r.windowClosed(remembered("mail", ws: 0), pid: 100, at: t0, inSight: true)
+        r.windowClosed(remembered("docs", ws: 3), pid: 100, at: t0)
+        let back = r.take([candidate(7, "mail", pid: 200), candidate(8, "docs", pid: 200)], now: t0.addingTimeInterval(5), away: nil)
+        XCTAssertEqual(back.mapValues(\.workspace), [8: 3])
+    }
+
+    func testAnUnknownTitleIsntSentOutOfSight() {
+        var r = AppRestarts()
+        r.windowClosed(remembered("mail", ws: 0), pid: 100, at: t0, inSight: true)
+        r.windowClosed(remembered("docs", ws: 3), pid: 100, at: t0)
+        XCTAssertEqual(r.take([candidate(7, "New Tab", pid: 200)], now: t0.addingTimeInterval(5), away: nil), [:])
+    }
 }

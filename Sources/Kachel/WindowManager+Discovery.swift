@@ -174,7 +174,7 @@ extension WindowManager {
                     }
                     continue
                 }
-                Log.info("window \(id) (\(windows[id].map(appName) ?? "?")) closed (was on workspace \(ss.workspaceIndex(of: id).map { ss.workspaces[$0].tag } ?? "?"))")
+                Log.info("window \(id) (\(windows[id].map(appName) ?? "?")) closed (was on workspace \(ss.workspaceIndex(of: id).map { ss.workspaces[$0].tag } ?? "?"), pid \(windows[id].map { "\($0.pid)" } ?? "?"))")
                 // The welcome window's buttons open System Settings: closing it
                 // takes you back there, not to another window.
                 if windows[id]?.bundleID == "com.apple.systempreferences", welcomeWindow.isOpen {
@@ -185,7 +185,8 @@ extension WindowManager {
                     appRestarts.windowClosed(RememberedWindow(bundleID: app, title: w.title, workspace: ws,
                                                               floating: ss.floating.contains(id),
                                                               order: ss.workspaces[ws].windows.firstIndex(of: id) ?? 0),
-                                             pid: w.pid, at: clock.now)
+                                             pid: w.pid, at: clock.now,
+                                             inSight: ss.isVisible(workspace: ws) && !justBack)
                 }
                 let wasFocused = id == ss.current.focused
                 ss.remove(id)
@@ -241,7 +242,7 @@ extension WindowManager {
                 if let f = w.frame, isOffscreen(f) { centerOnCurrentScreen(w, f.size) }
                 if floatsOnlyAsDialog(w) { recheckDialog(id) }
             }
-            Log.info("new window \(id): \(appName(of: w)) (\(w.bundleID ?? "?")) \(Log.title(w.title)), \(Log.frame(w.frame))"
+            Log.info("new window \(id): \(appName(of: w)) (\(w.bundleID ?? "?")) \(Log.title(w.title)), \(Log.frame(w.frame)), pid \(w.pid)"
                      + (ss.floating.contains(id) ? ", floats (\(floatReason(w)))" : ""))
             if let sp = startingScratchpad(for: w) {
                 scratchPending[sp.name] = nil

@@ -7,11 +7,16 @@ import Foundation
 /// running and opens a new window opens it where you are), and only
 ///  - within `quick` seconds of closing (an update or a crash restarts at once), or
 ///  - when the Mac slept or locked after it closed (restarted while you were away).
+///
+/// A window that closed in front of you never goes back: you closed it, or its
+/// app was still starting. Its next one opens where you are, in sight.
 public struct AppRestarts {
     public struct Closed: Equatable {
         public var window: RememberedWindow
         public var pid: Int32
         public var at: Date
+        /// Its workspace was showing, and you were there.
+        public var inSight: Bool
     }
 
     public private(set) var closed: [Closed] = []
@@ -24,8 +29,8 @@ public struct AppRestarts {
 
     public init() {}
 
-    public mutating func windowClosed(_ w: RememberedWindow, pid: Int32, at: Date) {
-        closed.append(Closed(window: w, pid: pid, at: at))
+    public mutating func windowClosed(_ w: RememberedWindow, pid: Int32, at: Date, inSight: Bool = false) {
+        closed.append(Closed(window: w, pid: pid, at: at, inSight: inSight))
         // Trimmed now and then, a quarter at a time, not on every close.
         if closed.count > most + most / 4 {
             closed.removeAll { at.timeIntervalSince($0.at) > longest }
@@ -61,7 +66,10 @@ public struct AppRestarts {
         for (bundleID, group) in Dictionary(grouping: windows, by: \.window.bundleID) {
             let pids = Set(group.map(\.pid))
             // Only what a process that's gone left behind.
-            var memory = closed.filter { $0.window.bundleID == bundleID && !pids.contains($0.pid) }.map(\.window)
+            // Those closed in sight are matched too, so that a new window of
+            // theirs isn't taken for one that was elsewhere.
+            let left = closed.filter { $0.window.bundleID == bundleID && !pids.contains($0.pid) }
+            var memory = left.map(\.window)
             guard !memory.isEmpty else { continue }
             let before = memory
             let found = WindowMemory.match(group.map(\.window), in: &memory)
@@ -72,7 +80,7 @@ public struct AppRestarts {
             for u in used {
                 if let i = closed.firstIndex(where: { $0.window == u && !pids.contains($0.pid) }) { closed.remove(at: i) }
             }
-            result.merge(found) { a, _ in a }
+            result.merge(found.filter { _, m in !left.contains { $0.inSight && $0.window == m } }) { a, _ in a }
         }
         return result
     }

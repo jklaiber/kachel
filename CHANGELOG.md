@@ -7,6 +7,9 @@ taken from its section here.
 
 ## [Unreleased]
 
+### Fixed
+- An app you quit and open again within 30 seconds, or one that replaces its first window while it starts (System Settings), could open on the workspace you had left, out of sight. It opens where you are now. Only a window that closed out of sight, or while you were away, goes back to its workspace.
+
 ## [0.1.46] - 2026-12-22
 
 Settings that are easier to read, and projects whose first entry is the master.

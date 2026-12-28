@@ -88,4 +88,59 @@ final class AppRestartTests: WindowManagerTestCase {
         refresh()
         XCTAssertEqual(workspace(of: again), "5")
     }
+
+    /// System Settings shows a first window, closes it, and opens the real one
+    /// from a new process, while you've gone on to another workspace.
+    func testAWindowReplacedWhileItsAppStartsOpensHere() throws {
+        try start()
+        let settings = "com.apple.systempreferences"
+        let first = sys.open(settings, title: "", pid: 7000)
+        refresh()
+        clock.advance(by: 3)
+        sys.close(first.id)
+        refresh()
+        try run("workspace 2")
+        try run("workspace 3")
+        clock.advance(by: 5)
+        let real = sys.open(settings, title: "System Settings", pid: 7001)
+        refresh()
+        XCTAssertEqual(workspace(of: real), "3")
+        XCTAssertFalse(isParked(real))
+    }
+
+    func testQuitAndOpenedAgainOpensHere() throws {
+        try start()
+        let c = sys.open(claude, title: "Claude", pid: 7000)
+        refresh()
+        clock.advance(by: 3600)
+        sys.close(c.id)
+        refresh()
+        try run("workspace 4")
+        clock.advance(by: 5)
+        let again = sys.open(claude, title: "Claude", pid: 7001)
+        refresh()
+        XCTAssertEqual(workspace(of: again), "4")
+        XCTAssertFalse(isParked(again))
+    }
+
+    /// Its workspace was showing, but you weren't there: closed while the Mac
+    /// was locked or asleep, noticed once you're back.
+    func testClosedInFrontOfNobodyGoesBack() throws {
+        for sleep in [false, true] {
+            try start()
+            let c = sys.open(claude, title: "Claude", pid: 7000)
+            refresh()
+            if sleep { wm.willSleep() } else { wm.screenLocked() }
+            clock.advance(by: 3 * 3600)
+            sys.close(c.id)
+            clock.advance(by: 3600)
+            if sleep { wm.didWake(); clock.advance(by: 3.5) } else { wm.screenUnlocked() }
+            refresh()
+            try run("workspace 2")
+            clock.advance(by: 5)
+            let again = sys.open(claude, title: "Claude", pid: 7001)
+            refresh()
+            XCTAssertEqual(workspace(of: again), "1", sleep ? "asleep" : "locked")
+        }
+    }
 }

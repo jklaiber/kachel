@@ -106,9 +106,11 @@ after the Mac slept or locked in between. A running app that opens a new window
 still opens it where you are, and so does an app you start from
 [the bar menu](/menu/). App rules and scratchpads come first.
 
-If you quit an app yourself and start it again from the Dock within 30 seconds,
-it goes back to its old workspace too: Kachel can't tell that apart from a
-restart. `mod-shift-N` moves it.
+A window you could see when it closed doesn't go back: you most likely quit the
+app yourself, so it opens where you are now. If you click "Relaunch to update"
+and switch workspace before the app is back, it opens on the new one too;
+`mod-shift-N` moves it. Windows that closed while the Mac slept or was locked
+do go back.
 
 When you quit Kachel, the windows of workspaces that aren't showing come back
 on the display their workspace was last on, at a normal size (about 70 % of

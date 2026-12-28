@@ -109,6 +109,10 @@ final class WindowManager {
     var appRestarts = AppRestarts()
     /// When the Mac last went to sleep or locked.
     var lastAway: Date?
+    /// When you last came back from that.
+    var lastBack: Date?
+    /// Just back: windows found closed now closed while you were away.
+    var justBack: Bool { lastBack.map { clock.now.timeIntervalSince($0) < 10 } ?? false }
     /// Windows just put on a workspace you aren't on (their app restarted, a
     /// project opened them): the app pushing itself to the front must not
     /// take you there.
@@ -138,10 +142,10 @@ final class WindowManager {
     var followPending = false
     /// Between "going to sleep" and shortly after waking: windows and screens
     /// are in flux, so don't draw conclusions from them.
-    var asleep = false
+    var asleep = false { didSet { if oldValue, !asleep { lastBack = clock.now } } }
     /// While the screen is locked, Accessibility hides every window; tracking
     /// pauses so that doesn't look like all windows went away.
-    var locked = false
+    var locked = false { didSet { if oldValue, !locked { lastBack = clock.now } } }
     /// A tiled window being resized with the mouse; applied on mouse-up.
     var mouseResized: WindowID?
     var waitingForMouseUp = false
