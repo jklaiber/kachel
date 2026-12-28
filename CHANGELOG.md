@@ -7,6 +7,10 @@ taken from its section here.
 
 ## [Unreleased]
 
+## [0.1.47] - 2026-12-28
+
+An app you quit and open again opens where you are.
+
 ### Fixed
 - An app you quit and open again within 30 seconds, or one that replaces its first window while it starts (System Settings), could open on the workspace you had left, out of sight. It opens where you are now. Only a window that closed out of sight, or while you were away, goes back to its workspace.
 
@@ -881,7 +885,8 @@ First release.
 - Configuration in `~/.config/kachel/config.yaml`, applied on save.
 - Homebrew: `brew install --cask jklaiber/tap/kachel`.
 
-[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.46...HEAD
+[Unreleased]: https://github.com/jklaiber/kachel/compare/v0.1.47...HEAD
+[0.1.47]: https://github.com/jklaiber/kachel/compare/v0.1.46...v0.1.47
 [0.1.46]: https://github.com/jklaiber/kachel/compare/v0.1.45...v0.1.46
 [0.1.45]: https://github.com/jklaiber/kachel/compare/v0.1.44...v0.1.45
 [0.1.44]: https://github.com/jklaiber/kachel/compare/v0.1.43...v0.1.44
